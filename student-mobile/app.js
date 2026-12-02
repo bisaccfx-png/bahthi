@@ -1855,7 +1855,7 @@ function renderEarn() {
   return `
     ${renderTopbar({ title: "اربح معنا 20%", backScreen: "home", backLabel: "الرئيسية", guideKey: "earn" })}
     <div class="page-pad">
-      <div class="card-dark earn-balance-card">
+      <div class="card-dark">
         <span class="badge badge-emerald">اربح معنا 20% • تحويل أوتوماتيكي للدينار العراقي</span>
         <div style="font-size:12px;color:#A1A1A6;margin-top:10px;">الرصيد المتاح للسحب (د.ع)</div>
         <div style="font-size:32px;font-weight:800;color:#fff;margin-top:2px;">${fmtIQD(pt.available_iqd)}</div>
@@ -1865,7 +1865,7 @@ function renderEarn() {
           تحدي الـ ${target} زملاء: ${pt.paid_referrals_count} / ${target} (${pct}%) • 5 زملاء = بحثك مجاناً!
         </div>
 
-        <div class="row-between earn-referral-well">
+        <div class="row-between" style="background:rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;">
           <div>
             <div style="font-size:11px;color:#A1A1A6;">كود الدعوة الخاص بك</div>
             <div class="mono" style="font-size:16px;font-weight:800;color:#34D399;">${esc(pt.referral_code)}</div>
