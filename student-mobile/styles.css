@@ -292,6 +292,38 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 
 .card-dark .sub { color: #A1A1A6; }
 
+.earn-balance-card {
+  margin-bottom: 18px;
+  border-color: transparent;
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(52, 211, 153, 0.17), transparent 55%) padding-box,
+    linear-gradient(155deg, #202b35, #171d24 46%, #11161c) padding-box,
+    linear-gradient(155deg, #688783, #39464e 43%, #25303a 72%, #51616b) border-box;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 4px 0 -1px #141f27,
+    0 8px 0 -3px #26313a,
+    0 18px 25px -15px rgba(13, 30, 42, 0.6);
+}
+
+.earn-balance-card .progress-track {
+  background-color: #11171e;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.earn-referral-well {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: linear-gradient(150deg, #111921, #1a232b);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.36), 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.earn-balance-card .grid-2 > .btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 6px rgba(0, 0, 0, 0.27);
+}
+
 .ui-icon {
   display: inline-block;
   width: 1em;
