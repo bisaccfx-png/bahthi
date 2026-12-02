@@ -807,6 +807,17 @@ html, body {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.privacy-link {
+  color: #005dbb;
+  text-underline-offset: 3px;
+}
+
+.landing-footer .privacy-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: #a8d4ff;
+}
+
 /* =========================================================================
    PROTECTED PREVIEW (Screen 09)
    ========================================================================= */
