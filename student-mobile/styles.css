@@ -303,7 +303,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 
 .notif-btn > .ui-icon { width: 18px; height: 18px; }
 .orders-empty-icon { font-size: 34px; color: var(--blue); margin-bottom: 8px; }
-.toast > .ui-icon { margin-inline-end: 0.35em; }
 
 /* Primary Buttons */
 .btn {
@@ -1119,7 +1118,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   padding: 0 4px;
 }
 
-/* Modal Sheet & Toast */
+/* Modal Sheet */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1149,34 +1148,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   }
 }
 
-.toast-root {
-  position: fixed;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 28px);
-  max-width: 400px;
-  z-index: 120;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.toast {
-  background: #1D1D1F;
-  color: #FFFFFF;
-  padding: 11px 14px;
-  border-radius: 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-  border-right: 4px solid var(--emerald);
-  pointer-events: auto;
-}
-
-.toast.error { border-right-color: var(--red); }
-.toast.info { border-right-color: var(--blue); }
 
 /* Progress bar */
 .progress-track {

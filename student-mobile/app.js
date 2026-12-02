@@ -1,3 +1,4 @@
+import { feedback } from "./feedback.js";
 import { drawIcon, icon, mountStaticIcons } from "./icons.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
@@ -287,21 +288,6 @@ function fmtIQD(n) {
   return `${Number(n || 0).toLocaleString("en-US")} د.ع`;
 }
 
-function toast(msg, type = "ok", iconName) {
-  const root = document.getElementById("toast-root");
-  const el = document.createElement("div");
-  el.className = `toast ${type}`;
-  if (iconName) el.innerHTML = icon(iconName);
-  el.append(document.createTextNode(msg));
-  root.appendChild(el);
-  window.bahthiMotion?.animateToast(el, type);
-  setTimeout(() => {
-    el.style.opacity = "0";
-    el.style.transition = "opacity 0.25s ease";
-    setTimeout(() => el.remove(), 260);
-  }, 3600);
-}
-
 function getWhatsAppUrl(text) {
   const phone = (state.paymentSettings.whatsapp_support || "9647701234567").replace(/[^0-9]/g, "");
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
@@ -416,9 +402,9 @@ function setupRealtime() {
         await loadUserData();
         const row = payload.new;
         if (row?.status === "ready_preview" && payload.old?.status !== "ready_preview") {
-          toast(`اكتمل بحثك ${row.order_code} — جاهز للمعاينة المحمية الآن!`, "ok", "sparkle");
+          feedback.softNotice(`اكتمل بحثك ${row.order_code} — جاهز للمعاينة المحمية الآن!`);
         } else if (row?.download_unlocked && !payload.old?.download_unlocked) {
-          toast(`تم تأكيد الدفع وفتح تنزيل Word و PDF لطلبك ${row.order_code}!`, "ok", "check");
+          feedback.softNotice(`تم تأكيد الدفع وفتح تنزيل Word و PDF لطلبك ${row.order_code}!`);
           state.selectedOrderId = row.id;
           if (state.screen === "payment" || state.screen === "preview") {
             state.screen = "order-unlocked";
@@ -432,7 +418,7 @@ function setupRealtime() {
       { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` },
       async (payload) => {
         await loadUserData();
-        if (payload.new?.title) toast(payload.new.title, "info");
+        if (payload.new?.title) feedback.softNotice(payload.new.title);
         render();
       }
     )
@@ -608,8 +594,8 @@ function openAccountModal() {
     state.profile = null;
     state.orders = [];
     state.partner = null;
-    toast("تم تسجيل الخروج بنجاح", "info");
     navigate("landing");
+    feedback.success(document.getElementById("land-login-btn"), "تم تسجيل الخروج بنجاح");
   };
 }
 
@@ -637,7 +623,7 @@ function openFreeRevisionModal(order) {
   document.getElementById("rev-submit").onclick = async () => {
     const title = document.getElementById("rev-title").value.trim();
     const details = document.getElementById("rev-details").value.trim();
-    if (!title) return toast("يرجى كتابة عنوان التعديل", "error");
+    if (!title) return feedback.fields([[document.getElementById("rev-title"), "يرجى كتابة عنوان التعديل"]]);
     const btn = document.getElementById("rev-submit");
     btn.disabled = true;
     btn.textContent = "جاري الإرسال...";
@@ -649,15 +635,15 @@ function openFreeRevisionModal(order) {
       details,
     });
     if (error) {
-      toast("تعذّر إرسال طلب التعديل. حاول مرة أخرى.", "error");
+      feedback.error(btn, "تعذّر إرسال طلب التعديل. حاول مرة أخرى.", () => btn.click());
       btn.disabled = false;
       btn.innerHTML = `إرسال طلب التعديل المجاني للباحث ${icon("edit")}`;
       return;
     }
     closeModal();
     await loadUserData();
-    toast("تم إرسال طلب التعديل إلى الباحث.");
     render();
+    feedback.success(document.querySelector("#preview-free-rev, #unlocked-rev-btn"), "تم إرسال طلب التعديل إلى الباحث.");
   };
 }
 
@@ -689,7 +675,7 @@ document.addEventListener("keydown", (e) => {
   if (state.screen !== "preview") return;
   if ((e.ctrlKey || e.metaKey) && ["p", "s", "c", "u"].includes(e.key.toLowerCase())) {
     e.preventDefault();
-    toast("النسخ والطباعة مقفلة أثناء المعاينة المحمية قبل الدفع", "error");
+    feedback.warning(document.querySelector(".protected-doc-wrap"), "النسخ والطباعة مقفلة أثناء المعاينة المحمية قبل الدفع");
   }
   if (e.key === "PrintScreen") {
     e.preventDefault();
@@ -1779,7 +1765,8 @@ function renderPayment() {
             <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">PNG أو JPG — تأكد من وضوح المبلغ وتاريخ التحويل</div>
             <img id="receipt-preview-img" class="hidden" style="max-height:150px;margin:10px auto 0;border-radius:10px;display:block;" alt="معاينة الوصل" />
           </label>
-          <input id="receipt-file" type="file" accept="image/*" required class="hidden" />
+          <input id="receipt-file" type="file" accept="image/*" required class="hidden"
+            data-feedback-required="يرجى اختيار صورة وصل الدفع أولاً" />
         </div>
         <div class="field">
           <label>رقم العملية أو اسم المحوّل (اختياري)</label>
@@ -2325,7 +2312,7 @@ function bindEvents() {
       } catch {
         takeGoogleReturnScreen();
         googleButton.disabled = false;
-        toast("تعذّر فتح تسجيل Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", "error");
+        feedback.error(googleButton, "تعذّر فتح تسجيل Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", () => googleButton.click());
       }
     };
   }
@@ -2352,7 +2339,7 @@ function bindEvents() {
           },
         });
         if (error) {
-          toast("تعذّر إنشاء الحساب. راجع بياناتك أو جرّب تسجيل الدخول إذا كان لديك حساب.", "error");
+          feedback.error(btn, "تعذّر إنشاء الحساب. راجع بياناتك أو جرّب تسجيل الدخول إذا كان لديك حساب.", () => authForm.requestSubmit(btn));
           btn.disabled = false;
           return;
         }
@@ -2360,25 +2347,30 @@ function bindEvents() {
           state.user = data.session.user;
           await loadUserData();
           setupRealtime();
-          toast("تم إنشاء حسابك بنجاح! أهلاً بك في منصة بحثي", "ok", "sparkle");
           navigateAfterAuth();
+          feedback.success(document.querySelector("#screen-root .topbar"), "تم إنشاء حسابك بنجاح! أهلاً بك في منصة بحثي");
         } else {
-          toast("تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل ثم تسجيل الدخول.", "info");
           state.authTab = "login";
           render();
+          feedback.info(document.getElementById("auth-submit-btn"), "تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل ثم تسجيل الدخول.");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
-          toast("تأكد من البريد الإلكتروني وكلمة المرور", "error");
+          if (feedback.isServiceError(error)) {
+            feedback.error(btn, "تعذّر الاتصال. حاول تسجيل الدخول مرة أخرى.", () => authForm.requestSubmit(btn));
+          } else {
+            feedback.fields([[document.getElementById("a-email"), "تأكد من البريد الإلكتروني"],
+              [document.getElementById("a-pass"), "تأكد من كلمة المرور"]]);
+          }
           btn.disabled = false;
           return;
         }
         state.user = data.user;
         await loadUserData();
         setupRealtime();
-        toast("أهلاً بعودتك إلى منصة بحثي", "ok", "check");
         navigateAfterAuth();
+        feedback.success(document.querySelector("#screen-root .topbar"), "أهلاً بعودتك إلى منصة بحثي");
       }
     };
   }
@@ -2408,7 +2400,10 @@ function bindEvents() {
     state.wizard.graduation_year = document.getElementById("w-gyear").value.trim();
     state.wizard.academic_year = document.getElementById("w-ayear").value.trim();
     if (!state.wizard.university || !state.wizard.student_names) {
-      toast("يرجى إدخال اسم الجامعة واسم الطالب", "error");
+      feedback.fields([
+        [!state.wizard.university && document.getElementById("w-uni"), "يرجى إدخال اسم الجامعة"],
+        [!state.wizard.student_names && document.getElementById("w-stu"), "يرجى إدخال اسم الطالب"],
+      ]);
       return false;
     }
     return true;
@@ -2446,7 +2441,7 @@ function bindEvents() {
       state.wizard.chapters_structure = document.getElementById("w-struct").value;
       state.wizard.methodology = document.getElementById("w-meth").value;
       state.wizard.citation_style = document.getElementById("w-cite").value;
-      if (!state.wizard.title) return toast("يرجى كتابة عنوان البحث المعتمد", "error");
+      if (!state.wizard.title) return feedback.fields([[document.getElementById("w-title"), "يرجى كتابة عنوان البحث المعتمد"]]);
       navigate("wizard-3");
     };
   }
@@ -2468,7 +2463,7 @@ function bindEvents() {
       state.wizard.whatsapp_phone = document.getElementById("wq-phone").value.trim();
       state.wizard.notes = document.getElementById("wq-notes").value.trim();
       state.wizard.research_type = "auto";
-      if (!state.wizard.whatsapp_phone) return toast("يرجى إدخال رقم الواتساب للتواصل واقتراح العناوين", "error");
+      if (!state.wizard.whatsapp_phone) return feedback.fields([[document.getElementById("wq-phone"), "يرجى إدخال رقم الواتساب للتواصل واقتراح العناوين"]]);
       navigate("wizard-4");
     };
   }
@@ -2489,6 +2484,7 @@ function bindEvents() {
         state.wizard.attachmentFile = f;
         state.wizard.attachmentName = f.name;
         render();
+        feedback.pulse(document.querySelector('[for="w-file-input"] .dropzone-ico'));
       }
     };
   }
@@ -2499,7 +2495,7 @@ function bindEvents() {
       state.wizard.quran_verse = document.getElementById("w-quran").value.trim();
       state.wizard.whatsapp_phone = document.getElementById("w-phone3").value.trim();
       state.wizard.notes = document.getElementById("w-notes3").value.trim();
-      if (!state.wizard.whatsapp_phone) return toast("يرجى إدخال رقم الواتساب للمتابعة", "error");
+      if (!state.wizard.whatsapp_phone) return feedback.fields([[document.getElementById("w-phone3"), "يرجى إدخال رقم الواتساب للمتابعة"]]);
       navigate("wizard-4");
     };
   }
@@ -2570,10 +2566,10 @@ function bindEvents() {
         state.selectedOrderId = order.id;
         state.wizard = defaultWizard();
         await loadUserData();
-        toast(`تم استلام طلبك ${order.order_code} وإرساله للباحث!`, "ok", "check");
         navigate("thank-you");
+        feedback.success(document.querySelector(".confirmation-motion"), `تم استلام طلبك ${order.order_code} وإرساله للباحث!`);
       } catch {
-        toast("تعذّر إرسال الطلب. حاول مرة أخرى.", "error");
+        feedback.error(w4Submit, "تعذّر إرسال الطلب. حاول مرة أخرى.", () => w4Submit.click());
         w4Submit.disabled = false;
         w4Submit.textContent = "تأكيد وإرسال الطلب الآن";
       }
@@ -2597,10 +2593,7 @@ function bindEvents() {
   // PAYMENT
   const copyWallet = document.getElementById("copy-wallet-btn");
   if (copyWallet) {
-    copyWallet.onclick = () => {
-      navigator.clipboard?.writeText(state.paymentSettings.wallet_number);
-      toast("تم نسخ رقم الحساب", "ok", "check");
-    };
+    copyWallet.onclick = () => feedback.copy(copyWallet, state.paymentSettings.wallet_number);
   }
   const recFile = document.getElementById("receipt-file");
   if (recFile) {
@@ -2610,6 +2603,7 @@ function bindEvents() {
       const receiptLabel = document.getElementById("receipt-file-label");
       receiptLabel.innerHTML = icon("check");
       receiptLabel.append(document.createTextNode(` تم اختيار الوصل: ${f.name}`));
+      feedback.pulse(receiptLabel.querySelector("svg"));
       const img = document.getElementById("receipt-preview-img");
       img.src = URL.createObjectURL(f);
       img.classList.remove("hidden");
@@ -2622,7 +2616,7 @@ function bindEvents() {
       e.preventDefault();
       const o = getSelectedOrder();
       const f = document.getElementById("receipt-file").files?.[0];
-      if (!o || !f) return toast("يرجى اختيار صورة وصل الدفع أولاً", "error");
+      if (!o || !f) return feedback.fields([[document.getElementById("receipt-file"), "يرجى اختيار صورة وصل الدفع أولاً"]]);
       const btn = document.getElementById("receipt-submit-btn");
       btn.disabled = true;
       btn.textContent = "جاري رفع الوصل وإشعار الباحث...";
@@ -2644,10 +2638,10 @@ function bindEvents() {
         if (insErr) throw insErr;
 
         await loadUserData();
-        toast("تم إرسال صورة الوصل! سيُفتح التنزيل تلقائياً فور تأكيد الباحث.", "ok", "check");
         navigate("preview", { orderId: o.id });
+        feedback.success(document.getElementById("preview-go-pay"), "تم إرسال صورة الوصل! سيُفتح التنزيل تلقائياً فور تأكيد الباحث.");
       } catch {
-        toast("تعذّر إرسال وصل الدفع. تأكد من الصورة وحاول مرة أخرى.", "error");
+        feedback.error(btn, "تعذّر إرسال وصل الدفع. تأكد من الصورة وحاول مرة أخرى.", () => recForm.requestSubmit(btn));
         btn.disabled = false;
         btn.textContent = "إرسال صورة وصل الدفع لتفعيل التنزيل";
       }
@@ -2655,49 +2649,60 @@ function bindEvents() {
   }
 
   // UNLOCKED DOWNLOADS (Signed URLs enforced by Supabase Storage RLS!)
-  const downloadDeliverable = async (path, fallbackName) => {
-    if (!path) return toast("الملف غير مرفوع بعد", "error");
-    const { data, error } = await supabase.storage.from("deliverables").createSignedUrl(path, 120, { download: fallbackName || true });
-    if (error || !data?.signedUrl) {
-      return toast("يتاح التنزيل بعد تأكيد الدفع.", "error");
+  const downloadDeliverable = async (btn, path, fallbackName) => {
+    if (!path) return feedback.warning(btn, "الملف غير مرفوع بعد");
+    if (!feedback.busy(btn, "جاري التنزيل", true)) return;
+    try {
+      const { data, error } = await supabase.storage.from("deliverables").createSignedUrl(path, 120, { download: fallbackName || true });
+      if (error || !data?.signedUrl) {
+        const message = feedback.isServiceError(error) ? "تعذّر الاتصال أثناء التنزيل." : "يتاح التنزيل بعد تأكيد الدفع.";
+        return feedback.error(btn, message, () => btn.click());
+      }
+      const response = await fetch(data.signedUrl);
+      if (!response.ok) throw new Error("Download failed");
+      const url = URL.createObjectURL(await response.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fallbackName || "bahth-file";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      feedback.downloaded(btn);
+    } catch {
+      feedback.error(btn, "تعذّر تنزيل الملف.", () => btn.click());
     }
-    const a = document.createElement("a");
-    a.href = data.signedUrl;
-    a.download = fallbackName || "bahth-file";
-    a.target = "_blank";
-    a.click();
-    toast(`جاري تحميل ${fallbackName}`, "ok", "download");
   };
   const dlWord = document.getElementById("dl-word-btn");
-  if (dlWord) dlWord.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(o?.word_file_path, o?.word_file_name || `${o?.order_code}.docx`); };
+  if (dlWord) dlWord.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(dlWord, o?.word_file_path, o?.word_file_name || `${o?.order_code}.docx`); };
   const dlPdf = document.getElementById("dl-pdf-btn");
-  if (dlPdf) dlPdf.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(o?.pdf_file_path, o?.pdf_file_name || `${o?.order_code}.pdf`); };
+  if (dlPdf) dlPdf.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(dlPdf, o?.pdf_file_path, o?.pdf_file_name || `${o?.order_code}.pdf`); };
   const unlockedRev = document.getElementById("unlocked-rev-btn");
   if (unlockedRev) unlockedRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o); };
 
   // EARN 20%
   const copyRef = document.getElementById("copy-ref-btn");
   if (copyRef) {
-    copyRef.onclick = () => {
-      navigator.clipboard?.writeText(getReferralLink());
-      toast("تم نسخ رابط دعوتك الشخصي", "ok", "check");
-    };
+    copyRef.onclick = () => feedback.copy(copyRef, getReferralLink());
   }
   document.querySelectorAll("[data-tier]").forEach((b) => {
     b.onclick = async () => {
       const tier = b.dataset.tier;
-      await supabase.from("profiles").update({ partner_tier: tier }).eq("id", state.user.id);
+      const { error } = await supabase.from("profiles").update({ partner_tier: tier }).eq("id", state.user.id);
       await loadUserData();
-      toast("تم تحديث فئة حساب الشراكة", "ok", "check");
       render();
+      const choice = document.querySelector(`[data-tier="${CSS.escape(tier)}"]`);
+      if (error) feedback.error(choice, "تعذّر تحديث فئة حساب الشراكة.", () => choice?.click());
+      else feedback.success(choice, "تم تحديث فئة حساب الشراكة");
     };
   });
   document.querySelectorAll("[data-pmethod]").forEach((b) => {
     b.onclick = async () => {
       const m = b.dataset.pmethod;
       if (state.partner) state.partner.payout_method = m;
-      await supabase.from("profiles").update({ payout_method: m }).eq("id", state.user.id);
+      const { error } = await supabase.from("profiles").update({ payout_method: m }).eq("id", state.user.id);
       render();
+      const choice = document.querySelector(`[data-pmethod="${CSS.escape(m)}"]`);
+      if (error) feedback.error(choice, "تعذّر حفظ طريقة السحب.", () => choice?.click());
+      else feedback.success(choice, "تم حفظ طريقة السحب");
     };
   });
   const payoutForm = document.getElementById("payout-form");
@@ -2710,13 +2715,13 @@ function bindEvents() {
       btn.disabled = true;
       const { data, error } = await supabase.rpc("request_partner_payout", { p_method: method, p_account: acc });
       if (error) {
-        toast("تعذّر إرسال طلب السحب. راجع بيانات السحب والرصيد المتاح ثم حاول مرة أخرى.", "error");
+        feedback.error(btn, "تعذّر إرسال طلب السحب. راجع بيانات السحب والرصيد المتاح ثم حاول مرة أخرى.", () => payoutForm.requestSubmit(btn));
         btn.disabled = false;
         return;
       }
       await loadUserData();
-      toast(`تم إرسال طلب سحب ${fmtIQD(data?.amount_iqd)} للباحث!`, "ok", "check");
       render();
+      feedback.success(document.getElementById("payout-submit-btn") || document.querySelector("#screen-root .topbar"), `تم إرسال طلب سحب ${fmtIQD(data?.amount_iqd)} للباحث!`);
     };
   }
 
@@ -2745,6 +2750,7 @@ function bindEvents() {
         state.story.photoDataUrl = reader.result;
         state.story.viewMode = "ready";
         render();
+        feedback.success(document.querySelector(".story-photo-box"), "تم اختيار الصورة");
       };
       reader.readAsDataURL(f);
     };
@@ -2771,7 +2777,9 @@ function bindEvents() {
 
   const storySaveReady = document.getElementById("story-save-ready");
   if (storySaveReady) {
-    storySaveReady.onclick = async () => {
+    const saveStory = async () => {
+      let photoError;
+      let saveError;
       state.story.viewMode = "ready";
       if (state.user) {
         let photo_path = null;
@@ -2779,8 +2787,9 @@ function bindEvents() {
           const path = `${state.user.id}/grad-${Date.now()}.jpg`;
           const { error: uErr } = await supabase.storage.from("graduation-photos").upload(path, state.story.photoFile, { upsert: true });
           if (!uErr) photo_path = path;
+          else photoError = uErr;
         }
-        await supabase.from("graduation_stories").upsert({
+        const { error } = await supabase.from("graduation_stories").upsert({
           student_id: state.user.id,
           template_id: state.story.template,
           bg_color: state.story.bgColor,
@@ -2791,49 +2800,64 @@ function bindEvents() {
           handle_slug: state.story.handleSlug || "grad-2027",
           ...(photo_path ? { photo_path } : {}),
         }, { onConflict: "student_id" });
+        saveError = error;
       }
-      toast("تم حفظ إعدادات ستوري التخرج", "ok", "check");
       render();
+      const result = document.getElementById("story-save-ready") || document.getElementById("story-mode-ready");
+      if (saveError) feedback.error(result, "تعذّر حفظ إعدادات ستوري التخرج.", saveStory);
+      else if (photoError) feedback.error(result, "تم حفظ الإعدادات وتعذّر رفع الصورة.", saveStory);
+      else feedback.success(result, "تم حفظ إعدادات ستوري التخرج");
     };
+    storySaveReady.onclick = saveStory;
   }
 
   const dlHd = document.getElementById("story-download-hd");
   if (dlHd) {
     dlHd.onclick = async () => {
-      const canvas = await exportStoryCanvasHD();
-      const a = document.createElement("a");
-      a.download = `bahth-graduation-story-${Date.now()}.png`;
-      a.href = canvas.toDataURL("image/png");
-      a.click();
-      toast("تم حفظ صورة ستوري التخرج بدقة HD (1080×1920)", "ok", "check");
+      if (!feedback.busy(dlHd, "جاري التنزيل", true)) return;
+      try {
+        const canvas = await exportStoryCanvasHD();
+        const a = document.createElement("a");
+        a.download = `bahth-graduation-story-${Date.now()}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+        feedback.downloaded(dlHd);
+      } catch {
+        feedback.error(dlHd, "تعذّر تنزيل صورة ستوري التخرج.", () => dlHd.click());
+      }
     };
   }
   const shareBtn = document.getElementById("story-share-btn");
   if (shareBtn) {
     shareBtn.onclick = async () => {
-      const canvas = await exportStoryCanvasHD();
-      canvas.toBlob(async (blob) => {
+      if (!feedback.busy(shareBtn, "جاري تجهيز الصورة", true)) return;
+      try {
+        const canvas = await exportStoryCanvasHD();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("Image export failed");
         const file = new File([blob], "bahth-graduation-2027.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({ title: "ستوري التخرج الرسمي — منصة بحثي", files: [file] });
+            feedback.success(shareBtn, "تمت المشاركة");
             return;
           } catch (_) {}
         }
         const a = document.createElement("a");
         a.download = "bahth-graduation-2027.png";
-        a.href = URL.createObjectURL(blob);
+        const url = URL.createObjectURL(blob);
+        a.href = url;
         a.click();
-        toast("تم تجهيز الصورة للنشر على إنستغرام وواتساب وسناب", "ok", "check");
-      }, "image/png");
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        feedback.success(shareBtn, "تم تجهيز الصورة للنشر على إنستغرام وواتساب وسناب");
+      } catch {
+        feedback.error(shareBtn, "تعذّر تجهيز الصورة.", () => shareBtn.click());
+      }
     };
   }
   const copyHandle = document.getElementById("story-copy-handle");
   if (copyHandle) {
-    copyHandle.onclick = () => {
-      navigator.clipboard?.writeText(`https://bahth.iq/@${state.story.handleSlug}`);
-      toast("تم نسخ رابط حساب الخريج", "ok", "check");
-    };
+    copyHandle.onclick = () => feedback.copy(copyHandle, `https://bahth.iq/@${state.story.handleSlug}`);
   }
 }
 
@@ -2899,7 +2923,7 @@ async function init() {
   render();
   if (oauthError && !session?.user) {
     window.history.replaceState(window.history.state, "", callbackUrl.pathname);
-    toast("لم تكتمل المتابعة باستخدام Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", "error");
+    feedback.error(document.getElementById("auth-google-btn"), "لم تكتمل المتابعة باستخدام Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", () => document.getElementById("auth-google-btn")?.click());
   }
 
   supabase.auth.onAuthStateChange((event, sess) => {
