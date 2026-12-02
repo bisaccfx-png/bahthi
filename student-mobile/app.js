@@ -1012,6 +1012,7 @@ function renderLanding() {
       <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:14px;text-align:center;font-size:11.5px;">
         <div style="color:#fff;font-weight:700;margin-bottom:4px;">الدفع والسحب: زين كاش • ماستر كارد • كي كارد • آسيا</div>
         <div>© 2026 منصة بحثي • الدراسات الأولية (البكالوريوس). جميع الحقوق محفوظة.</div>
+        <a class="privacy-link" href="./privacy.html">سياسة الخصوصية</a>
       </div>
     </footer>
   `;
@@ -1091,7 +1092,7 @@ function renderAuth() {
         المتابعة باستخدام <bdi lang="en">Google</bdi>
       </button>
       <div style="text-align:center;font-size:11.5px;color:var(--ink-3);margin-top:8px;">
-        خصوصيتك مدمجة منذ التصميم الأول.
+        <a class="privacy-link" href="./privacy.html">سياسة الخصوصية</a>
       </div>
     </div>
   `;
