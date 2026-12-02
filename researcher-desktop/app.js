@@ -1,4 +1,5 @@
 import { feedback } from "./feedback.js";
+import { icon } from "./icons.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -23,9 +24,9 @@ const STATUS_META = {
   in_progress: { label: "قيد الإعداد", cls: "badge-blue" },
   ready_preview: { label: "بانتظار الدفع", cls: "badge-amber" },
   awaiting_payment: { label: "وصل مرفوع", cls: "badge-amber" },
-  paid_unlocked: { label: "مكتمل ومسلّم ✓", cls: "badge-emerald" },
+  paid_unlocked: { label: "مكتمل ومسلّم", cls: "badge-emerald", icon: "check" },
   revision_requested: { label: "تعديل مجاني", cls: "badge-red" },
-  completed: { label: "مكتمل ومسلّم ✓", cls: "badge-emerald" },
+  completed: { label: "مكتمل ومسلّم", cls: "badge-emerald", icon: "check" },
 };
 
 const PAYOUT_LABELS = {
@@ -288,7 +289,7 @@ function renderAuthGate() {
               <div class="brand-sub">Apple Workspace • مزامنة Supabase</div>
             </div>
           </div>
-          <button class="theme-btn" id="toggle-theme-btn" title="تبديل الوضع">${state.theme === "dark" ? "☀" : "☾"}</button>
+          <button class="theme-btn" id="toggle-theme-btn" title="تبديل الوضع" aria-label="تبديل الوضع">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
         </div>
 
         ${
@@ -301,7 +302,7 @@ function renderAuthGate() {
               <label>رمز تفعيل لوحة الباحث *</label>
               <input id="staff-code" class="input mono" required placeholder="أدخل رمز التفعيل" />
             </div>
-            <button type="submit" class="btn btn-blue btn-block" id="activate-btn">تفعيل الدخول للوحة الباحث ✓</button>
+            <button type="submit" class="btn btn-blue btn-block" id="activate-btn">تفعيل الدخول للوحة الباحث ${icon("check")}</button>
           </form>
           <button class="btn btn-outline btn-block" style="margin-top:8px;" id="gate-signout">تسجيل الخروج</button>`
             : `
@@ -327,7 +328,7 @@ function renderAuthGate() {
             </button>
           </form>
           <div style="margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:11.5px;color:var(--muted);">
-            🔒 محمي بصلاحيات Row-Level Security في مشروع Supabase الجديد (<span class="mono">bahth-apple-platform</span>).
+            ${icon("lock")} محمي بصلاحيات Row-Level Security في مشروع Supabase الجديد (<span class="mono">bahth-apple-platform</span>).
           </div>`
         }
       </div>
@@ -338,7 +339,7 @@ function renderAuthGate() {
 // ============================================================================
 // 7. SIDEBAR + TOPBAR SHELL (EXACT APPLE WORKSPACE LAYOUT)
 // ============================================================================
-function renderShell(mainHtml, breadcrumbHtml, topPillText) {
+function renderShell(mainHtml, breadcrumbHtml, topPillText, topPillIcon) {
   const c = getCounts();
   return `
     <div class="workspace">
@@ -351,34 +352,34 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
               <div class="brand-sub">12 باحثاً أكاديمياً</div>
             </div>
           </div>
-          <button class="theme-btn" id="toggle-theme-btn" title="الوضع الفاتح / الداكن">${state.theme === "dark" ? "☀" : "☾"}</button>
+          <button class="theme-btn" id="toggle-theme-btn" title="الوضع الفاتح / الداكن" aria-label="الوضع الفاتح / الداكن">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
         </div>
 
         <div class="search-box">
           <input id="global-search" type="search" value="${esc(state.searchQuery)}" placeholder="بحث في الطلبات..." />
-          <span class="search-kbd">⌘K</span>
+          <span class="search-kbd">${icon("command")}K</span>
         </div>
 
         <nav class="nav-list">
           <button class="nav-item ${["orders", "detail"].includes(state.screen) ? "active" : ""}" data-screen="orders">
-            <span>📁 الطلبات</span>
+            <span class="nav-label">${icon("folder")} الطلبات</span>
             <span class="nav-count">${c.all}</span>
           </button>
           <button class="nav-item ${state.screen === "payments" ? "active" : ""}" data-screen="payments">
-            <span>💳 الدفع والباركود</span>
+            <span class="nav-label">${icon("credit-card")} الدفع والباركود</span>
             <span class="nav-count ${c.pendingReceipts ? "alert" : ""}">${c.pendingReceipts}</span>
           </button>
           <button class="nav-item ${state.screen === "partners" ? "active" : ""}" data-screen="partners">
-            <span>✦ اربح معنا 20%</span>
+            <span class="nav-label">${icon("coins")} اربح معنا 20%</span>
             <span class="nav-count">${c.partnersActive || state.partners.length}</span>
           </button>
           <button class="nav-item ${state.screen === "followups" ? "active" : ""}" data-screen="followups">
-            <span>✎ التعديلات والمتابعة</span>
+            <span class="nav-label">${icon("edit")} التعديلات والمتابعة</span>
             <span class="nav-count ${c.openFollowups ? "alert" : ""}">${c.openFollowups}</span>
           </button>
         </nav>
 
-        <div class="sidebar-section-label"><span>مجلدات العمل</span><span>+</span></div>
+        <div class="sidebar-section-label"><span>مجلدات العمل</span>${icon("plus")}</div>
         <div class="nav-list folder-nav">
           <button class="nav-item ${state.screen === "orders" && state.folderFilter === "all" ? "active" : ""}" data-folder="all">
             <span class="row"><span class="folder-dot" style="background:#8E8E93;"></span>جميع الطلبات</span>
@@ -432,8 +433,8 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
         <header class="topbar">
           <div class="breadcrumb">${breadcrumbHtml}</div>
           <div class="topbar-meta">
-            <span class="meta-pill">${esc(topPillText)}</span>
-            <button class="btn btn-outline" id="refresh-data-btn" style="padding:5px 10px;">↻ تحديث</button>
+            <span class="meta-pill">${esc(topPillText)}${topPillIcon ? " " + icon(topPillIcon) : ""}</span>
+            <button class="btn btn-outline" id="refresh-data-btn" style="padding:5px 10px;">${icon("refresh")} تحديث</button>
           </div>
         </header>
         <main class="content">${mainHtml}</main>
@@ -493,7 +494,7 @@ function renderOrdersScreen() {
       <button type="button" class="folder-card" data-screen="followups">
         <span class="folder-icon-wrap folder-red" aria-hidden="true">
           <span class="folder-back"></span>
-          <span class="folder-body">! ${c.openFollowups} متابعة</span>
+          <span class="folder-body">${icon("warning")} ${c.openFollowups} متابعة</span>
         </span>
         <span class="folder-title">التعديلات والمتابعة</span>
         <span class="folder-sub">تعديل مجاني • وصولات • واتساب</span>
@@ -511,7 +512,7 @@ function renderOrdersScreen() {
       ${
         list.length === 0
           ? `<div style="text-align:center;padding:34px 16px;color:var(--muted);">
-              <div style="font-size:28px;margin-bottom:6px;">📂</div>
+              <div style="font-size:28px;margin-bottom:6px;">${icon("folder-open")}</div>
               <div style="font-weight:700;color:var(--ink);">لا توجد طلبات في هذا المجلد حالياً</div>
               <div class="sub">بمجرد إرسال أي طالب طلبه من منصة الهاتف سيظهر هنا فوراً عبر Supabase Realtime.</div>
              </div>`
@@ -549,8 +550,8 @@ function renderOrdersScreen() {
                               </div>
                             </div>
                           </td>
-                          <td><span class="badge ${sm.cls}">${esc(sm.label)}</span></td>
-                          <td><button class="btn btn-blue" data-open-order="${o.id}">فتح الطلب ‹</button></td>
+                          <td><span class="badge ${sm.cls}">${esc(sm.label)}${sm.icon ? icon(sm.icon) : ""}</span></td>
+                          <td><button class="btn btn-blue" data-open-order="${o.id}">فتح الطلب ${icon("chevron-next")}</button></td>
                         </tr>`;
                     })
                     .join("")}
@@ -563,7 +564,7 @@ function renderOrdersScreen() {
 
   return renderShell(
     html,
-    `<span>مجلدات العمل</span><span>‹</span><span class="current">الطلبات النشطة</span>`,
+    `<span>مجلدات العمل</span> ${icon("chevron-next")} <span class="current">الطلبات النشطة</span>`,
     "فريق أكاديمي مختص • 2–5 أيام • معاينة محمية"
   );
 }
@@ -587,7 +588,8 @@ function renderDetailScreen() {
       <div>
         <h1 class="h1">${esc(o.title)}.</h1>
         <p class="sub">
-          <span class="mono">${esc(o.order_code)}</span> • ${esc(o.student_names)} (${esc(o.whatsapp_phone || o.student?.phone || "—")}) •
+          <button type="button" class="copy-order-code mono" id="copy-order-code" data-order-code="${esc(o.order_code)}"
+            aria-label="نسخ رقم الطلب ${esc(o.order_code)}" title="نسخ رقم الطلب">${esc(o.order_code)} ${icon("copy")}</button> • ${esc(o.student_names)} (${esc(o.whatsapp_phone || o.student?.phone || "—")}) •
           ${esc(o.university)} — ${esc(o.college || o.discipline)} •
           ${o.submission_mode === "quick" ? "تقديم سريع" : "تقديم كامل"}
         </p>
@@ -603,9 +605,9 @@ function renderDetailScreen() {
     </div>
 
     <div class="step-strip">
-      <div class="step-pill-box done">✓ 1. استلام تفاصيل الزبون</div>
-      <div class="step-pill-box ${uploadedCount === 2 ? "done" : "active"}">${uploadedCount === 2 ? "✓" : "●"} 2. الإعداد ورفع Word & PDF (${uploadedCount}/2)</div>
-      <div class="step-pill-box ${o.download_unlocked ? "done" : notified ? "active" : ""}">${o.download_unlocked ? "✓" : notified ? "●" : "3."} إعلام الزبون والمعاينة والدفع</div>
+      <div class="step-pill-box done">${icon("check")} 1. استلام تفاصيل الزبون</div>
+      <div class="step-pill-box ${uploadedCount === 2 ? "done" : "active"}">${icon(uploadedCount === 2 ? "check" : "circle-dot")} 2. الإعداد ورفع Word & PDF (${uploadedCount}/2)</div>
+      <div class="step-pill-box ${o.download_unlocked ? "done" : notified ? "active" : ""}">${o.download_unlocked ? icon("check") : notified ? icon("circle-dot") : "3."} إعلام الزبون والمعاينة والدفع</div>
     </div>
 
     <div class="split-detail">
@@ -652,11 +654,11 @@ function renderDetailScreen() {
             <div style="padding:12px;border-radius:12px;background:var(--surface-soft);">
               <div class="row-between" style="margin-bottom:4px;">
                 <strong>الأدوات والمرفقات والملاحظات</strong>
-                ${o.attachment_path ? `<button class="btn btn-soft-blue" style="padding:4px 10px;font-size:11.5px;" id="dl-student-att">⬇ تحميل مرفق الزبون</button>` : `<span class="badge badge-blue">بدون مرفق</span>`}
+                ${o.attachment_path ? `<button class="btn btn-soft-blue" style="padding:4px 10px;font-size:11.5px;" id="dl-student-att">${icon("download")} تحميل مرفق الزبون</button>` : `<span class="badge badge-blue">بدون مرفق</span>`}
               </div>
               <div class="sub" style="color:var(--ink-2);">
                 مكان التطبيق: ${esc(o.application_place || "—")} •
-                التمهيدية: ${o.include_quran ? "الآية ✓" : ""} ${o.include_dedication ? "• الإهداء ✓" : ""} ${o.include_arabic_abstract ? "• المستخلص ✓" : ""} ${o.include_english_abstract ? "• Abstract ✓" : ""}<br/>
+                التمهيدية: ${o.include_quran ? `الآية ${icon("check")}` : ""} ${o.include_dedication ? `• الإهداء ${icon("check")}` : ""} ${o.include_arabic_abstract ? `• المستخلص ${icon("check")}` : ""} ${o.include_english_abstract ? `• Abstract ${icon("check")}` : ""}<br/>
                 ${o.attachment_name ? `مرفق الزبون: <strong>${esc(o.attachment_name)}</strong><br/>` : ""}
                 ملاحظات الزبون: ${esc(o.notes || "لا توجد ملاحظات إضافية")} • واتساب: <span class="ltr">${esc(o.whatsapp_phone || o.student?.phone || "—")}</span>
               </div>
@@ -688,11 +690,11 @@ function renderDetailScreen() {
                 <div>
                   <div style="font-weight:800;font-size:13px;">1. ملف Word النهائي (.docx)</div>
                   <div class="sub" style="color:${hasWord ? "var(--emerald)" : "var(--muted)"};">
-                    ${hasWord ? `✓ ${esc(o.word_file_name)} (${fmtBytes(o.word_file_size)})` : "لم يُرفع ملف Word بعد"}
+                    ${hasWord ? `${icon("check")} ${esc(o.word_file_name)} (${fmtBytes(o.word_file_size)})` : "لم يُرفع ملف Word بعد"}
                   </div>
                 </div>
               </div>
-              <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "استبدال Word ↑" : "رفع Word ↑"}</label>
+              <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "استبدال Word" : "رفع Word"} ${icon("upload")}</label>
               <input id="upload-word-input" type="file" accept=".doc,.docx" class="hidden" />
             </div>
           </div>
@@ -704,32 +706,32 @@ function renderDetailScreen() {
                 <div>
                   <div style="font-weight:800;font-size:13px;">2. نسخة PDF للطباعة (.pdf)</div>
                   <div class="sub" style="color:${hasPdf ? "var(--emerald)" : "var(--muted)"};">
-                    ${hasPdf ? `✓ ${esc(o.pdf_file_name)} (${fmtBytes(o.pdf_file_size)})` : "لم تُرفع نسخة PDF بعد"}
+                    ${hasPdf ? `${icon("check")} ${esc(o.pdf_file_name)} (${fmtBytes(o.pdf_file_size)})` : "لم تُرفع نسخة PDF بعد"}
                   </div>
                 </div>
               </div>
-              <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "استبدال PDF ↑" : "رفع PDF ↑"}</label>
+              <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "استبدال PDF" : "رفع PDF"} ${icon("upload")}</label>
               <input id="upload-pdf-input" type="file" accept=".pdf" class="hidden" />
             </div>
           </div>
 
           <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">
-            🔒 تُقفل الصيغتان تلقائياً في Supabase Storage وتُعرض للزبون «معاينة محمية» حتى تأكيد الدفع.
+            ${icon("lock")} تُقفل الصيغتان تلقائياً في Supabase Storage وتُعرض للزبون «معاينة محمية» حتى تأكيد الدفع.
           </div>
         </div>
 
         <div class="dark-panel">
-          <span class="badge badge-emerald">الخطوة النهائية بعد رفع الصيغتين ✓</span>
+          <span class="badge badge-emerald">الخطوة النهائية بعد رفع الصيغتين ${icon("check")}</span>
           <h2 class="h2" style="color:#fff;margin-top:10px;">إعلام الزبون بأن بحثه قد كمل</h2>
           <p class="sub" style="color:#A1A1A6;margin:4px 0 14px;">
             يرسل إشعاراً فورياً للزبون في تطبيق الطالب ويفتح له شاشة «المعاينة المحمية» ثم الدفع بالباركود.
           </p>
           <button class="btn btn-emerald btn-block" id="notify-ready-btn" ${uploadedCount < 2 ? "disabled" : ""}>
-            ${notified ? "تحديث وإعادة إعلام الزبون بالاكتمال ✓" : "إعلام الزبون بأن بحثه قد كمل ✓"}
+            ${notified ? "تحديث وإعادة إعلام الزبون بالاكتمال" : "إعلام الزبون بأن بحثه قد كمل"} ${icon("check")}
           </button>
           <div class="row-between" style="margin-top:12px;font-size:11.5px;color:#A1A1A6;">
-            <span>${hasWord ? "✓ Word (.docx) مرفوع" : "○ بانتظار Word"}</span>
-            <span>${hasPdf ? "✓ PDF (.pdf) مرفوع" : "○ بانتظار PDF"}</span>
+            <span>${icon(hasWord ? "check" : "circle")} ${hasWord ? "Word (.docx) مرفوع" : "بانتظار Word"}</span>
+            <span>${icon(hasPdf ? "check" : "circle")} ${hasPdf ? "PDF (.pdf) مرفوع" : "بانتظار PDF"}</span>
           </div>
         </div>
       </div>
@@ -738,7 +740,7 @@ function renderDetailScreen() {
 
   return renderShell(
     html,
-    `<button data-screen="orders">الطلبات النشطة</button><span>‹</span><span class="mono">${esc(o.order_code)}</span><span>‹</span><span class="current">تفاصيل الطلب ورفع البحث</span>`,
+    `<button data-screen="orders">الطلبات النشطة</button> ${icon("chevron-next")} <span class="mono">${esc(o.order_code)}</span> ${icon("chevron-next")} <span class="current">تفاصيل الطلب ورفع البحث</span>`,
     `${o.pages_count} صفحة • 2–5 أيام • ${fmtIQD(o.price_iqd)}`
   );
 }
@@ -784,13 +786,13 @@ function renderPaymentsScreen() {
                                 <div>
                                   <div style="font-weight:800;">
                                     ${fmtIQD(r.amount_iqd)} • <span class="mono">${esc(r.order?.order_code || "")}</span>
-                                    ${r.status === "pending" ? `<span class="badge badge-amber">وصل مرفوع ✓</span>` : r.status === "confirmed" ? `<span class="badge badge-emerald">تم التأكيد ✓</span>` : `<span class="badge badge-red">مرفوض</span>`}
+                                    ${r.status === "pending" ? `<span class="badge badge-amber">وصل مرفوع ${icon("check")}</span>` : r.status === "confirmed" ? `<span class="badge badge-emerald">تم التأكيد ${icon("check")}</span>` : `<span class="badge badge-red">مرفوض</span>`}
                                   </div>
                                   <div class="sub">${esc(r.student?.full_name || "")} • ${esc(r.order?.university || r.student?.university || "")}</div>
                                   <div class="sub">
                                     ${esc(PAYOUT_LABELS[r.payment_method] || r.payment_method)}
                                     ${r.transfer_reference ? ` • ${esc(r.transfer_reference)}` : ""}
-                                    ${comm ? ` • كود <span class="mono">${esc(r.order?.referral_code_used)}</span> ← <strong style="color:var(--emerald);">عمولة +${fmtIQD(comm)}</strong>` : " • تسجيل مباشر"}
+                                    ${comm ? ` • كود <span class="mono">${esc(r.order?.referral_code_used)}</span> ${icon("arrow-next")} <strong style="color:var(--emerald);">عمولة +${fmtIQD(comm)}</strong>` : " • تسجيل مباشر"}
                                   </div>
                                 </div>
                               </div>
@@ -800,10 +802,10 @@ function renderPaymentsScreen() {
                                 <button class="btn btn-outline" data-result-receipt="${esc(r.id)}" data-view-receipt="${esc(r.receipt_path)}" data-rec-code="${esc(r.order?.order_code || "")}">عرض الوصل</button>
                                 ${
                                   r.status === "pending"
-                                    ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">تأكيد وفتح التنزيل ✓</button>
+                                    ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">تأكيد وفتح التنزيل ${icon("check")}</button>
                                        <button class="btn btn-soft-red" data-reject-receipt="${r.id}">رفض</button>`
                                     : r.status === "confirmed"
-                                    ? `<span class="badge badge-emerald">تم التأكيد وفتح التنزيل ✓</span>`
+                                    ? `<span class="badge badge-emerald">تم التأكيد وفتح التنزيل ${icon("check")}</span>`
                                     : `<span class="badge badge-red">تم طلب إعادة الرفع</span>`
                                 }
                               </div>
@@ -827,7 +829,7 @@ function renderPaymentsScreen() {
         </div>
 
         <label class="btn btn-blue btn-block" for="upload-qr-input" style="cursor:pointer;margin-bottom:14px;">
-          تغيير صورة الباركود ↑
+          تغيير صورة الباركود ${icon("upload")}
         </label>
         <input id="upload-qr-input" type="file" accept="image/*" class="hidden" />
 
@@ -849,10 +851,10 @@ function renderPaymentsScreen() {
             <input id="qs-wa" class="input ltr" value="${esc(ps.whatsapp_support)}" />
           </div>
           <div class="row-between" style="margin:10px 0 12px;font-size:12px;color:#34D399;font-weight:700;">
-            <span>قفل Word & PDF قبل الدفع مفعّل ✓</span>
+            <span>قفل Word & PDF قبل الدفع مفعّل ${icon("check")}</span>
             <input type="checkbox" id="qs-lock" ${ps.lock_download_before_payment ? "checked" : ""} />
           </div>
-          <button type="submit" class="btn btn-emerald btn-block">حفظ ومزامنة إعدادات الدفع ✓</button>
+          <button type="submit" class="btn btn-emerald btn-block">حفظ ومزامنة إعدادات الدفع ${icon("check")}</button>
         </form>
       </div>
     </div>
@@ -860,8 +862,8 @@ function renderPaymentsScreen() {
 
   return renderShell(
     html,
-    `<span>منصة بحثي</span><span>‹</span><span class="current">الدفع والباركود</span>`,
-    "قفل تنزيل Word & PDF قبل الدفع ✓"
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">الدفع والباركود</span>`,
+    "قفل تنزيل Word & PDF قبل الدفع", "check"
   );
 }
 
@@ -915,11 +917,11 @@ function renderPartnersScreen() {
                   <p class="sub">
                     طريقة السحب المختارة: <strong>${esc(PAYOUT_LABELS[active.payout_method] || "زين كاش")}</strong>
                     <span class="ltr">${esc(active.payout_account || "غير محدد")}</span> •
-                    الحد الأدنى للسحب 10,000 د.ع ${Number(active.available_iqd) >= 10000 ? "(مؤهّل للسحب ✓)" : ""}
+                    الحد الأدنى للسحب 10,000 د.ع ${Number(active.available_iqd) >= 10000 ? `(مؤهّل للسحب ${icon("check")})` : ""}
                   </p>
                 </div>
                 <button class="btn btn-emerald" id="pay-partner-btn" data-partner-id="${active.id}" ${Number(active.available_iqd) <= 0 ? "disabled" : ""}>
-                  تحويل ${fmtIQD(active.available_iqd)} ✓
+                  تحويل ${fmtIQD(active.available_iqd)} ${icon("check")}
                 </button>
               </div>
 
@@ -956,7 +958,7 @@ function renderPartnersScreen() {
                               <td style="font-weight:800;color:var(--emerald);">+${fmtIQD(r.commission_iqd)}</td>
                               <td>
                                 <span class="badge ${r.status === "earned" ? "badge-emerald" : r.status === "paid_out" ? "badge-blue" : "badge-amber"}">
-                                  ${r.status === "earned" ? "مدفوع ✓" : r.status === "paid_out" ? "محوّل ✓" : "بانتظار الدفع"}
+                                  ${r.status === "earned" ? "مدفوع" : r.status === "paid_out" ? "محوّل" : "بانتظار الدفع"}${r.status === "earned" || r.status === "paid_out" ? " " + icon("check") : ""}
                                 </span>
                               </td>
                             </tr>`
@@ -974,7 +976,7 @@ function renderPartnersScreen() {
 
   return renderShell(
     html,
-    `<span>منصة بحثي</span><span>‹</span><span class="current">اربح معنا 20%</span>`,
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">اربح معنا 20%</span>`,
     "عمولة 20% (د.ع) • حد السحب 10,000 د.ع • 5 زملاء = مجاناً"
   );
 }
@@ -1033,7 +1035,7 @@ function renderFollowupsScreen() {
       <h2 class="h2" style="font-size:16px;margin-bottom:12px;">الطلبات النشطة للمتابعة</h2>
       ${
         openItems.length === 0
-          ? `<div style="text-align:center;padding:28px;color:var(--muted);">✓ لا توجد طلبات متابعة أو تعديلات مفتوحة حالياً!</div>`
+          ? `<div style="text-align:center;padding:28px;color:var(--muted);">${icon("check")} لا توجد طلبات متابعة أو تعديلات مفتوحة حالياً!</div>`
           : `<div class="table-wrap">
               <table>
                 <thead>
@@ -1061,7 +1063,7 @@ function renderFollowupsScreen() {
                             <div class="row" style="flex-wrap:wrap;">
                               <button class="btn btn-blue" data-open-order="${f.order_id}">فتح الطلب</button>
                               <a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(phone, `مرحباً ${f.student?.full_name || ""}، بخصوص طلبك ${f.order?.order_code || ""}: ${f.title}`)}">واتساب</a>
-                              <button class="btn btn-outline" data-resolve-followup="${f.id}">تم الحل ✓</button>
+                              <button class="btn btn-outline" data-resolve-followup="${f.id}">تم الحل ${icon("check")}</button>
                             </div>
                           </td>
                         </tr>`;
@@ -1074,13 +1076,13 @@ function renderFollowupsScreen() {
     </div>
 
     <div class="dark-panel" style="padding:14px 18px;font-size:12.5px;text-align:center;">
-      ✓ مربوط بالكامل مع منصة الزبون: تقديم كامل وسريع (2–5 أيام) • رفع Word & PDF وإعلام بالاكتمال • معاينة محمية ودفع باركود • تعديل مجاني
+      ${icon("check")} مربوط بالكامل مع منصة الزبون: تقديم كامل وسريع (2–5 أيام) • رفع Word & PDF وإعلام بالاكتمال • معاينة محمية ودفع باركود • تعديل مجاني
     </div>
   `;
 
   return renderShell(
     html,
-    `<span>منصة بحثي</span><span>‹</span><span class="current">التعديلات والمتابعة</span>`,
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">التعديلات والمتابعة</span>`,
     "تعديل مجاني مفعّل • متابعة واتساب 2–5 أيام"
   );
 }
@@ -1183,7 +1185,12 @@ function bindAuthEvents() {
           setupRealtime();
           render();
           if (claimErr) {
-            feedback.fields([[document.getElementById("staff-code"), claimErr.message]]);
+            const activation = document.getElementById("activate-staff-form");
+            if (feedback.isServiceError(claimErr)) {
+              feedback.error(activation?.querySelector("#activate-btn"), claimErr.message, () => activation?.requestSubmit());
+            } else {
+              feedback.fields([[document.getElementById("staff-code"), claimErr.message]]);
+            }
           } else {
             feedback.success(document.querySelector("#app-root .topbar"), "تم إنشاء وتفعيل حساب الباحث بنجاح!");
           }
@@ -1219,6 +1226,9 @@ function bindAuthEvents() {
 
 function bindWorkspaceEvents() {
   bindThemeToggle();
+
+  const copyOrderCode = document.getElementById("copy-order-code");
+  if (copyOrderCode) copyOrderCode.onclick = () => feedback.copy(copyOrderCode, copyOrderCode.dataset.orderCode);
 
   document.querySelectorAll("[data-screen]").forEach((el) => {
     el.onclick = () => {
@@ -1293,11 +1303,22 @@ function bindWorkspaceEvents() {
     dlStudentAtt.onclick = async () => {
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!o?.attachment_path) return;
-      feedback.busy(dlStudentAtt, "جاري فتح المرفق", true);
-      const { data, error } = await supabase.storage.from("student-attachments").createSignedUrl(o.attachment_path, 120);
-      if (error || !data?.signedUrl) return feedback.error(dlStudentAtt, "تعذر فتح المرفق", () => dlStudentAtt.click());
-      window.open(data.signedUrl, "_blank");
-      feedback.downloaded(dlStudentAtt, "تم فتح المرفق");
+      if (!feedback.busy(dlStudentAtt, "جاري التنزيل", true)) return;
+      try {
+        const { data, error } = await supabase.storage.from("student-attachments").createSignedUrl(o.attachment_path, 120);
+        if (error || !data?.signedUrl) throw error || new Error("Missing attachment URL");
+        const response = await fetch(data.signedUrl);
+        if (!response.ok) throw new Error("Attachment download failed");
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = o.attachment_name || o.attachment_path.split("/").pop() || "attachment";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        feedback.downloaded(dlStudentAtt);
+      } catch {
+        feedback.error(dlStudentAtt, "تعذّر تنزيل المرفق.", () => dlStudentAtt.click());
+      }
     };
   }
 
@@ -1355,7 +1376,9 @@ function bindWorkspaceEvents() {
       if (dErr) return feedback.error(upPdf, dErr.message, () => upPdf.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("upload-pdf-input"), "تم رفع نسخة PDF وتجهيز المعاينة المحمية بنجاح");
+      const upload = document.getElementById("upload-pdf-input");
+      if (r2.error) feedback.error(upload, "تم رفع نسخة PDF وتعذّر تجهيز المعاينة المحمية.", () => upload?.click());
+      else feedback.success(upload, "تم رفع نسخة PDF وتجهيز المعاينة المحمية بنجاح");
     };
   }
 
@@ -1391,18 +1414,28 @@ function bindWorkspaceEvents() {
     btn.onclick = async () => {
       const path = btn.dataset.viewReceipt;
       const code = btn.dataset.recCode;
-      feedback.busy(btn, "جاري فتح الوصل", true);
-      const { data, error } = await supabase.storage.from("payment-receipts").createSignedUrl(path, 180);
-      if (error || !data?.signedUrl) return feedback.error(btn, "تعذر عرض صورة الوصل", () => btn.click());
-      feedback.clear(btn);
-      openModal(`
-        <div class="row-between" style="margin-bottom:12px;">
-          <h3 class="h2" style="font-size:16px;">صورة وصل الدفع — ${esc(code)}</h3>
-          <button class="btn btn-outline" id="close-rec-modal">إغلاق</button>
-        </div>
-        <img src="${esc(data.signedUrl)}" alt="وصل الدفع" style="width:100%;max-height:68vh;object-fit:contain;border-radius:12px;background:#000;" />
-      `);
-      document.getElementById("close-rec-modal").onclick = closeModal;
+      if (!feedback.busy(btn, "جاري فتح الوصل", true)) return;
+      try {
+        const { data, error } = await supabase.storage.from("payment-receipts").createSignedUrl(path, 180);
+        if (error || !data?.signedUrl) throw error || new Error("Missing receipt URL");
+        feedback.clear(btn);
+        openModal(`
+          <div class="row-between" style="margin-bottom:12px;">
+            <h3 class="h2" style="font-size:16px;">صورة وصل الدفع — ${esc(code)}</h3>
+            <button class="btn btn-outline" id="close-rec-modal">إغلاق</button>
+          </div>
+          <img id="receipt-modal-image" alt="وصل الدفع" style="width:100%;max-height:68vh;object-fit:contain;border-radius:12px;background:#000;" />
+        `);
+        document.getElementById("close-rec-modal").onclick = closeModal;
+        const image = document.getElementById("receipt-modal-image");
+        image.onerror = () => feedback.error(image, "تعذّر عرض صورة الوصل.", () => {
+          closeModal();
+          btn.click();
+        });
+        image.src = data.signedUrl;
+      } catch {
+        feedback.error(btn, "تعذّر عرض صورة الوصل.", () => btn.click());
+      }
     };
   });
 

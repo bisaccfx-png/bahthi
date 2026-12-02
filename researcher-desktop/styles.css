@@ -148,6 +148,47 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   font-size: 14px;
 }
 
+.ui-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+.theme-btn > .ui-icon,
+.nav-label > .ui-icon { width: 16px; height: 16px; }
+
+.nav-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-order-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.copy-order-code:hover {
+  border-color: var(--border);
+  color: var(--blue);
+}
+
+.copy-order-code:focus-visible,
+.theme-btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
 .search-box {
   position: relative;
   margin-bottom: 14px;

@@ -1,22 +1,14 @@
+import { icon } from "./icons.js";
+
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const active = new WeakMap();
+const pendingNotices = [];
 let messageId = 0;
 let notice;
 let invalidFields = [];
 let scrollTween;
 
-const paths = {
-  success: "m5 12 4 4L19 6",
-  info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v6m0-10v.01",
-  warning: "M12 3 2 21h20L12 3Zm0 7v4m0 3v.01",
-  error: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7v6m0 4v.01",
-  close: "m6 6 12 12M18 6 6 18",
-  busy: "M21 12a9 9 0 1 0-9 9",
-};
-
-function graphic(type) {
-  return `<svg class="feedback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[type]}"/></svg>`;
-}
+const feedbackIcons = { success: "check", busy: "spinner", info: "info", warning: "warning", error: "error" };
 
 function animateIn(node, style) {
   const gsap = window.gsap;
@@ -35,15 +27,19 @@ function animateIn(node, style) {
   });
 }
 
-function remove(state, smooth = true) {
+function remove(state, smooth = true, onComplete) {
   state.enter?.kill();
   state.spin?.kill();
   state.shake?.revert();
   state.timer?.kill();
   state.exit?.kill();
   state.detach?.();
-  if (!smooth || !window.gsap || !state.node.isConnected) {
+  const finish = () => {
     state.node.remove();
+    onComplete?.();
+  };
+  if (!smooth || !window.gsap || !state.node.isConnected) {
+    finish();
     return;
   }
   state.exit = window.gsap.to(state.node, {
@@ -52,7 +48,7 @@ function remove(state, smooth = true) {
     duration: 0.2,
     ease: "power2.in",
     overwrite: true,
-    onComplete: () => state.node.remove(),
+    onComplete: finish,
   });
 }
 
@@ -67,7 +63,7 @@ function message(text, level, kind) {
   const node = document.createElement("span");
   node.className = `feedback-message feedback-${kind} feedback-${level}`;
   node.setAttribute(level === "error" ? "role" : "aria-live", level === "error" ? "alert" : "polite");
-  node.innerHTML = graphic(level);
+  node.innerHTML = icon(feedbackIcons[level], "feedback-icon");
   const label = document.createElement("span");
   node.append(label);
   return { node, setText: () => { label.textContent = text; } };
@@ -228,15 +224,26 @@ document.addEventListener("invalid", (event) => {
 }, true);
 
 function softNotice(text, level = "info") {
-  if (notice) remove(notice, false);
+  if (notice) {
+    pendingNotices.push([text, level]);
+    return;
+  }
   const { node, setText } = message(text, level, "notice");
   const close = document.createElement("button");
   const state = { node };
-  const dismiss = () => { if (notice === state) { notice = null; remove(state); } };
+  const dismiss = () => {
+    if (notice !== state || state.dismissing) return;
+    state.dismissing = true;
+    remove(state, true, () => {
+      notice = null;
+      const next = pendingNotices.shift();
+      if (next) softNotice(...next);
+    });
+  };
   close.className = "feedback-close";
   close.type = "button";
   close.setAttribute("aria-label", "إغلاق التنبيه");
-  close.innerHTML = graphic("close");
+  close.innerHTML = icon("close", "feedback-icon");
   close.onclick = dismiss;
   node.append(close);
   document.body.append(node);
