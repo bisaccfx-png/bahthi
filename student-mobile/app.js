@@ -290,6 +290,7 @@ function toast(msg, type = "ok") {
   el.className = `toast ${type}`;
   el.textContent = msg;
   root.appendChild(el);
+  window.bahthiMotion?.animateToast(el, type);
   setTimeout(() => {
     el.style.opacity = "0";
     el.style.transition = "opacity 0.25s ease";
@@ -473,13 +474,15 @@ function navigate(screen, opts = {}) {
     state.pendingScreen = screen;
     state.screen = "auth";
     render();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.bahthiMotion) window.bahthiMotion.scrollTo(window);
+    else window.scrollTo(0, 0);
     return;
   }
   if (opts.orderId) state.selectedOrderId = opts.orderId;
   state.screen = screen;
   render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (window.bahthiMotion) window.bahthiMotion.scrollTo(window);
+  else window.scrollTo(0, 0);
 }
 
 function openModal(html) {
@@ -487,12 +490,14 @@ function openModal(html) {
   const sheet = document.getElementById("modal-sheet");
   sheet.innerHTML = html;
   backdrop.classList.remove("hidden");
+  window.bahthiMotion?.animateOverlay(sheet);
   backdrop.onclick = (e) => {
     if (e.target === backdrop) closeModal();
   };
 }
 
 function closeModal() {
+  window.bahthiMotion?.clearOverlay();
   document.getElementById("modal-backdrop").classList.add("hidden");
 }
 
@@ -756,6 +761,13 @@ function renderLanding() {
     <section class="landing-hero">
       <div class="landing-hero-tag">✦ إعداد بحوث التخرج للبكالوريوس في العراق</div>
       <h1>بحث تخرجك يمّنا.<span>بشغل مرتّب وجودة عالية.</span></h1>
+      <svg class="hero-accent" viewBox="0 0 306 12" fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="hero-accent-color"><stop stop-color="#7d7aff"/><stop offset="1" stop-color="#0071e3"/></linearGradient>
+        </defs>
+        <path class="hero-accent-line" d="M301 6H5" stroke="url(#hero-accent-color)" stroke-width="5" stroke-linecap="round"/>
+        <circle class="hero-accent-spark" r="3.5" fill="#fff"/>
+      </svg>
       <p>فريق أكاديمي مختص يكتب بحثك من الصفر — بعيداً عن الذكاء الاصطناعي. تعاين كامل البحث قبل الدفع، وتستلم Word و PDF مع تعديل مجاني حتى الإكمال.</p>
       <div class="landing-actions">
         <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك الآن</button>
@@ -773,7 +785,7 @@ function renderLanding() {
           </div>
           <span class="badge badge-emerald">جاهز للمعاينة ✓</span>
         </div>
-        <div class="mono hero-preview-code">RES-2026-0042</div>
+        <div class="mono hero-preview-code" aria-hidden="true">RES-2026-0042</div>
         <div style="font-weight:800;font-size:15px;color:#fff;">أثر التحول الرقمي على جودة الخدمات المصرفية</div>
         <div style="font-size:11.5px;color:#8E8E93;margin-top:3px;">جامعة تكريت • كلية الإدارة والاقتصاد • 35 صفحة</div>
         <div class="grid-2" style="margin-top:10px;">
@@ -796,7 +808,7 @@ function renderLanding() {
             <div style="font-size:10px;color:#A1A1A6;">التسليم السريع</div>
           </div>
           <div style="background:rgba(255,255,255,0.08);border-radius:10px;padding:6px;">
-            <div style="font-size:11.5px;font-weight:800;color:#fff;">Word+PDF</div>
+            <div class="hero-format" style="font-size:11.5px;font-weight:800;color:#fff;" aria-label="Word وPDF">Word+PDF</div>
             <div style="font-size:10px;color:#A1A1A6;">جاهز للطباعة</div>
           </div>
         </div>
@@ -985,10 +997,12 @@ function renderLanding() {
       <div class="faq-list">
       ${FAQS.map(
         (f, i) => `
-        <div class="faq-item">
+        <div class="faq-item" data-flip-id="faq-${i}">
           <button class="faq-q" data-faq="${i}" aria-expanded="${state.openFaq === i}">
             <span>${esc(f.q)}</span>
-            <span style="font-size:18px;color:var(--blue);">${state.openFaq === i ? "−" : "+"}</span>
+            <svg class="faq-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
+              <path d="${state.openFaq === i ? "M4 9H14 M9 9V9" : "M4 9H14 M9 4V14"}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
           </button>
           ${state.openFaq === i ? `<div class="faq-a">${esc(f.a)}</div>` : ""}
         </div>`
@@ -1527,7 +1541,9 @@ function renderThankYou() {
     ${renderTopbar({ title: "تم استلام الطلب", backScreen: "home", backLabel: "الرئيسية", guideKey: "home" })}
     <div class="page-pad">
       <div class="card" style="text-align:center;padding:24px 16px;">
-        <div style="width:54px;height:54px;border-radius:50%;background:var(--emerald-tint);color:#007A5B;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;margin:0 auto 10px;">✓</div>
+        <div class="confirmation-motion" aria-hidden="true">
+          <strong>✓</strong><i class="confirmation-spark"></i><i class="confirmation-spark"></i><i class="confirmation-spark"></i>
+        </div>
         <span class="badge badge-indigo mono" style="font-size:12.5px;">${esc(code)}</span>
         <h1 class="h1" style="font-size:24px;margin-top:10px;">شكراً لتقديم تفاصيل بحثك.</h1>
         <p class="sub" style="margin-top:6px;">أُحيل طلبك فوراً إلى لوحة فريقنا الأكاديمي المختص لإعداده بدقة علمية عالية بعيداً تماماً عن الذكاء الاصطناعي.</p>
@@ -2038,10 +2054,12 @@ function render() {
     earn: renderEarn,
     story: renderStory,
   };
+  window.bahthiMotion?.clearScreen();
   root.innerHTML = (views[state.screen] || renderLanding)();
   updateBottomNav();
   updatePreviewSecurity();
   bindEvents();
+  window.bahthiMotion?.animateScreen(root, state.screen);
   if (state.screen === "preview") {
     hydrateProtectedPdfPreview();
   }
@@ -2212,7 +2230,11 @@ function bindEvents() {
   const heroOrder = document.getElementById("hero-cta-order");
   if (heroOrder) heroOrder.onclick = () => navigate("wizard-1");
   const heroHow = document.getElementById("hero-scroll-how");
-  if (heroHow) heroHow.onclick = () => document.getElementById("how-section")?.scrollIntoView({ behavior: "smooth" });
+  if (heroHow) heroHow.onclick = () => {
+    const section = document.getElementById("how-section");
+    if (window.bahthiMotion) window.bahthiMotion.scrollTo(section);
+    else section?.scrollIntoView();
+  };
   const landEarn = document.getElementById("land-go-earn");
   if (landEarn) landEarn.onclick = () => navigate("earn");
   const landStory = document.getElementById("land-go-story");
@@ -2236,8 +2258,12 @@ function bindEvents() {
   document.querySelectorAll("[data-faq]").forEach((btn) => {
     btn.onclick = () => {
       const idx = Number(btn.dataset.faq);
+      const root = document.getElementById("screen-root");
+      const previous = window.bahthiMotion?.faqBefore(root);
       state.openFaq = state.openFaq === idx ? -1 : idx;
       render();
+      root.querySelector(`[data-faq="${idx}"]`)?.focus({ preventScroll: true });
+      window.bahthiMotion?.faqAfter(root, previous, idx, state.openFaq === idx);
     };
   });
 
