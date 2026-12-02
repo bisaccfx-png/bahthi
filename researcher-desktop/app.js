@@ -1,3 +1,4 @@
+import { feedback } from "./feedback.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -97,19 +98,6 @@ function initialChar(name) {
   return (name || "ط").trim().charAt(0) || "ط";
 }
 
-function toast(msg, type = "ok") {
-  const root = document.getElementById("toast-root");
-  const el = document.createElement("div");
-  el.className = `toast ${type}`;
-  el.textContent = msg;
-  root.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = "0";
-    el.style.transition = "opacity 0.25s ease";
-    setTimeout(() => el.remove(), 260);
-  }, 3800);
-}
-
 function waUrl(phone, text) {
   let cleaned = String(phone || "").replace(/[^0-9]/g, "");
   if (cleaned.startsWith("07")) cleaned = "964" + cleaned.slice(1);
@@ -204,28 +192,28 @@ function setupRealtime() {
     .on("postgres_changes", { event: "*", schema: "public", table: "research_orders" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        toast(`📥 طلب بحث جديد من منصة الطالب: ${payload.new.order_code}`, "info");
+        feedback.softNotice(`طلب بحث جديد من منصة الطالب: ${payload.new.order_code}`);
       }
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "payment_receipts" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        toast(`💳 وصل دفع جديد مرفوع للتحقق (${fmtIQD(payload.new.amount_iqd)})`);
+        feedback.softNotice(`وصل دفع جديد مرفوع للتحقق (${fmtIQD(payload.new.amount_iqd)})`);
       }
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "followups_and_revisions" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        toast(`🔔 متابعة/تعديل جديد: ${payload.new.title}`, "info");
+        feedback.softNotice(`متابعة/تعديل جديد: ${payload.new.title}`);
       }
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "payout_requests" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        toast(`💰 طلب سحب أرباح جديد (${fmtIQD(payload.new.amount_iqd)})`);
+        feedback.softNotice(`طلب سحب أرباح جديد (${fmtIQD(payload.new.amount_iqd)})`);
       }
       render();
     })
@@ -809,7 +797,7 @@ function renderPaymentsScreen() {
                             </td>
                             <td>
                               <div class="row" style="flex-wrap:wrap;">
-                                <button class="btn btn-outline" data-view-receipt="${esc(r.receipt_path)}" data-rec-code="${esc(r.order?.order_code || "")}">عرض الوصل</button>
+                                <button class="btn btn-outline" data-result-receipt="${esc(r.id)}" data-view-receipt="${esc(r.receipt_path)}" data-rec-code="${esc(r.order?.order_code || "")}">عرض الوصل</button>
                                 ${
                                   r.status === "pending"
                                     ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">تأكيد وفتح التنزيل ✓</button>
@@ -1149,15 +1137,19 @@ function bindAuthEvents() {
       btn.disabled = true;
       const { error } = await supabase.rpc("claim_researcher_access", { p_code: code });
       if (error) {
-        toast(error.message, "error");
+        if (feedback.isServiceError(error)) {
+          feedback.error(btn, error.message, () => actForm.requestSubmit(btn));
+        } else {
+          feedback.fields([[document.getElementById("staff-code"), error.message]]);
+        }
         btn.disabled = false;
         return;
       }
       await loadProfile();
       await loadWorkspaceData();
       setupRealtime();
-      toast("✓ تم تفعيل صلاحية لوحة الباحث بنجاح!");
       render();
+      feedback.success(document.querySelector("#app-root .topbar"), "تم تفعيل صلاحية لوحة الباحث بنجاح!");
     };
   }
 
@@ -1179,28 +1171,36 @@ function bindAuthEvents() {
           options: { data: { full_name } },
         });
         if (error) {
-          toast(error.message, "error");
+          feedback.error(btn, error.message, () => authForm.requestSubmit(btn));
           btn.disabled = false;
           return;
         }
         if (data.session) {
           state.user = data.session.user;
           const { error: claimErr } = await supabase.rpc("claim_researcher_access", { p_code: code });
-          if (claimErr) toast(claimErr.message, "error");
           await loadProfile();
           await loadWorkspaceData();
           setupRealtime();
-          toast("🎉 تم إنشاء وتفعيل حساب الباحث بنجاح!");
           render();
+          if (claimErr) {
+            feedback.fields([[document.getElementById("staff-code"), claimErr.message]]);
+          } else {
+            feedback.success(document.querySelector("#app-root .topbar"), "تم إنشاء وتفعيل حساب الباحث بنجاح!");
+          }
         } else {
-          toast("تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول وتفعيل اللوحة.", "info");
           state.authTab = "login";
           render();
+          feedback.info(document.getElementById("desk-auth-btn"), "تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول وتفعيل اللوحة.");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
-          toast("بيانات الدخول غير صحيحة", "error");
+          if (feedback.isServiceError(error)) {
+            feedback.error(btn, "تعذّر الاتصال. حاول تسجيل الدخول مرة أخرى.", () => authForm.requestSubmit(btn));
+          } else {
+            feedback.fields([[document.getElementById("d-email"), "تأكد من البريد الإلكتروني"],
+              [document.getElementById("d-pass"), "تأكد من كلمة المرور"]]);
+          }
           btn.disabled = false;
           return;
         }
@@ -1209,9 +1209,9 @@ function bindAuthEvents() {
         if (isStaff()) {
           await loadWorkspaceData();
           setupRealtime();
-          toast("أهلاً بك في لوحة الباحث (Apple Workspace) ✓");
         }
         render();
+        if (isStaff()) feedback.success(document.querySelector("#app-root .topbar"), "أهلاً بك في لوحة الباحث (Apple Workspace)");
       }
     };
   }
@@ -1258,8 +1258,8 @@ function bindWorkspaceEvents() {
   if (refreshBtn) {
     refreshBtn.onclick = async () => {
       await loadWorkspaceData();
-      toast("تم تحديث البيانات من Supabase ✓", "info");
       render();
+      feedback.success(document.getElementById("refresh-data-btn"), "تم تحديث البيانات");
     };
   }
 
@@ -1281,10 +1281,10 @@ function bindWorkspaceEvents() {
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!o) return;
       const { error } = await supabase.from("research_orders").update({ status: statusSel.value }).eq("id", o.id);
-      if (error) return toast(error.message, "error");
+      if (error) return feedback.error(statusSel, error.message, () => statusSel.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
-      toast("تم تحديث حالة الطلب ومزامنتها للطالب ✓");
       render();
+      feedback.success(document.getElementById("detail-status-sel"), "تم تحديث حالة الطلب ومزامنتها للطالب");
     };
   }
 
@@ -1293,9 +1293,11 @@ function bindWorkspaceEvents() {
     dlStudentAtt.onclick = async () => {
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!o?.attachment_path) return;
+      feedback.busy(dlStudentAtt, "جاري فتح المرفق", true);
       const { data, error } = await supabase.storage.from("student-attachments").createSignedUrl(o.attachment_path, 120);
-      if (error || !data?.signedUrl) return toast("تعذر فتح المرفق", "error");
+      if (error || !data?.signedUrl) return feedback.error(dlStudentAtt, "تعذر فتح المرفق", () => dlStudentAtt.click());
       window.open(data.signedUrl, "_blank");
+      feedback.downloaded(dlStudentAtt, "تم فتح المرفق");
     };
   }
 
@@ -1305,10 +1307,10 @@ function bindWorkspaceEvents() {
       const f = upWord.files?.[0];
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!f || !o) return;
-      toast("جاري رفع ملف Word (.docx)...", "info");
+      feedback.busy(upWord, "جاري رفع ملف Word (.docx)...");
       const path = `${o.id}/word-${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
       const { error: uErr } = await supabase.storage.from("deliverables").upload(path, f, { upsert: true });
-      if (uErr) return toast(uErr.message, "error");
+      if (uErr) return feedback.error(upWord, uErr.message, () => upWord.dispatchEvent(new Event("change")));
       const { error: dErr } = await supabase
         .from("research_orders")
         .update({
@@ -1318,10 +1320,10 @@ function bindWorkspaceEvents() {
           status: o.status === "new" ? "in_progress" : o.status,
         })
         .eq("id", o.id);
-      if (dErr) return toast(dErr.message, "error");
+      if (dErr) return feedback.error(upWord, dErr.message, () => upWord.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
-      toast("✓ تم رفع ملف Word بنجاح");
       render();
+      feedback.success(document.getElementById("upload-word-input"), "تم رفع ملف Word بنجاح");
     };
   }
 
@@ -1331,7 +1333,7 @@ function bindWorkspaceEvents() {
       const f = upPdf.files?.[0];
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!f || !o) return;
-      toast("جاري رفع نسخة PDF للطباعة والمعاينة المحمية...", "info");
+      feedback.busy(upPdf, "جاري رفع نسخة PDF للطباعة والمعاينة المحمية...");
       const cleanName = f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const delivPath = `${o.id}/pdf-${Date.now()}-${cleanName}`;
       const prevPath = `${o.id}/preview-${Date.now()}-${cleanName}`;
@@ -1339,7 +1341,7 @@ function bindWorkspaceEvents() {
         supabase.storage.from("deliverables").upload(delivPath, f, { upsert: true }),
         supabase.storage.from("previews").upload(prevPath, f, { upsert: true }),
       ]);
-      if (r1.error) return toast(r1.error.message, "error");
+      if (r1.error) return feedback.error(upPdf, r1.error.message, () => upPdf.dispatchEvent(new Event("change")));
       const { error: dErr } = await supabase
         .from("research_orders")
         .update({
@@ -1350,10 +1352,10 @@ function bindWorkspaceEvents() {
           status: o.status === "new" ? "in_progress" : o.status,
         })
         .eq("id", o.id);
-      if (dErr) return toast(dErr.message, "error");
+      if (dErr) return feedback.error(upPdf, dErr.message, () => upPdf.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
-      toast("✓ تم رفع نسخة PDF وتجهيز المعاينة المحمية بنجاح");
       render();
+      feedback.success(document.getElementById("upload-pdf-input"), "تم رفع نسخة PDF وتجهيز المعاينة المحمية بنجاح");
     };
   }
 
@@ -1374,13 +1376,13 @@ function bindWorkspaceEvents() {
         p_preview_summary: hasAnySummary ? summary : null,
       });
       if (error) {
-        toast(error.message, "error");
+        feedback.error(notifyBtn, error.message, () => notifyBtn.click());
         notifyBtn.disabled = false;
         return;
       }
       await loadWorkspaceData();
-      toast(`✓ تم إعلام الزبون باكتمال ${o.order_code} وفتح المعاينة المحمية فوراً!`);
       render();
+      feedback.success(document.getElementById("notify-ready-btn"), `تم إعلام الزبون باكتمال ${o.order_code} وفتح المعاينة المحمية فوراً!`);
     };
   }
 
@@ -1389,8 +1391,10 @@ function bindWorkspaceEvents() {
     btn.onclick = async () => {
       const path = btn.dataset.viewReceipt;
       const code = btn.dataset.recCode;
+      feedback.busy(btn, "جاري فتح الوصل", true);
       const { data, error } = await supabase.storage.from("payment-receipts").createSignedUrl(path, 180);
-      if (error || !data?.signedUrl) return toast("تعذر عرض صورة الوصل", "error");
+      if (error || !data?.signedUrl) return feedback.error(btn, "تعذر عرض صورة الوصل", () => btn.click());
+      feedback.clear(btn);
       openModal(`
         <div class="row-between" style="margin-bottom:12px;">
           <h3 class="h2" style="font-size:16px;">صورة وصل الدفع — ${esc(code)}</h3>
@@ -1410,14 +1414,14 @@ function bindWorkspaceEvents() {
         p_decision: "confirmed",
       });
       if (error) {
-        toast(error.message, "error");
+        feedback.error(btn, error.message, () => btn.click());
         btn.disabled = false;
         return;
       }
       await loadWorkspaceData();
       const commNote = data?.commission_iqd ? ` + إضافة عمولة ${fmtIQD(data.commission_iqd)}` : "";
-      toast(`✓ تم تأكيد الدفع وفتح تنزيل Word و PDF للزبون${commNote}!`);
       render();
+      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.approveReceipt)}"]`) || document.querySelector("#app-root .topbar"), `تم تأكيد الدفع وفتح تنزيل Word و PDF للزبون${commNote}!`);
     };
   });
 
@@ -1432,13 +1436,13 @@ function bindWorkspaceEvents() {
         p_reason: reason,
       });
       if (error) {
-        toast(error.message, "error");
+        feedback.error(btn, error.message, () => btn.click());
         btn.disabled = false;
         return;
       }
       await loadWorkspaceData();
-      toast("تم رفض الوصل وإرسال إشعار إعادة رفع للزبون ✓", "info");
       render();
+      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.rejectReceipt)}"]`) || document.querySelector("#app-root .topbar"), "تم رفض الوصل وإرسال إشعار إعادة رفع للزبون");
     };
   });
 
@@ -1447,19 +1451,19 @@ function bindWorkspaceEvents() {
     upQr.onchange = async () => {
       const f = upQr.files?.[0];
       if (!f) return;
-      toast("جاري رفع صورة الباركود ومزامنتها لتطبيق الطالب...", "info");
+      feedback.busy(upQr, "جاري رفع صورة الباركود ومزامنتها لتطبيق الطالب...");
       const path = `active-qr-${Date.now()}.${f.name.split(".").pop() || "png"}`;
       const { error: uErr } = await supabase.storage.from("payment-qr").upload(path, f, { upsert: true });
-      if (uErr) return toast(uErr.message, "error");
+      if (uErr) return feedback.error(upQr, uErr.message, () => upQr.dispatchEvent(new Event("change")));
       const { data: pub } = supabase.storage.from("payment-qr").getPublicUrl(path);
       const { error: sErr } = await supabase
         .from("payment_settings")
         .update({ qr_storage_path: path, qr_image_url: pub.publicUrl })
         .eq("id", 1);
-      if (sErr) return toast(sErr.message, "error");
+      if (sErr) return feedback.error(upQr, sErr.message, () => upQr.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
-      toast("✓ تم تحديث باركود الدفع الفعّال في تطبيق الطالب فوراً!");
       render();
+      feedback.success(document.getElementById("upload-qr-input"), "تم تحديث باركود الدفع الفعّال في تطبيق الطالب فوراً!");
     };
   }
 
@@ -1477,10 +1481,10 @@ function bindWorkspaceEvents() {
           lock_download_before_payment: document.getElementById("qs-lock").checked,
         })
         .eq("id", 1);
-      if (error) return toast(error.message, "error");
+      if (error) return feedback.error(qrForm.querySelector("button[type=submit]"), error.message, () => qrForm.requestSubmit());
       await loadWorkspaceData();
-      toast("✓ تم حفظ ومزامنة إعدادات الدفع مع تطبيق الطالب");
       render();
+      feedback.success(document.querySelector("#qr-settings-form button[type=submit]"), "تم حفظ ومزامنة إعدادات الدفع مع تطبيق الطالب");
     };
   }
 
@@ -1500,13 +1504,13 @@ function bindWorkspaceEvents() {
       payPartnerBtn.disabled = true;
       const { data, error } = await supabase.rpc("process_partner_payout", { p_partner_id: pid });
       if (error) {
-        toast(error.message, "error");
+        feedback.error(payPartnerBtn, error.message, () => payPartnerBtn.click());
         payPartnerBtn.disabled = false;
         return;
       }
       await loadWorkspaceData();
-      toast(`✓ تم توثيق تحويل ${fmtIQD(data?.paid_iqd)} وإشعار الشريك فوراً!`);
       render();
+      feedback.success(document.getElementById("pay-partner-btn") || document.querySelector(".partner-card.selected") || document.querySelector("#app-root .topbar"), `تم توثيق تحويل ${fmtIQD(data?.paid_iqd)} وإشعار الشريك فوراً!`);
     };
   }
 
@@ -1517,10 +1521,10 @@ function bindWorkspaceEvents() {
         .from("followups_and_revisions")
         .update({ status: "resolved", resolved_at: new Date().toISOString() })
         .eq("id", btn.dataset.resolveFollowup);
-      if (error) return toast(error.message, "error");
+      if (error) return feedback.error(btn, error.message, () => btn.click());
       await loadWorkspaceData();
-      toast("✓ تم إغلاق المتابعة");
       render();
+      feedback.success(document.querySelector(`[data-resolve-followup="${CSS.escape(btn.dataset.resolveFollowup)}"]`) || document.querySelector("#app-root .topbar"), "تم إغلاق المتابعة");
     };
   });
 }

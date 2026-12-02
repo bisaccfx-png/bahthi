@@ -1,0 +1,106 @@
+.feedback-message {
+  --feedback-ink: var(--blue, #0071e3);
+  --feedback-bg: var(--blue-tint, #e8f1fd);
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  color: var(--feedback-ink);
+  font-family: var(--font-ui, inherit);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.feedback-error {
+  --feedback-ink: #bd3040;
+  --feedback-bg: var(--red-tint, #ffebf0);
+}
+
+.feedback-warning {
+  --feedback-ink: #8e4e0a;
+  --feedback-bg: var(--amber-tint, #fff3dc);
+}
+
+.feedback-success {
+  --feedback-ink: #087452;
+  --feedback-bg: var(--emerald-tint, #e2f9f1);
+}
+
+[data-theme="dark"] .feedback-error { --feedback-ink: #ff8995; }
+[data-theme="dark"] .feedback-warning { --feedback-ink: #ffc37c; }
+[data-theme="dark"] .feedback-success { --feedback-ink: #60ddb2; }
+
+.feedback-icon {
+  flex: 0 0 1.05em;
+  width: 1.05em;
+  height: 1.05em;
+  align-self: center;
+}
+
+.feedback-action {
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 5px;
+  padding: 5px 8px;
+  flex-wrap: wrap;
+  border-radius: var(--radius-md, 10px);
+  background: var(--feedback-bg);
+}
+
+.feedback-field {
+  overflow: hidden;
+  margin-block-start: 4px;
+}
+
+.feedback-invalid {
+  border-color: #d65a66 !important;
+  outline: 1px solid #d65a66;
+  outline-offset: 0;
+}
+
+.feedback-control { position: relative; }
+
+.feedback-chip {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  justify-content: center;
+  align-items: center;
+  padding-inline: 4px;
+  border-radius: inherit;
+  background: var(--feedback-bg);
+  font-size: 0.9em;
+  pointer-events: none;
+}
+
+.feedback-retry,
+.feedback-close {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.feedback-retry { text-decoration: underline; }
+.feedback-close { display: grid; min-width: 28px; min-height: 28px; padding: 4px; place-items: center; }
+
+.feedback-notice {
+  position: fixed;
+  z-index: 10001;
+  inset-inline-end: clamp(12px, 3vw, 28px);
+  inset-block-end: calc(var(--feedback-bottom, 16px) + env(safe-area-inset-bottom, 0px));
+  width: max-content;
+  max-width: min(330px, calc(100vw - 24px));
+  align-items: center;
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--border, #e5e5ea);
+  border-inline-start: 3px solid var(--feedback-ink);
+  border-radius: var(--radius-md, 12px);
+  background: var(--feedback-bg);
+  box-shadow: 0 4px 20px #10182520;
+}
+
+body:has(#bottom-nav:not(.hidden)) { --feedback-bottom: 78px; }

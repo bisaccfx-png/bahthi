@@ -791,7 +791,7 @@ tbody tr:hover { background: var(--card-selected); }
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-/* Modal & Toast */
+/* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -816,30 +816,6 @@ tbody tr:hover { background: var(--card-selected); }
   box-shadow: var(--shadow-lg);
 }
 
-.toast-root {
-  position: fixed;
-  top: 16px;
-  left: 20px;
-  z-index: 200;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 380px;
-}
-
-.toast {
-  background: #1D1D1F;
-  color: #FFFFFF;
-  padding: 11px 15px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  font-weight: 600;
-  border-right: 4px solid #00C896;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
-}
-
-.toast.error { border-right-color: #FF4A5A; }
-.toast.info { border-right-color: #58A6FF; }
 
 .row { display: flex; align-items: center; gap: 8px; }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

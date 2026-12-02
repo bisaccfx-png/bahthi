@@ -1674,22 +1674,8 @@
   }
 
   // =========================================================================
-  // TOAST, RECEIPT PREVIEW & PRIVACY SHIELD
+  // RECEIPT PREVIEW & PRIVACY SHIELD
   // =========================================================================
-  function animateToast(element, type) {
-    if (reducedMotion.matches) return;
-    const intro = gsap.timeline({ onComplete: () => gsap.set(element, { clearProps: "transform,opacity" }) });
-    intro.from(element, { y: -18, scale: 0.94, opacity: 0, duration: 0.32, ease: "bahthiSnap" });
-    if (type === "error") {
-      intro.to(element, { x: 6, duration: 0.34, ease: "bahthiAttention" }, 0.05);
-      // Subtly shake visible auth/receipt form on error for tactile cue
-      const form = document.querySelector("#auth-form, #receipt-form");
-      if (form) {
-        gsap.to(form, { x: 5, duration: 0.32, ease: "bahthiAttention", clearProps: "transform" });
-      }
-    }
-  }
-
   function animateReceiptPreview(img) {
     if (!img || reducedMotion.matches) return;
     gsap.fromTo(
@@ -1738,7 +1724,6 @@
     animateOverlay,
     closeOverlay,
     clearOverlay,
-    animateToast,
     animateReceiptPreview,
     animatePrivacyShield,
   };
