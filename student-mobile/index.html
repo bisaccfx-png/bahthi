@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>منصة بحثي — إعداد بحوث التخرج للبكالوريوس في العراق</title>
+  <meta name="description" content="فريق أكاديمي مختص يكتب بحث تخرجك من الصفر بعيداً عن الذكاء الاصطناعي. معاينة كاملة مجانية قبل الدفع، استلام Word و PDF مع تعديل مجاني مستمر." />
+  <link rel="icon" type="image/png" href="./assets/logo-mobile.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Persistent toast container -->
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+    <!-- Main dynamic viewport -->
+    <main id="screen-root" class="screen-root"></main>
+
+    <!-- Bottom Tab Bar (visible on authenticated app screens) -->
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="التنقل الرئيسي">
+      <button class="bnav-item" data-nav="home">
+        <span class="bnav-ico">⌂</span>
+        <span>الرئيسية</span>
+      </button>
+      <button class="bnav-item" data-nav="wizard-1">
+        <span class="bnav-ico">＋</span>
+        <span>طلب بحث</span>
+      </button>
+      <button class="bnav-item" data-nav="my-orders">
+        <span class="bnav-ico">▤</span>
+        <span>بحوثي</span>
+        <span id="bnav-orders-badge" class="bnav-badge hidden">0</span>
+      </button>
+      <button class="bnav-item" data-nav="earn">
+        <span class="bnav-ico">✦</span>
+        <span>اربح معنا</span>
+      </button>
+    </nav>
+
+    <!-- Interactive Guide / Modal Sheet -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div id="modal-sheet" class="modal-sheet"></div>
+    </div>
+
+    <!-- Privacy Blur Shield for Protected Preview -->
+    <div id="privacy-shield" class="privacy-shield hidden">
+      <div class="privacy-shield-card">
+        <div class="shield-ico">🔒</div>
+        <h3>معاينة محمية</h3>
+        <p>تم إخفاء صفحات البحث مؤقتاً لحماية المحتوى قبل إتمام الدفع. عُد إلى النافذة لمتابعة القراءة.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
