@@ -475,12 +475,12 @@ function navigate(screen, opts = {}) {
   else window.scrollTo(0, 0);
 }
 
-function openModal(html) {
+function openModal(html, trigger) {
   const backdrop = document.getElementById("modal-backdrop");
   const sheet = document.getElementById("modal-sheet");
   sheet.innerHTML = html;
   backdrop.classList.remove("hidden");
-  window.bahthiMotion?.animateOverlay(sheet);
+  window.bahthiMotion?.animateOverlay(sheet, trigger);
   backdrop.onclick = (e) => {
     if (e.target === backdrop) closeModal();
   };
@@ -499,7 +499,7 @@ function closeModal() {
   backdrop.classList.add("hidden");
 }
 
-function openInteractiveGuide(key) {
+function openInteractiveGuide(key, trigger) {
   const g = SCREEN_GUIDES[key] || SCREEN_GUIDES.home;
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
@@ -526,12 +526,12 @@ function openInteractiveGuide(key) {
         .join("")}
     </div>
     <button class="btn btn-indigo" id="close-guide-ok">فهمت، متابعة ${icon("check")}</button>
-  `);
+  `, trigger);
   document.getElementById("close-guide-btn").onclick = closeModal;
   document.getElementById("close-guide-ok").onclick = closeModal;
 }
 
-function openNotificationsModal() {
+function openNotificationsModal(trigger) {
   const unread = state.notifications.filter((n) => !n.is_read);
   if (unread.length && state.user) {
     supabase.from("notifications").update({ is_read: true }).eq("user_id", state.user.id).eq("is_read", false).then(() => {
@@ -558,11 +558,11 @@ function openNotificationsModal() {
             )
             .join("")}</div>`
     }
-  `);
+  `, trigger);
   document.getElementById("close-notifs").onclick = closeModal;
 }
 
-function openAccountModal() {
+function openAccountModal(trigger) {
   const p = state.profile;
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
@@ -581,7 +581,7 @@ function openAccountModal() {
       <button class="btn btn-outline" id="acc-go-landing">عرض صفحة الهبوط الرئيسية</button>
       <button class="btn btn-soft-red" id="acc-signout">تسجيل الخروج</button>
     </div>
-  `);
+  `, trigger);
   document.getElementById("close-acc").onclick = closeModal;
   document.getElementById("acc-go-landing").onclick = () => {
     closeModal();
@@ -599,7 +599,7 @@ function openAccountModal() {
   };
 }
 
-function openFreeRevisionModal(order) {
+function openFreeRevisionModal(order, trigger) {
   openModal(`
     <div class="row-between" style="margin-bottom:10px;">
       <div>
@@ -618,7 +618,7 @@ function openFreeRevisionModal(order) {
       <textarea id="rev-details" class="textarea" placeholder="اذكر الصفحات أو التوصيات المطلوب إضافتها أو تعديلها..."></textarea>
     </div>
     <button class="btn btn-blue" id="rev-submit">إرسال طلب التعديل المجاني للباحث ${icon("edit")}</button>
-  `);
+  `, trigger);
   document.getElementById("close-rev").onclick = closeModal;
   document.getElementById("rev-submit").onclick = async () => {
     const title = document.getElementById("rev-title").value.trim();
@@ -2232,16 +2232,16 @@ function bindEvents() {
     el.onclick = () => navigate(el.dataset.go);
   });
   document.querySelectorAll("[data-guide]").forEach((el) => {
-    el.onclick = () => openInteractiveGuide(el.dataset.guide);
+    el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
   });
   document.querySelectorAll(".bnav-item").forEach((el) => {
     el.onclick = () => navigate(el.dataset.nav);
   });
 
   const notifsBtn = document.getElementById("open-notifs-btn");
-  if (notifsBtn) notifsBtn.onclick = openNotificationsModal;
+  if (notifsBtn) notifsBtn.onclick = () => openNotificationsModal(notifsBtn);
   const accBtn = document.getElementById("open-account-btn");
-  if (accBtn) accBtn.onclick = openAccountModal;
+  if (accBtn) accBtn.onclick = () => openAccountModal(accBtn);
 
   // LANDING
   const landLogin = document.getElementById("land-login-btn");
@@ -2588,7 +2588,7 @@ function bindEvents() {
   const goPay = document.getElementById("preview-go-pay");
   if (goPay) goPay.onclick = () => navigate("payment");
   const prevRev = document.getElementById("preview-free-rev");
-  if (prevRev) prevRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o); };
+  if (prevRev) prevRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o, prevRev); };
 
   // PAYMENT
   const copyWallet = document.getElementById("copy-wallet-btn");
@@ -2676,7 +2676,7 @@ function bindEvents() {
   const dlPdf = document.getElementById("dl-pdf-btn");
   if (dlPdf) dlPdf.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(dlPdf, o?.pdf_file_path, o?.pdf_file_name || `${o?.order_code}.pdf`); };
   const unlockedRev = document.getElementById("unlocked-rev-btn");
-  if (unlockedRev) unlockedRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o); };
+  if (unlockedRev) unlockedRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o, unlockedRev); };
 
   // EARN 20%
   const copyRef = document.getElementById("copy-ref-btn");

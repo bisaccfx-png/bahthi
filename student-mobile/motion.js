@@ -62,6 +62,9 @@
   let screenContext = null;
   let stopWelcomeBurst = null;
   let overlayContext = null;
+  let overlayTimeline = null;
+  let overlayTravel = null;
+  let finishOverlayClose = null;
   let scrollTween = null;
   let previousScreen = null;
   let navWasVisible = false;
@@ -79,8 +82,12 @@
   }
 
   function clearOverlay() {
+    overlayTravel?.kill();
     overlayContext?.revert();
     overlayContext = null;
+    overlayTimeline = null;
+    overlayTravel = null;
+    finishOverlayClose = null;
   }
 
   function animateCounterText(el, options = {}) {
@@ -365,27 +372,32 @@
     );
 
     // Tactile press feel on buttons & interactive tiles
-    const pressSelector = ".btn:not(:disabled), .pill-btn, .choice-chip, .pkg-tile, .toggle-pill, .guide-pill, .bnav-item, .price-card";
-    shell.addEventListener("pointerdown", (e) => {
-      if (reducedMotion.matches) return;
-      const el = e.target.closest(pressSelector);
-      if (!el) return;
-      gsap.to(el, { scale: 0.965, duration: 0.12, ease: "power2.out", overwrite: "auto" });
-    });
-
+    const pressSelector = ".btn, .pill-btn, .choice-chip, .pkg-tile, .toggle-pill, .guide-pill, .bnav-item, .notif-btn";
+    let press;
     const releasePress = (e) => {
-      if (reducedMotion.matches) return;
-      const el = e.target.closest(pressSelector);
-      if (!el) return;
-      gsap.to(el, { scale: 1, duration: 0.28, ease: "bahthiSnap", overwrite: "auto", clearProps: "scale" });
+      if (!press || (e && e.pointerId !== press.id)) return;
+      const { el, tween } = press;
+      press = null;
+      tween?.kill();
+      if (!el.isConnected || reducedMotion.matches) {
+        gsap.set(el, { clearProps: "transform" });
+        return;
+      }
+      gsap.to(el, { scale: 1, duration: 0.12, ease: "bahthiEnter", overwrite: "auto", clearProps: "transform" });
     };
-    shell.addEventListener("pointerup", releasePress);
-    shell.addEventListener("pointercancel", releasePress);
-    shell.addEventListener("pointerout", (e) => {
-      if (reducedMotion.matches) return;
+    shell.addEventListener("pointerdown", (e) => {
+      if (reducedMotion.matches || !e.isPrimary || e.button !== 0) return;
       const el = e.target.closest(pressSelector);
-      if (!el || el.contains(e.relatedTarget)) return;
-      gsap.to(el, { scale: 1, duration: 0.22, ease: "power2.out", overwrite: "auto", clearProps: "scale" });
+      if (!el || el.matches(":disabled, [aria-disabled='true']")) return;
+      releasePress();
+      press = { id: e.pointerId, el, tween: gsap.to(el, { scale: 0.98, duration: 0.1, ease: "power2.out", overwrite: "auto" }) };
+    });
+    window.addEventListener("pointerup", releasePress);
+    window.addEventListener("pointercancel", releasePress);
+    window.addEventListener("blur", () => releasePress());
+    reducedMotion.addEventListener("change", () => releasePress());
+    shell.addEventListener("pointerout", (e) => {
+      if (press?.el.contains(e.target) && !press.el.contains(e.relatedTarget)) releasePress(e);
     });
   }
 
@@ -509,14 +521,11 @@
       intro.from(
         heroBtns,
         {
-          y: 16,
-          opacity: 0,
-          scale: 0.96,
-          duration: 0.46,
-          stagger: 0.08,
-          clearProps: "transform,opacity",
+          y: 5,
+          duration: 0.2,
+          clearProps: "transform",
         },
-        0.38
+        0
       );
     }
     if (heroTrust) {
@@ -946,27 +955,26 @@
       tl.from(
         darkHero,
         {
-          y: 22,
-          opacity: 0,
-          duration: 0.52,
+          y: 8,
+          opacity: 0.7,
+          duration: 0.24,
           ...(welcomeBurst ? { clearProps: "opacity" } : { scale: 0.96, clearProps: "transform,opacity" }),
         },
-        0.05
+        0
       );
       tl.from(
         darkHero.querySelectorAll(".h1, .sub, .btn"),
-        { y: 12, opacity: 0, duration: 0.38, stagger: 0.06, clearProps: "transform,opacity" },
-        0.16
+        { y: 4, opacity: 0.75, duration: 0.18, clearProps: "transform,opacity" },
+        0.04
       );
     }
 
     if (readyBanner) {
       tl.from(
         readyBanner,
-        { y: 16, opacity: 0, scale: 0.96, duration: 0.46, ease: "bahthiSnap", clearProps: "transform,opacity" },
-        0.2
+        { y: 6, opacity: 0.7, duration: 0.2, clearProps: "transform,opacity" },
+        0.06
       );
-      readyBanner.classList.add("gsap-pulse-emerald");
     }
 
     if (kpiCards.length) {
@@ -1035,7 +1043,7 @@
     // Direction-aware subtle slide (RTL forward = slide from left -> 0, backward = slide from right -> 0)
     const prevOrder = WIZARD_ORDER[prevScreen] || 0;
     const currOrder = WIZARD_ORDER[screen] || 1;
-    const slideX = prevOrder ? (currOrder >= prevOrder ? -18 : 18) : 0;
+    const slideX = prevOrder ? (currOrder >= prevOrder ? -12 : 12) : 0;
 
     const pagePad = root.querySelector(".page-pad");
     const headerEls = root.querySelectorAll(".page-pad > .h1, .page-pad > .sub, .page-pad > .segmented");
@@ -1044,31 +1052,26 @@
 
     const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
     if (pagePad && slideX) {
-      tl.from(pagePad, { x: slideX, duration: 0.38, clearProps: "transform" }, 0);
+      tl.from(pagePad, { x: slideX, duration: 0.24, clearProps: "transform" }, 0);
     }
     if (headerEls.length) {
-      tl.from(headerEls, { y: 14, opacity: 0, duration: 0.4, stagger: 0.05, clearProps: "transform,opacity" }, 0.02);
+      tl.from(headerEls, { y: 6, opacity: 0.65, duration: 0.18, clearProps: "transform,opacity" }, 0.02);
     }
     if (chips.length) {
       tl.from(
         chips,
-        { y: 12, opacity: 0, scale: 0.94, duration: 0.34, stagger: 0.035, clearProps: "transform,opacity" },
-        0.09
+        { y: 4, opacity: 0.65, duration: 0.18, clearProps: "transform,opacity" },
+        0.04
       );
     }
     if (cards.length) {
       tl.from(
         cards,
-        { y: 18, opacity: 0, duration: 0.42, stagger: 0.07, clearProps: "transform,opacity" },
-        0.12
+        { y: 6, opacity: 0.65, duration: 0.18, clearProps: "transform,opacity" },
+        0.06
       );
     }
 
-    // Floating dropzone icon in wizard-3
-    const dropIco = root.querySelector(".dropzone-ico");
-    if (dropIco) {
-      gsap.to(dropIco, { y: -4, duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
-    }
   }
 
   // =========================================================================
@@ -1078,7 +1081,6 @@
     const cleanups = [];
     const cards = root.querySelectorAll(".page-pad > .card, .page-pad > .stack-8");
     const mark = root.querySelector(".confirmation-motion");
-    const codeBadge = root.querySelector(".badge.mono");
 
     const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
     tl.from(cards, {
@@ -1116,14 +1118,6 @@
       cleanups.push(spawnCelebrationBurst(mark, 14));
     }
 
-    if (codeBadge && isEntered) {
-      gsap.to(codeBadge, {
-        scrambleText: { text: codeBadge.textContent.trim(), chars: "0123456789RES-", revealDelay: 0.12 },
-        duration: 0.6,
-        delay: 0.18,
-      });
-    }
-
     return () => cleanups.forEach((fn) => fn());
   }
 
@@ -1132,29 +1126,22 @@
   // =========================================================================
   function revealMyOrders(root) {
     const header = root.querySelector(".page-pad > .row-between");
-    const cards = root.querySelectorAll(".page-pad > .card");
+    const cards = Array.from(root.querySelectorAll(".page-pad > .card")).slice(0, 6);
 
     if (header) {
-      gsap.from(header, { y: 12, opacity: 0, duration: 0.38, ease: "bahthiEnter", clearProps: "transform,opacity" });
+      gsap.from(header, { y: 6, opacity: 0.7, duration: 0.18, ease: "bahthiEnter", clearProps: "transform,opacity" });
     }
     if (cards.length) {
       gsap.from(cards, {
-        y: 22,
-        opacity: 0,
-        scale: 0.97,
-        duration: 0.46,
-        stagger: 0.08,
-        delay: 0.06,
+        y: 6,
+        opacity: 0.7,
+        duration: 0.14,
+        stagger: 0.03,
         ease: "bahthiEnter",
         clearProps: "transform,opacity",
       });
     }
 
-    // Float empty state document icon if present
-    const emptyIco = root.querySelector(".card div[style*='font-size:34px']");
-    if (emptyIco) {
-      gsap.to(emptyIco, { y: -6, rotation: 3, duration: 2.2, repeat: -1, yoyo: true, ease: "sine.inOut" });
-    }
   }
 
   // =========================================================================
@@ -1277,17 +1264,11 @@
         {
           top: "88%",
           opacity: 0.55,
-          duration: 2.1,
-          repeat: -1,
-          yoyo: true,
-          ease: "sine.inOut",
+          duration: 0.9,
+          ease: "power2.out",
+          onComplete: () => laser.remove(),
         }
       );
-    }
-
-    const dropIco = root.querySelector(".dropzone-ico");
-    if (dropIco) {
-      gsap.to(dropIco, { y: -4, duration: 1.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
     }
 
     return () => cleanups.forEach((fn) => fn());
@@ -1595,7 +1576,7 @@
       gsap.fromTo(
         nav,
         { y: 34, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.42, ease: "bahthiEnter", clearProps: "transform,opacity" }
+        { y: 0, opacity: 1, duration: 0.24, ease: "bahthiEnter", clearProps: "transform,opacity" }
       );
     }
 
@@ -1605,7 +1586,7 @@
         gsap.fromTo(
           activeIco,
           { scale: 0.72, y: 2 },
-          { scale: 1, y: 0, duration: 0.4, ease: "bahthiSnap", clearProps: "transform" }
+          { scale: 1, y: 0, duration: 0.16, ease: "bahthiEnter", clearProps: "transform" }
         );
       }
     }
@@ -1616,7 +1597,7 @@
       gsap.fromTo(
         badge,
         { scale: 0.4 },
-        { scale: 1, duration: 0.42, ease: "bahthiSnap", clearProps: "transform" }
+        { scale: 1, duration: 0.2, ease: "bahthiEnter", clearProps: "transform" }
       );
     }
 
@@ -1627,50 +1608,45 @@
   // =========================================================================
   // MODAL OVERLAY (ENTRANCE + SMOOTH EXIT)
   // =========================================================================
-  function animateOverlay(sheet) {
-    clearOverlay();
+  function animateOverlay(sheet, trigger) {
     if (reducedMotion.matches) return;
     const backdrop = document.getElementById("modal-backdrop");
-    overlayContext = gsap.context(() => {
-      if (backdrop) {
-        gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "power2.out", clearProps: "opacity" });
-      }
-      gsap.fromTo(
-        sheet,
-        { y: 42, opacity: 0, scale: 0.97 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.36, ease: "bahthiEnter", clearProps: "transform,opacity" }
-      );
-      const children = sheet.querySelectorAll(".card, .field, .btn");
-      if (children.length) {
-        gsap.from(children, {
-          y: 12,
-          opacity: 0,
-          duration: 0.3,
-          stagger: 0.04,
-          delay: 0.08,
-          ease: "bahthiEnter",
-          clearProps: "transform,opacity",
-        });
-      }
-    }, sheet);
+    if (!overlayTimeline) {
+      const panel = sheet.getBoundingClientRect();
+      const opener = trigger?.isConnected ? trigger.getBoundingClientRect() : null;
+      const anchor = opener && panel.width > 0
+        ? gsap.utils.clamp(0, 100, ((opener.left + opener.width / 2 - panel.left) / panel.width) * 100)
+        : 50;
+      const edge = opener && opener.top + opener.height / 2 < panel.top ? 0 : 100;
+      overlayContext = gsap.context(() => {
+        overlayTimeline = gsap.timeline({ paused: true, defaults: { duration: 1, ease: "none" } })
+          .fromTo(backdrop, { opacity: 0 }, { opacity: 1 }, 0)
+          .fromTo(sheet, { y: 14, scale: 0.985, transformOrigin: `${anchor}% ${edge}%` }, { y: 0, scale: 1 }, 0);
+      });
+    }
+    overlayTravel?.kill();
+    finishOverlayClose = null;
+    if (overlayTimeline.progress() < 1) {
+      overlayTravel = overlayTimeline.tweenTo(1, { duration: 0.24, ease: "bahthiEnter" });
+    }
   }
 
   function closeOverlay(backdrop, sheet, onDone) {
-    clearOverlay();
-    if (reducedMotion.matches || !backdrop || !sheet) {
+    if (finishOverlayClose) return;
+    if (reducedMotion.matches || !overlayTimeline || !backdrop || !sheet || !overlayTimeline.progress()) {
+      clearOverlay();
       onDone?.();
       return;
     }
-    overlayContext = gsap.context(() => {
-      const tl = gsap.timeline({
-        onComplete: () => {
-          gsap.set([backdrop, sheet], { clearProps: "transform,opacity" });
-          onDone?.();
-        },
-      });
-      tl.to(sheet, { y: 30, opacity: 0, duration: 0.18, ease: "bahthiExit" }, 0)
-        .to(backdrop, { opacity: 0, duration: 0.18, ease: "bahthiExit" }, 0);
-    }, sheet);
+    overlayTravel?.kill();
+    finishOverlayClose = onDone;
+    overlayTravel = overlayTimeline.tweenTo(0, {
+      duration: 0.12, ease: "bahthiExit",
+      onComplete: () => {
+        clearOverlay();
+        onDone?.();
+      },
+    });
   }
 
   // =========================================================================
@@ -1704,7 +1680,9 @@
   reducedMotion.addEventListener("change", () => {
     cancelWelcomeBurst();
     clearScreen();
+    const finish = finishOverlayClose;
     clearOverlay();
+    finish?.();
     scrollTween?.kill();
   });
 
