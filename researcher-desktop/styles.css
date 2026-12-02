@@ -4,6 +4,8 @@
    ========================================================================= */
 :root,
 [data-theme="light"] {
+  --font-ui: 'IBM Plex Sans', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
   --bg: #FFFFFF;
   --sidebar-bg: #F7F7F8;
   --card-bg: #FFFFFF;
@@ -73,14 +75,16 @@ html, body {
   min-height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font-family: 'IBM Plex Sans Arabic', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-ui);
   font-size: 13.5px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 .hidden { display: none !important; }
-.mono { font-family: 'Consolas', ui-monospace, SFMono-Regular, monospace; direction: ltr; unicode-bidi: embed; }
+button, input, select, textarea { font-family: inherit; }
+code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
+.mono { direction: ltr; unicode-bidi: embed; }
 .ltr { direction: ltr; unicode-bidi: embed; }
 
 /* =========================================================================
@@ -167,7 +171,7 @@ html, body {
   left: 8px;
   top: 50%;
   transform: translateY(-50%);
-  font-family: 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--muted);
   background: var(--surface-pill);
@@ -215,7 +219,7 @@ html, body {
   border-radius: 99px;
   background: var(--surface-pill);
   color: var(--ink-3);
-  font-family: 'Consolas', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
@@ -351,7 +355,6 @@ html, body {
 }
 
 .h1 {
-  font-family: 'Tajawal', sans-serif;
   font-size: 24px;
   font-weight: 800;
   color: var(--ink);
@@ -359,7 +362,6 @@ html, body {
 }
 
 .h2 {
-  font-family: 'Tajawal', sans-serif;
   font-size: 18px;
   font-weight: 800;
   color: var(--ink);
