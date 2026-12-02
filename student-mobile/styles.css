@@ -1313,6 +1313,22 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 /* Celebration sparks & rings */
+.welcome-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.welcome-confetti-particle {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+}
+
 .gsap-confetti-dot {
   position: absolute;
   top: 50%;

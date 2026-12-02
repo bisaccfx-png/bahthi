@@ -47,6 +47,7 @@
   CustomWiggle.create("bahthiAttention", { wiggles: 4, type: "easeOut" });
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const WELCOME_COLORS = ["#006ee6", "#38bdf8", "#10b981", "#34d399", "#818cf8", "#f59e0b", "#ffffff"];
   const PLUS_PATH = "M4 9H14 M9 4V14";
   const MINUS_PATH = "M4 9H14 M9 9V9";
 
@@ -59,6 +60,7 @@
   };
 
   let screenContext = null;
+  let stopWelcomeBurst = null;
   let overlayContext = null;
   let scrollTween = null;
   let previousScreen = null;
@@ -200,6 +202,76 @@
     });
 
     return () => nodes.forEach((n) => n.remove());
+  }
+
+  function queueWelcomeBurst(root) {
+    const timer = window.setTimeout(() => {
+      stopWelcomeBurst = null;
+      if (reducedMotion.matches) return;
+
+      const layer = document.createElement("div");
+      layer.className = "welcome-confetti";
+      layer.setAttribute("aria-hidden", "true");
+      const { random } = gsap.utils;
+      for (let i = 0; i < 42; i++) {
+        const particle = document.createElement("span");
+        const isCircle = i % 2 === 0;
+        const width = random(isCircle ? 6 : 9, 13, 1);
+        const height = isCircle ? width : random(6, 8, 1);
+        particle.className = "welcome-confetti-particle";
+        particle.style.width = `${width}px`;
+        particle.style.height = `${height}px`;
+        particle.style.margin = `${-height / 2}px 0 0 ${-width / 2}px`;
+        particle.style.borderRadius = isCircle ? "50%" : "2px";
+        particle.style.color = WELCOME_COLORS[i % WELCOME_COLORS.length];
+        layer.append(particle);
+      }
+      document.body.append(layer);
+
+      const hero = root.querySelector(".page-pad > .card-dark");
+      const context = gsap.context(() => {
+        const burst = gsap.timeline({
+          onComplete: () => {
+            layer.remove();
+            stopWelcomeBurst = null;
+          },
+        });
+        if (hero) {
+          burst.fromTo(hero, { scale: 0.97 }, {
+            scale: 1,
+            duration: 0.42,
+            ease: "power2.out",
+            clearProps: "transform",
+          }, 0);
+        }
+        for (const particle of layer.children) {
+          burst.to(particle, {
+            physics2D: {
+              velocity: random(240, 540),
+              angle: random(-150, -30),
+              gravity: 680,
+            },
+            rotation: random(-360, 360),
+            scale: 0.2,
+            opacity: 0,
+            duration: random(1.1, 1.9),
+            ease: "none",
+            force3D: true,
+            onComplete: () => particle.remove(),
+          }, 0);
+        }
+      });
+      stopWelcomeBurst = () => {
+        context.revert();
+        layer.remove();
+      };
+    }, 250);
+    stopWelcomeBurst = () => window.clearTimeout(timer);
+  }
+
+  function cancelWelcomeBurst() {
+    stopWelcomeBurst?.();
+    stopWelcomeBurst = null;
   }
 
   function animateTopbarShared(root, isEntered) {
@@ -861,7 +933,7 @@
   // =========================================================================
   // SCREEN 03: STUDENT HOME DASHBOARD
   // =========================================================================
-  function revealHome(root) {
+  function revealHome(root, welcomeBurst) {
     const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
     const eyebrow = root.querySelector(".page-pad > .eyebrow");
     const darkHero = root.querySelector(".page-pad > .card-dark");
@@ -873,7 +945,12 @@
     if (darkHero) {
       tl.from(
         darkHero,
-        { y: 22, opacity: 0, scale: 0.96, duration: 0.52, clearProps: "transform,opacity" },
+        {
+          y: 22,
+          opacity: 0,
+          duration: 0.52,
+          ...(welcomeBurst ? { clearProps: "opacity" } : { scale: 0.96, clearProps: "transform,opacity" }),
+        },
         0.05
       );
       tl.from(
@@ -1406,15 +1483,17 @@
   // =========================================================================
   // MAIN SCREEN DISPATCHER
   // =========================================================================
-  function animateScreen(root, screen) {
+  function animateScreen(root, screen, welcomeBurst = false) {
     const prev = previousScreen;
     const isEntered = prev !== screen;
     previousScreen = screen;
 
+    if (screen !== "home") cancelWelcomeBurst();
     if (reducedMotion.matches) {
       lastInteraction = null;
       return;
     }
+    if (screen === "home" && welcomeBurst) queueWelcomeBurst(root);
 
     // Ignore stale interactions older than 1200ms
     if (lastInteraction && Date.now() - lastInteraction.time > 1200) {
@@ -1429,7 +1508,7 @@
         return;
       }
       if (screen === "auth") return revealAuth(root, isEntered);
-      if (screen === "home") return isEntered ? revealHome(root) : undefined;
+      if (screen === "home") return isEntered ? revealHome(root, welcomeBurst) : undefined;
       if (screen.startsWith("wizard-")) return revealWizard(root, screen, isEntered, prev);
       if (screen === "thank-you") return revealThankYou(root, isEntered);
       if (screen === "my-orders") return isEntered ? revealMyOrders(root) : undefined;
@@ -1637,6 +1716,7 @@
   // REDUCED MOTION & INIT
   // =========================================================================
   reducedMotion.addEventListener("change", () => {
+    cancelWelcomeBurst();
     clearScreen();
     clearOverlay();
     scrollTween?.kill();
