@@ -391,7 +391,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
         </nav>
 
         <div class="sidebar-section-label"><span>مجلدات العمل</span><span>+</span></div>
-        <div class="nav-list">
+        <div class="nav-list folder-nav">
           <button class="nav-item ${state.screen === "orders" && state.folderFilter === "all" ? "active" : ""}" data-folder="all">
             <span class="row"><span class="folder-dot" style="background:#8E8E93;"></span>جميع الطلبات</span>
             <span class="nav-count">${c.all}</span>
@@ -466,53 +466,53 @@ function renderOrdersScreen() {
       <div>
         <h1 class="h1">المجلدات</h1>
       </div>
-      <div class="filter-pills">
+      <div class="filter-pills" aria-label="تصفية الطلبات">
         <button class="fpill ${state.folderFilter === "all" ? "active" : ""}" data-folder="all">الكل (${c.all})</button>
-        <button class="fpill ${state.folderFilter === "full" ? "active" : ""}" data-folder="full">تقديم كامل (${c.fullCount})</button>
-        <button class="fpill ${state.folderFilter === "quick" ? "active" : ""}" data-folder="quick">سريع (بدون عنوان) (${c.quickCount})</button>
+        <button class="fpill ${state.folderFilter === "new" ? "active" : ""}" data-folder="new">جديد (${c.newCount})</button>
+        <button class="fpill ${state.folderFilter === "in_progress" ? "active" : ""}" data-folder="in_progress">قيد الإعداد (${c.inProgress})</button>
         <button class="fpill ${state.folderFilter === "awaiting_payment" ? "active" : ""}" data-folder="awaiting_payment">بانتظار الدفع (${c.awaitingPayment})</button>
       </div>
     </div>
 
     <div class="folder-grid">
-      <div class="folder-card ${state.folderFilter === "new" ? "selected" : ""}" data-folder="new">
-        <div class="folder-icon-wrap folder-purple">
-          <div class="folder-back"></div>
-          <div class="folder-body">${c.newCount} جديد</div>
-        </div>
-        <div class="folder-title">طلبات جديدة</div>
-        <div class="folder-sub">${c.all} طلبات • ${c.fullCount} كامل و ${c.quickCount} سريع</div>
-      </div>
+      <button type="button" class="folder-card ${state.folderFilter === "new" ? "selected" : ""}" data-folder="new">
+        <span class="folder-icon-wrap folder-purple" aria-hidden="true">
+          <span class="folder-back"></span>
+          <span class="folder-body">${c.newCount} جديد</span>
+        </span>
+        <span class="folder-title">طلبات جديدة</span>
+        <span class="folder-sub">${c.all} طلبات • ${c.fullCount} كامل و ${c.quickCount} سريع</span>
+      </button>
 
-      <div class="folder-card ${state.folderFilter === "in_progress" ? "selected" : ""}" data-folder="in_progress">
-        <div class="folder-icon-wrap folder-blue">
-          <div class="folder-back"></div>
-          <div class="folder-body">W • docx + pdf</div>
-        </div>
-        <div class="folder-title">قيد الإعداد (Word & PDF)</div>
-        <div class="folder-sub">${c.inProgress} بحوث • رفع الصيغتين للزبون</div>
-      </div>
+      <button type="button" class="folder-card ${state.folderFilter === "in_progress" ? "selected" : ""}" data-folder="in_progress">
+        <span class="folder-icon-wrap folder-blue" aria-hidden="true">
+          <span class="folder-back"></span>
+          <span class="folder-body">W • docx + pdf</span>
+        </span>
+        <span class="folder-title">قيد الإعداد (Word & PDF)</span>
+        <span class="folder-sub">${c.inProgress} بحوث • رفع الصيغتين للزبون</span>
+      </button>
 
-      <div class="folder-card ${state.folderFilter === "awaiting_payment" ? "selected" : ""}" data-folder="awaiting_payment">
-        <div class="folder-icon-wrap folder-gold">
-          <div class="folder-back"></div>
-          <div class="folder-body">د.ع • ${c.pendingReceipts} وصل</div>
-        </div>
-        <div class="folder-title">بانتظار الدفع</div>
-        <div class="folder-sub">${c.awaitingPayment} معاينة محمية قبل الدفع</div>
-      </div>
+      <button type="button" class="folder-card ${state.folderFilter === "awaiting_payment" ? "selected" : ""}" data-folder="awaiting_payment">
+        <span class="folder-icon-wrap folder-gold" aria-hidden="true">
+          <span class="folder-back"></span>
+          <span class="folder-body">د.ع • ${c.pendingReceipts} وصل</span>
+        </span>
+        <span class="folder-title">بانتظار الدفع</span>
+        <span class="folder-sub">${c.awaitingPayment} معاينة محمية قبل الدفع</span>
+      </button>
 
-      <div class="folder-card" data-screen="followups">
-        <div class="folder-icon-wrap folder-red">
-          <div class="folder-back"></div>
-          <div class="folder-body">! ${c.openFollowups} متابعة</div>
-        </div>
-        <div class="folder-title">التعديلات والمتابعة</div>
-        <div class="folder-sub">تعديل مجاني • وصولات • واتساب</div>
-      </div>
+      <button type="button" class="folder-card" data-screen="followups">
+        <span class="folder-icon-wrap folder-red" aria-hidden="true">
+          <span class="folder-back"></span>
+          <span class="folder-body">! ${c.openFollowups} متابعة</span>
+        </span>
+        <span class="folder-title">التعديلات والمتابعة</span>
+        <span class="folder-sub">تعديل مجاني • وصولات • واتساب</span>
+      </button>
     </div>
 
-    <div class="card">
+    <div class="card orders-card">
       <div class="page-head" style="margin-bottom:12px;">
         <div>
           <h2 class="h2">الطلبات</h2>
@@ -769,7 +769,7 @@ function renderPaymentsScreen() {
       </div>
     </div>
 
-    <div class="split-detail">
+    <div class="split-detail payment-layout">
       <!-- RECEIPTS TABLE -->
       <div class="card">
         <h2 class="h2" style="font-size:16px;margin-bottom:12px;">وصولات الدفع المرفوعة من الطلبة</h2>
