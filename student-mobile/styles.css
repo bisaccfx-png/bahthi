@@ -410,6 +410,33 @@ html, body {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 14px 12px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.auth-google {
+  min-height: 44px;
+  margin-bottom: 4px;
+}
+
+.auth-google:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
 /* Progress Stepper */
 .step-bar {
   display: grid;
