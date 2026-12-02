@@ -1960,7 +1960,7 @@ function renderStory() {
           <div style="font-size:10.5px;font-weight:800;letter-spacing:0.12em;opacity:0.75;">
             ${isNavy ? "CLASS OF 2027 ✦ ROYAL EDITION" : "GRADUATION EDITION ✦"}
           </div>
-          <div style="font-family:'Tajawal',sans-serif;font-size:18px;font-weight:800;margin-top:3px;">
+          <div style="font-size:18px;font-weight:800;margin-top:3px;">
             مبارك التخرّج — دفعة 2027
           </div>
         </div>
@@ -1977,7 +1977,7 @@ function renderStory() {
         <input id="story-photo-input" type="file" accept="image/*" class="hidden" />
 
         <div style="position:relative;z-index:2;text-align:center;width:100%;padding:0 10px;">
-          <div style="font-family:'Tajawal',sans-serif;font-size:18px;font-weight:800;">${esc(s.displayName)}</div>
+          <div style="font-size:18px;font-weight:800;">${esc(s.displayName)}</div>
           ${
             s.showResearchTitle && s.researchTitle
               ? `<div style="font-size:12px;opacity:0.86;margin-top:3px;">«${esc(s.researchTitle)}»</div>`
@@ -2085,7 +2085,7 @@ async function hydrateProtectedPdfPreview() {
       ctx.save();
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate(-Math.PI / 6);
-      ctx.font = "bold 22px sans-serif";
+      ctx.font = `700 22px ${getComputedStyle(container).fontFamily}`;
       ctx.fillStyle = "rgba(255, 74, 90, 0.24)";
       ctx.textAlign = "center";
       ctx.fillText(`معاينة محمية • غير مدفوع • ${o.order_code}`, 0, 0);
@@ -2119,6 +2119,9 @@ async function exportStoryCanvasHD() {
 
   const ink = isNavy ? "#FFFFFF" : "#1D1D1F";
   const inkSoft = isNavy ? "rgba(255,255,255,0.78)" : "rgba(29,29,31,0.72)";
+  const rootStyles = getComputedStyle(document.documentElement);
+  const uiFont = rootStyles.getPropertyValue("--font-ui").trim();
+  const codeFont = rootStyles.getPropertyValue("--font-mono").trim();
 
   const loadImg = (src) =>
     new Promise((res) => {
@@ -2135,6 +2138,12 @@ async function exportStoryCanvasHD() {
     loadImg("./assets/grad-emblem.webp"),
     loadImg("./assets/grad-diploma.png"),
     loadImg(s.photoDataUrl),
+    Promise.allSettled([
+      document.fonts.load(`700 56px ${uiFont}`, "مبارك التخرج Graduation"),
+      document.fonts.load(`600 32px ${uiFont}`, "عنوان البحث"),
+      document.fonts.load(`500 30px ${uiFont}`, "منصة بحثي"),
+      document.fonts.load(`700 28px ${codeFont}`, "bahth.iq/@grad"),
+    ]),
   ]);
 
   if (capImg) ctx.drawImage(capImg, 54, 54, 190, 160);
@@ -2144,11 +2153,11 @@ async function exportStoryCanvasHD() {
   // Header text
   ctx.fillStyle = inkSoft;
   ctx.textAlign = "center";
-  ctx.font = "bold 28px sans-serif";
+  ctx.font = `700 28px ${uiFont}`;
   ctx.fillText(isNavy ? "CLASS OF 2027 ✦ ROYAL EDITION" : "GRADUATION EDITION ✦", W / 2, 230);
 
   ctx.fillStyle = ink;
-  ctx.font = "bold 56px 'Tajawal', sans-serif";
+  ctx.font = `700 56px ${uiFont}`;
   ctx.fillText("مبارك التخرّج — دفعة 2027", W / 2, 310);
 
   // Photo frame
@@ -2175,27 +2184,27 @@ async function exportStoryCanvasHD() {
     ctx.fillStyle = "#F5F5F7";
     ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
     ctx.fillStyle = "#6E6E73";
-    ctx.font = "bold 36px sans-serif";
+    ctx.font = `700 36px ${uiFont}`;
     ctx.fillText("🎓 دفعة 2027", 0, 10);
   }
   ctx.restore();
 
   // Footer details
   ctx.fillStyle = ink;
-  ctx.font = "bold 54px 'Tajawal', sans-serif";
+  ctx.font = `700 54px ${uiFont}`;
   ctx.fillText(s.displayName || "الخريج", W / 2, 1495);
 
   if (s.showResearchTitle && s.researchTitle) {
     ctx.fillStyle = inkSoft;
-    ctx.font = "600 32px 'IBM Plex Sans Arabic', sans-serif";
+    ctx.font = `600 32px ${uiFont}`;
     ctx.fillText(`«${s.researchTitle.slice(0, 62)}»`, W / 2, 1565);
   }
 
   ctx.fillStyle = inkSoft;
-  ctx.font = "500 30px sans-serif";
+  ctx.font = `500 30px ${uiFont}`;
   ctx.fillText(s.universityLine || "منصة بحثي — العراق", W / 2, 1650);
 
-  ctx.font = "bold 28px monospace";
+  ctx.font = `700 28px ${codeFont}`;
   ctx.fillText(`bahth.iq/@${s.handleSlug || "grad"}`, W / 2, 1715);
 
   return canvas;
