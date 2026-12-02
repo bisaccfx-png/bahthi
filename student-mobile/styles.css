@@ -293,6 +293,18 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 
 .card-dark .sub { color: #A1A1A6; }
 
+.ui-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.15em;
+}
+
+.notif-btn > .ui-icon { width: 18px; height: 18px; }
+.orders-empty-icon { font-size: 34px; color: var(--blue); margin-bottom: 8px; }
+.toast > .ui-icon { margin-inline-end: 0.35em; }
+
 /* Primary Buttons */
 .btn {
   width: 100%;
@@ -719,7 +731,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .landing-services .card { background: var(--bg); box-shadow: none; }
 .landing-referral .section-kicker { color: #007a5b; }
 .landing-referral-benefits { list-style: none; display: grid; gap: 4px; margin: 0 0 14px; padding: 0; font-size: 12px; }
-.landing-referral-benefits li::before { content: "✓"; color: #007a5b; margin-inline-end: 6px; }
+.landing-referral-benefits .ui-icon { color: #007a5b; margin-inline-end: 4px; }
 .landing-referral-card { background: #000; border-radius: 26px; margin-bottom: 0; }
 .referral-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 12px 0 8px; }
 .referral-slots span { display: grid; place-items: center; min-height: 36px; background: #161617; color: #a1a1a6; border-radius: 12px; font-weight: 800; }

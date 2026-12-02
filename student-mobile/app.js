@@ -1,3 +1,4 @@
+import { drawIcon, icon, mountStaticIcons } from "./icons.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -35,11 +36,11 @@ const SUPERVISOR_TITLES = ["أ.د.", "أ.م.د.", "م.د.", "م.م.", "أستا�
 const STATUS_META = {
   new: { label: "طلب جديد", cls: "badge-indigo" },
   in_progress: { label: "قيد الإعداد", cls: "badge-blue" },
-  ready_preview: { label: "جاهز للمعاينة ✓", cls: "badge-emerald" },
+  ready_preview: { label: "جاهز للمعاينة", cls: "badge-emerald", icon: "check" },
   awaiting_payment: { label: "بانتظار تأكيد الوصل", cls: "badge-amber" },
-  paid_unlocked: { label: "مدفوع • التنزيل مفتوح ✓", cls: "badge-emerald" },
+  paid_unlocked: { label: "مدفوع • التنزيل مفتوح", cls: "badge-emerald", icon: "check" },
   revision_requested: { label: "قيد التعديل المجاني", cls: "badge-red" },
-  completed: { label: "مكتمل ومسلّم ✓", cls: "badge-emerald" },
+  completed: { label: "مكتمل ومسلّم", cls: "badge-emerald", icon: "check" },
 };
 
 const PARTNER_TIERS = [
@@ -99,7 +100,7 @@ const SCREEN_GUIDES = {
   home: {
     title: "شرح الصفحة الرئيسية لحسابك",
     steps: [
-      "من زر «+ اطلب بحثك الآن» تبدأ نموذجاً مبسّطاً من 4 خطوات أو التقديم السريع بدون عنوان.",
+      "من زر «اطلب بحثك الآن» تبدأ نموذجاً مبسّطاً من 4 خطوات أو التقديم السريع بدون عنوان.",
       "بطاقة «بحوثي» تتابع حالة كل بحث لحظة بلحظة وتفتح لك المعاينة المحمية ثم التنزيل.",
       "بطاقة «اربح معنا 20%» تمنحك كودك الشخصي لتسترد قيمة بحثك مع 5 زملاء.",
     ],
@@ -157,7 +158,7 @@ const SCREEN_GUIDES = {
     title: "شرح التنزيل والتعديل المجاني",
     steps: [
       "اضغط لتحميل نسخة Word القابلة للتعديل ونسخة PDF الجاهزة للطباعة مباشرة.",
-      "إذا طلب المشرف أي تعديل لاحقاً، اضغط «طلب تعديل مجاني ✎» وسيصل مباشرة لفريق الباحثين.",
+      "إذا طلب المشرف أي تعديل لاحقاً، اضغط «طلب تعديل مجاني» وسيصل مباشرة لفريق الباحثين.",
     ],
   },
   earn: {
@@ -171,7 +172,7 @@ const SCREEN_GUIDES = {
     title: "شرح قوالب ستوري التخرج الرسمي",
     steps: [
       "اختر بين القالب الكريمي الرسمي أو القالب الكحلي الملكي بإطار مائل، وخصّص اللون من طيف الألوان.",
-      "ارفع صورتك بزي التخرج واضغط «حفظ صورة الستوري HD ↓» لتحصل على صورة جاهزة للنشر بدقة عالية.",
+      "ارفع صورتك بزي التخرج واضغط «حفظ صورة الستوري HD» لتحصل على صورة جاهزة للنشر بدقة عالية.",
     ],
   },
 };
@@ -286,11 +287,12 @@ function fmtIQD(n) {
   return `${Number(n || 0).toLocaleString("en-US")} د.ع`;
 }
 
-function toast(msg, type = "ok") {
+function toast(msg, type = "ok", iconName) {
   const root = document.getElementById("toast-root");
   const el = document.createElement("div");
   el.className = `toast ${type}`;
-  el.textContent = msg;
+  if (iconName) el.innerHTML = icon(iconName);
+  el.append(document.createTextNode(msg));
   root.appendChild(el);
   window.bahthiMotion?.animateToast(el, type);
   setTimeout(() => {
@@ -414,9 +416,9 @@ function setupRealtime() {
         await loadUserData();
         const row = payload.new;
         if (row?.status === "ready_preview" && payload.old?.status !== "ready_preview") {
-          toast(`🎉 اكتمل بحثك ${row.order_code} — جاهز للمعاينة المحمية الآن!`);
+          toast(`اكتمل بحثك ${row.order_code} — جاهز للمعاينة المحمية الآن!`, "ok", "sparkle");
         } else if (row?.download_unlocked && !payload.old?.download_unlocked) {
-          toast(`✓ تم تأكيد الدفع وفتح تنزيل Word و PDF لطلبك ${row.order_code}!`);
+          toast(`تم تأكيد الدفع وفتح تنزيل Word و PDF لطلبك ${row.order_code}!`, "ok", "check");
           state.selectedOrderId = row.id;
           if (state.screen === "payment" || state.screen === "preview") {
             state.screen = "order-unlocked";
@@ -537,7 +539,7 @@ function openInteractiveGuide(key) {
         )
         .join("")}
     </div>
-    <button class="btn btn-indigo" id="close-guide-ok">فهمت، متابعة ✓</button>
+    <button class="btn btn-indigo" id="close-guide-ok">فهمت، متابعة ${icon("check")}</button>
   `);
   document.getElementById("close-guide-btn").onclick = closeModal;
   document.getElementById("close-guide-ok").onclick = closeModal;
@@ -629,7 +631,7 @@ function openFreeRevisionModal(order) {
       <label>التفاصيل الكاملة للتعديل *</label>
       <textarea id="rev-details" class="textarea" placeholder="اذكر الصفحات أو التوصيات المطلوب إضافتها أو تعديلها..."></textarea>
     </div>
-    <button class="btn btn-blue" id="rev-submit">إرسال طلب التعديل المجاني للباحث ✎</button>
+    <button class="btn btn-blue" id="rev-submit">إرسال طلب التعديل المجاني للباحث ${icon("edit")}</button>
   `);
   document.getElementById("close-rev").onclick = closeModal;
   document.getElementById("rev-submit").onclick = async () => {
@@ -649,7 +651,7 @@ function openFreeRevisionModal(order) {
     if (error) {
       toast("تعذّر إرسال طلب التعديل. حاول مرة أخرى.", "error");
       btn.disabled = false;
-      btn.textContent = "إرسال طلب التعديل المجاني للباحث ✎";
+      btn.innerHTML = `إرسال طلب التعديل المجاني للباحث ${icon("edit")}`;
       return;
     }
     closeModal();
@@ -721,7 +723,7 @@ function updateBottomNav() {
   window.bahthiMotion?.animateBottomNav(nav, showNav, state.screen);
 }
 
-function renderTopbar({ title, backScreen, backLabel, guideKey, dark = false, showHomeActions = false }) {
+function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark = false, showHomeActions = false }) {
   const unreadCount = state.notifications.filter((n) => !n.is_read).length;
   if (showHomeActions) {
     return `
@@ -731,8 +733,8 @@ function renderTopbar({ title, backScreen, backLabel, guideKey, dark = false, sh
           <span class="brand-title">منصة بحثي</span>
         </div>
         <div class="topbar-actions">
-          <button class="notif-btn" id="open-notifs-btn" title="الإشعارات">
-            🔔${unreadCount ? `<span class="notif-dot">${unreadCount}</span>` : ""}
+          <button class="notif-btn" id="open-notifs-btn" title="الإشعارات" aria-label="الإشعارات">
+            ${icon("bell")}${unreadCount ? `<span class="notif-dot">${unreadCount}</span>` : ""}
           </button>
           <button class="pill-btn" id="open-account-btn">حسابي</button>
           <button class="guide-pill" data-guide="${esc(guideKey || "home")}">
@@ -743,8 +745,8 @@ function renderTopbar({ title, backScreen, backLabel, guideKey, dark = false, sh
   }
   return `
     <header class="topbar ${dark ? "topbar-dark" : ""}">
-      <button class="back-btn" data-go="${esc(backScreen || "home")}">${esc(backLabel || "الرئيسية")} ›</button>
-      <div class="topbar-center" style="${dark ? "color:#fff;" : ""}">${esc(title || "")}</div>
+      <button class="back-btn" data-go="${esc(backScreen || "home")}">${esc(backLabel || "الرئيسية")} ${icon("chevron-back")}</button>
+      <div class="topbar-center" style="${dark ? "color:#fff;" : ""}">${esc(title || "")}${titleIcon ? ` ${icon(titleIcon)}` : ""}</div>
       <button class="guide-pill" data-guide="${esc(guideKey || state.screen)}">
         <img src="./assets/mascot.png" alt="" />شرح
       </button>
@@ -773,7 +775,7 @@ function renderLanding() {
     </header>
 
     <section class="landing-hero">
-      <div class="landing-hero-tag">✦ إعداد بحوث التخرج للبكالوريوس في العراق</div>
+      <div class="landing-hero-tag">${icon("sparkle")} إعداد بحوث التخرج للبكالوريوس في العراق</div>
       <h1>بحث تخرجك يمّنا.<span>بشغل مرتّب وجودة عالية.</span></h1>
       <svg class="hero-accent" viewBox="0 0 306 12" fill="none" aria-hidden="true" focusable="false">
         <defs>
@@ -785,10 +787,10 @@ function renderLanding() {
       <p>فريق أكاديمي مختص يكتب بحثك من الصفر — بعيداً عن الذكاء الاصطناعي. تعاين كامل البحث قبل الدفع، وتستلم Word و PDF مع تعديل مجاني حتى الإكمال.</p>
       <div class="landing-actions">
         <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك الآن</button>
-        <button class="btn landing-secondary" id="hero-scroll-how">شوف كيف نشتغل ↓</button>
+        <button class="btn landing-secondary" id="hero-scroll-how">شوف كيف نشتغل ${icon("arrow-down")}</button>
       </div>
       <div class="landing-trust">
-        ✓ معاينة كاملة مجانية قبل الدفع • الأسعار من 35,000 د.ع
+        ${icon("check")} معاينة كاملة مجانية قبل الدفع • الأسعار من 35,000 د.ع
       </div>
 
       <div class="hero-preview-card">
@@ -797,7 +799,7 @@ function renderLanding() {
             <img src="./assets/logo-mobile.png" alt="" style="width:22px;height:22px;border-radius:6px;"/>
             <span style="font-size:11.5px;color:#A1A1A6;">نموذج بحث جاهز • البكالوريوس</span>
           </div>
-          <span class="badge badge-emerald">جاهز للمعاينة ✓</span>
+          <span class="badge badge-emerald">جاهز للمعاينة ${icon("check")}</span>
         </div>
         <div class="mono hero-preview-code" aria-hidden="true">RES-2026-0042</div>
         <div style="font-weight:800;font-size:15px;color:#fff;">أثر التحول الرقمي على جودة الخدمات المصرفية</div>
@@ -844,7 +846,7 @@ function renderLanding() {
         <div class="stat-tile-sub">تقرأ كامل صفحات بحثك قبل أن تدفع ديناراً</div>
       </div>
       <div class="stat-tile">
-        <div class="stat-tile-num" style="color:var(--indigo);">✓✓</div>
+        <div class="stat-tile-num" style="color:var(--indigo);">${icon("check-double")}</div>
         <div class="stat-tile-title">تعديل مجاني مستمر</div>
         <div class="stat-tile-sub">حتى بعد الاستلام ولحين إكمال بحثك بالكامل</div>
       </div>
@@ -868,7 +870,7 @@ function renderLanding() {
 
       <div class="step-card">
         <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-blue">لدي عنوان أو تقديم سريع بلا عنوان ✓</span>
+          <span class="badge badge-blue">لدي عنوان أو تقديم سريع بلا عنوان ${icon("check")}</span>
           <span class="step-num-pill">01</span>
         </div>
         <h3 class="h3">قدّم طلبك بالطريقة اللي تناسبك</h3>
@@ -902,7 +904,7 @@ function renderLanding() {
         <div class="card" style="margin-bottom:0;"><span class="badge badge-indigo">3 عناوين</span><div class="stat-tile-title" style="margin-top:6px;">تقديم سريع بلا عنوان</div><div class="stat-tile-sub">أرسل تخصصك فقط ونقترح عليك 3 عناوين مميزة.</div></div>
         <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">قبل الدفع</span><div class="stat-tile-title" style="margin-top:6px;">معاينة محمية 100%</div><div class="stat-tile-sub">استعرض جميع المباحث والنتائج والمصادر كاملة.</div></div>
         <div class="card" style="margin-bottom:0;"><span class="badge badge-blue">Word+PDF</span><div class="stat-tile-title" style="margin-top:6px;">تنضيد جاهز للطباعة</div><div class="stat-tile-sub">ضبط تلقائي للغلاف الجامعي والخطوط والهوامش.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">مجاني ✓</span><div class="stat-tile-title" style="margin-top:6px;">تعديل حتى الإكمال</div><div class="stat-tile-sub">تعديلات مجانية مستمرة وفق ملاحظات مشرفك.</div></div>
+        <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">مجاني ${icon("check")}</span><div class="stat-tile-title" style="margin-top:6px;">تعديل حتى الإكمال</div><div class="stat-tile-sub">تعديلات مجانية مستمرة وفق ملاحظات مشرفك.</div></div>
         <div class="card" style="margin-bottom:0;"><span class="badge badge-indigo">شرح حي</span><div class="stat-tile-title" style="margin-top:6px;">شرح تفاعلي مدمج</div><div class="stat-tile-sub">دليل تفاعلي يوضح لك كل شاشة بضغطة زر.</div></div>
       </div>
     </section>
@@ -912,15 +914,15 @@ function renderLanding() {
       <h2 class="h2">زميل ورا زميل… وبحثك يصير مجاناً.</h2>
       <p class="sub" style="margin:6px 0 12px;">شارك كودك في كروب مرحلتك. كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون بحثك بالكامل.</p>
       <ul class="landing-referral-benefits">
-        <li>5 زملاء × 20% = 100% (استرداد كامل لقيمة بحثك)</li>
-        <li>سحب كاش عبر زين كاش، كي كارد، ماستر كارد، آسيا</li>
+        <li>${icon("check")} 5 زملاء × 20% = 100% (استرداد كامل لقيمة بحثك)</li>
+        <li>${icon("check")} سحب كاش عبر زين كاش، كي كارد، ماستر كارد، آسيا</li>
       </ul>
 
       <div class="card-dark landing-referral-card">
         <div style="font-size:11px;color:#34D399;font-weight:700;">تحدي الـ 5 زملاء • تحويل أوتوماتيكي للدينار العراقي</div>
         <div style="font-size:26px;font-weight:800;margin-top:4px;">22,000 د.ع <span style="font-size:12px;color:#A1A1A6;font-weight:500;">(مثال: زميلان)</span></div>
         <div class="progress-track" style="margin:10px 0 8px;"><div class="progress-fill" style="width:40%;"></div></div>
-        <div class="referral-slots" aria-hidden="true"><span>✓</span><span>✓</span><span>٣</span><span>٤</span><span>٥</span></div>
+        <div class="referral-slots" aria-hidden="true"><span>${icon("check")}</span><span>${icon("check")}</span><span>٣</span><span>٤</span><span>٥</span></div>
         <div style="font-size:11.5px;color:#A1A1A6;margin-bottom:12px;">2 من 5 زملاء (40%) • باقي 3 زملاء ويصير بحثك مجاناً!</div>
         <button class="btn btn-emerald" id="land-go-earn">افتح كودك في اربح معنا 20%</button>
       </div>
@@ -932,9 +934,9 @@ function renderLanding() {
       <p class="sub" style="margin-bottom:14px;">ارفع صورتك بزي التخرج واختر بين القالب الكريمي الرسمي أو الكحلي الملكي، خصّص ألوان الخلفية وأضف اسم بحثك ورابط حساب الخريج.</p>
       <div class="grid-2" style="margin-bottom:12px;">
         <div style="background:#EFECE3;border-radius:16px;padding:14px;text-align:center;border:1px solid #E5E5EA;">
-          <div style="font-size:10px;font-weight:800;color:#78716C;">GRADUATION EDITION ✦</div>
+          <div style="font-size:10px;font-weight:800;color:#78716C;">GRADUATION EDITION ${icon("sparkle")}</div>
           <img src="./assets/grad-cap.png" alt="" style="width:46px;margin:6px auto;display:block;"/>
-          <div style="font-weight:800;font-size:12.5px;">كريمي رسمي ✓</div>
+          <div style="font-weight:800;font-size:12.5px;">كريمي رسمي ${icon("check")}</div>
           <div style="font-size:11px;color:#6E6E73;">دفعة 2027</div>
         </div>
         <div style="background:#122347;color:#fff;border-radius:16px;padding:14px;text-align:center;">
@@ -944,7 +946,7 @@ function renderLanding() {
           <div style="font-size:11px;color:#A1A1A6;">حفظ HD • مشاركة فورية</div>
         </div>
       </div>
-      <button class="btn btn-dark" id="land-go-story">جرّب قوالب التخرج الآن ✦</button>
+      <button class="btn btn-dark" id="land-go-story">جرّب قوالب التخرج الآن ${icon("sparkle")}</button>
     </section>
 
     <section class="landing-section">
@@ -962,8 +964,8 @@ function renderLanding() {
           ([t, g, b]) => `
         <div class="compare-row">
           <div class="compare-row-title">${t}</div>
-          <div class="compare-good">✓ ${g}</div>
-          <div class="compare-bad">× ${b}</div>
+          <div class="compare-good">${icon("check")} ${g}</div>
+          <div class="compare-bad">${icon("close")} ${b}</div>
         </div>`
         )
         .join("")}
@@ -981,7 +983,7 @@ function renderLanding() {
         <div class="price-card ${p.is_popular ? "featured" : ""}" data-pick-pkg="${p.pages}">
           <div class="row-between">
             <div>
-              ${p.is_popular ? `<span class="badge badge-blue" style="margin-bottom:6px;">الأكثر طلباً ★</span>` : ""}
+              ${p.is_popular ? `<span class="badge badge-blue" style="margin-bottom:6px;">الأكثر طلباً ${icon("star")}</span>` : ""}
               <div style="font-weight:800;font-size:15px;">${esc(p.label_ar)}</div>
               <div class="sub">${esc(p.subtitle_ar)}</div>
             </div>
@@ -992,9 +994,9 @@ function renderLanding() {
           ${
             p.is_popular
               ? `<div class="price-inclusions">
-                  <div>✓ إعداد أكاديمي بشري 100% (عملي أو نظري)</div>
-                  <div>✓ 4 مباحث قياسية + غلاف جامعي رسمي ومصادر موثّقة</div>
-                  <div>✓ معاينة كاملة قبل الدفع + Word و PDF + تعديل مجاني</div>
+                  <div>${icon("check")} إعداد أكاديمي بشري 100% (عملي أو نظري)</div>
+                  <div>${icon("check")} 4 مباحث قياسية + غلاف جامعي رسمي ومصادر موثّقة</div>
+                  <div>${icon("check")} معاينة كاملة قبل الدفع + Word و PDF + تعديل مجاني</div>
                  </div>
                  <button class="btn btn-blue" style="margin-top:12px;">ابدأ طلبك الآن — بدون دفع مسبق</button>`
               : ""
@@ -1065,7 +1067,7 @@ function renderAuth() {
       ${
         savedRef && isSignup
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);padding:10px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#007A5B;">✓ تم ربط كود الدعوة تلقائياً: <span class="mono">${esc(savedRef)}</span></div>
+              <div style="font-size:12px;font-weight:700;color:#007A5B;">${icon("check")} تم ربط كود الدعوة تلقائياً: <span class="mono">${esc(savedRef)}</span></div>
              </div>`
           : ""
       }
@@ -1138,8 +1140,8 @@ function renderHome() {
         <h1 class="h1" style="color:#fff;font-size:24px;">ابدأ بحث تخرجك الآن.</h1>
         <p class="sub" style="margin:6px 0 14px;">قدّم تفاصيل بحثك (أو الأشياء الرئيسية فقط)، ويتولّى فريقنا إعداده خلال 2–5 أيام مع إشعارات عبر الواتساب.</p>
         <div class="stack-8">
-          <button class="btn btn-blue" data-go="wizard-1">+ اطلب بحثك الآن (2–5 أيام)</button>
-          <button class="btn" style="background:rgba(255,255,255,0.10);color:#fff;" data-go="story">زي التخرج وستوري 2027 🎓</button>
+          <button class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب بحثك الآن (2–5 أيام)</button>
+          <button class="btn" style="background:rgba(255,255,255,0.10);color:#fff;" data-go="story">زي التخرج وستوري 2027 ${icon("graduation-cap")}</button>
         </div>
       </div>
 
@@ -1148,11 +1150,11 @@ function renderHome() {
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);cursor:pointer;" id="home-ready-banner">
               <div class="row-between">
                 <div>
-                  <span class="badge badge-emerald">${readyOrder.download_unlocked ? "التنزيل مفتوح ✓" : "جاهز للمعاينة المحمية ✓"}</span>
+                  <span class="badge badge-emerald">${readyOrder.download_unlocked ? "التنزيل مفتوح" : "جاهز للمعاينة المحمية"}${icon("check")}</span>
                   <div style="font-weight:800;font-size:14px;margin-top:4px;color:#052e22;">${esc(readyOrder.title)}</div>
                   <div style="font-size:12px;color:#007A5B;">${esc(readyOrder.order_code)} • اضغط للفتح الآن</div>
                 </div>
-                <span style="font-size:20px;color:#007A5B;">‹</span>
+                <span style="font-size:20px;color:#007A5B;">${icon("chevron-next")}</span>
               </div>
              </div>`
           : ""
@@ -1165,13 +1167,13 @@ function renderHome() {
           <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px;">
             ${ordersCount ? esc(state.orders[0].order_code) : "لا توجد بحوث مسجلة بعد"}
           </div>
-          <div style="font-size:12px;font-weight:700;color:var(--blue);">‹ فتح بحوثي</div>
+          <div style="font-size:12px;font-weight:700;color:var(--blue);">${icon("chevron-next")} فتح بحوثي</div>
         </div>
         <div class="card" style="margin-bottom:0;cursor:pointer;" data-go="earn">
           <div style="font-size:12px;color:var(--ink-2);font-weight:700;">اربح معنا 20% (د.ع)</div>
           <div style="font-size:20px;font-weight:800;color:var(--emerald-dark);margin:4px 0;">${fmtIQD(availIQD)}</div>
           <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px;">5 زملاء = بحثك مجاناً!</div>
-          <div style="font-size:12px;font-weight:700;color:var(--blue);">‹ احصل على كودك</div>
+          <div style="font-size:12px;font-weight:700;color:var(--blue);">${icon("chevron-next")} احصل على كودك</div>
         </div>
       </div>
 
@@ -1233,11 +1235,11 @@ function renderWizard1() {
           <div class="field"><label>سنة التخرج</label><input id="w-gyear" class="input" value="${esc(w.graduation_year)}" /></div>
           <div class="field"><label>العام الدراسي</label><input id="w-ayear" class="input" value="${esc(w.academic_year)}" /></div>
         </div>
-        <div style="font-size:11.5px;color:var(--ink-2);">✓ تُدرج عبارة البكالوريوس وشعار الجامعة بالواجهة تلقائياً.</div>
+        <div style="font-size:11.5px;color:var(--ink-2);">${icon("check")} تُدرج عبارة البكالوريوس وشعار الجامعة بالواجهة تلقائياً.</div>
       </div>
 
       <div class="stack-8">
-        <button class="btn btn-blue" id="w1-next-full">لدي عنوان وتفاصيل ‹</button>
+        <button class="btn btn-blue" id="w1-next-full">لدي عنوان وتفاصيل ${icon("chevron-next")}</button>
         <button class="btn btn-outline" id="w1-next-quick">ليس لدي عنوان (تقديم سريع)</button>
       </div>
     </div>
@@ -1336,7 +1338,7 @@ function renderWizard2A() {
           <span style="font-size:12.5px;font-weight:700;color:#052e22;">السعر المحدد (${w.pages_count} صفحة):</span>
           <span style="font-size:16px;font-weight:800;color:#007A5B;">${fmtIQD(w.price_iqd)}</span>
         </div>
-        <div style="font-size:11.5px;color:var(--ink-2);margin-top:8px;">✓ التنضيد والخطوط والهوامش والترقيم نضبطها تلقائياً على Word.</div>
+        <div style="font-size:11.5px;color:var(--ink-2);margin-top:8px;">${icon("check")} التنضيد والخطوط والهوامش والترقيم نضبطها تلقائياً على Word.</div>
       </div>
 
       <button class="btn btn-blue" id="w2a-next">متابعة: المرفقات والتفاصيل الإضافية</button>
@@ -1413,8 +1415,8 @@ function renderWizard2B() {
         </div>
 
         <div style="font-size:12px;color:#007A5B;font-weight:600;display:flex;flex-direction:column;gap:3px;">
-          <div>✓ التسليم خلال 2–5 أيام • إشعارات متابعة عبر الواتساب</div>
-          <div>✓ تعديل مجاني للبحث حتى بعد الاستلام ولحين إكماله بالكامل</div>
+          <div>${icon("check")} التسليم خلال 2–5 أيام • إشعارات متابعة عبر الواتساب</div>
+          <div>${icon("check")} تعديل مجاني للبحث حتى بعد الاستلام ولحين إكماله بالكامل</div>
         </div>
       </div>
 
@@ -1442,20 +1444,20 @@ function renderWizard3() {
         <div class="field">
           <label>الصفحات الاختيارية والمستخلص (حسب القسم)</label>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
-            <button type="button" class="toggle-pill ${w.include_quran ? "active" : ""}" data-tog="include_quran">${w.include_quran ? "●" : "○"} الآية القرآنية</button>
-            <button type="button" class="toggle-pill ${w.include_dedication ? "active" : ""}" data-tog="include_dedication">${w.include_dedication ? "●" : "○"} الإهداء</button>
-            <button type="button" class="toggle-pill ${w.include_supervisor_ack ? "active" : ""}" data-tog="include_supervisor_ack">${w.include_supervisor_ack ? "●" : "○"} إقرار المشرف</button>
-            <button type="button" class="toggle-pill ${w.include_arabic_abstract ? "active" : ""}" data-tog="include_arabic_abstract">${w.include_arabic_abstract ? "●" : "○"} المستخلص العربي</button>
-            <button type="button" class="toggle-pill ${w.include_english_abstract ? "active" : ""}" data-tog="include_english_abstract">${w.include_english_abstract ? "●" : "○"} Abstract وغلاف إنجليزي</button>
+            <button type="button" class="toggle-pill ${w.include_quran ? "active" : ""}" data-tog="include_quran" aria-pressed="${w.include_quran}">${icon(w.include_quran ? "check-circle" : "circle")} الآية القرآنية</button>
+            <button type="button" class="toggle-pill ${w.include_dedication ? "active" : ""}" data-tog="include_dedication" aria-pressed="${w.include_dedication}">${icon(w.include_dedication ? "check-circle" : "circle")} الإهداء</button>
+            <button type="button" class="toggle-pill ${w.include_supervisor_ack ? "active" : ""}" data-tog="include_supervisor_ack" aria-pressed="${w.include_supervisor_ack}">${icon(w.include_supervisor_ack ? "check-circle" : "circle")} إقرار المشرف</button>
+            <button type="button" class="toggle-pill ${w.include_arabic_abstract ? "active" : ""}" data-tog="include_arabic_abstract" aria-pressed="${w.include_arabic_abstract}">${icon(w.include_arabic_abstract ? "check-circle" : "circle")} المستخلص العربي</button>
+            <button type="button" class="toggle-pill ${w.include_english_abstract ? "active" : ""}" data-tog="include_english_abstract" aria-pressed="${w.include_english_abstract}">${icon(w.include_english_abstract ? "check-circle" : "circle")} Abstract وغلاف إنجليزي</button>
           </div>
         </div>
 
         <div class="field">
           <label>دليل الكلية، خطة المشرف أو مرفقاتك (اختياري)</label>
           <label class="dropzone" for="w-file-input" style="display:block;">
-            <div class="dropzone-ico">↑</div>
+            <div class="dropzone-ico">${icon("upload")}</div>
             <div style="font-weight:700;font-size:13px;">
-              ${w.attachmentName ? `✓ تم اختيار: ${esc(w.attachmentName)}` : "ارفع دليل القسم، خطة البحث أو استبيان (PDF / Word)"}
+              ${w.attachmentName ? `${icon("check")} تم اختيار: ${esc(w.attachmentName)}` : "ارفع دليل القسم، خطة البحث أو استبيان (PDF / Word)"}
             </div>
             <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">يستلم الباحث المرفق مع طلبك.</div>
           </label>
@@ -1516,7 +1518,7 @@ function renderWizard4() {
           <div>النوع: ${rtypeLabel} • <strong>${w.pages_count} صفحة</strong> • السعر: <strong style="color:#007A5B;">${fmtIQD(w.price_iqd)}</strong></div>
           <div>اللغة: ${esc(w.language)} • موعد التسليم: ${esc(w.due_date || "خلال 2–5 أيام")}</div>
           <div>التوثيق: ${esc(w.citation_style)} (في المبحث الثاني فقط)</div>
-          ${w.attachmentName ? `<div>المرفق: 📎 ${esc(w.attachmentName)}</div>` : ""}
+          ${w.attachmentName ? `<div>المرفق: ${icon("paperclip")} ${esc(w.attachmentName)}</div>` : ""}
         </div>
       </div>
 
@@ -1553,7 +1555,7 @@ function renderThankYou() {
     <div class="page-pad">
       <div class="card" style="text-align:center;padding:24px 16px;">
         <div class="confirmation-motion" aria-hidden="true">
-          <strong>✓</strong><i class="confirmation-spark"></i><i class="confirmation-spark"></i><i class="confirmation-spark"></i>
+          <strong>${icon("check")}</strong><i class="confirmation-spark"></i><i class="confirmation-spark"></i><i class="confirmation-spark"></i>
         </div>
         <span class="badge badge-indigo mono" style="font-size:12.5px;">${esc(code)}</span>
         <h1 class="h1" style="font-size:24px;margin-top:10px;">شكراً لتقديم تفاصيل بحثك.</h1>
@@ -1591,16 +1593,16 @@ function renderMyOrders() {
           <h1 class="h1" style="font-size:23px;">بحوثي</h1>
           <div class="sub">تابع حالة طلباتك وملفاتك.</div>
         </div>
-        <button class="pill-btn pill-btn-blue" data-go="wizard-1">+ طلب جديد</button>
+        <button class="pill-btn pill-btn-blue" data-go="wizard-1">${icon("plus")} طلب جديد</button>
       </div>
 
       ${
         state.orders.length === 0
           ? `<div class="card" style="text-align:center;padding:28px 16px;">
-              <div style="font-size:34px;margin-bottom:8px;">📄</div>
+              <div class="orders-empty-icon">${icon("document")}</div>
               <h3 class="h3">لا توجد بحوث مسجلة في حسابك بعد</h3>
               <p class="sub" style="margin:6px 0 14px;">قدّم أول طلب بحث الآن بدون دفع مسبق، وستتمكن من متابعته ومعاينته هنا فور اكتماله.</p>
-              <button class="btn btn-blue" data-go="wizard-1">+ اطلب بحثك الأول الآن</button>
+              <button class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب بحثك الأول الآن</button>
              </div>`
           : state.orders
               .map((o) => {
@@ -1611,13 +1613,13 @@ function renderMyOrders() {
                   <div class="card">
                     <div class="row-between" style="margin-bottom:6px;">
                       <span class="badge badge-indigo mono">${esc(o.order_code)}</span>
-                      <span class="badge ${sm.cls}">${esc(sm.label)}</span>
+                      <span class="badge ${sm.cls}">${esc(sm.label)}${sm.icon ? icon(sm.icon) : ""}</span>
                     </div>
                     <h3 class="h3">${esc(o.title)}</h3>
                     <div class="sub">${esc(o.university)} • ${o.pages_count} صفحة • ${fmtIQD(o.price_iqd)}</div>
                     ${
                       o.payment_status === "rejected"
-                        ? `<div class="badge badge-red" style="margin-top:8px;">⚠ وصل الدفع غير واضح — يرجى إعادة رفع الوصل</div>`
+                        ? `<div class="badge badge-red" style="margin-top:8px;">${icon("warning")} وصل الدفع غير واضح — يرجى إعادة رفع الوصل</div>`
                         : ""
                     }
                     <div class="row" style="margin-top:12px;">
@@ -1663,19 +1665,19 @@ function renderPreview() {
       ${
         o.payment_status === "receipt_uploaded"
           ? `<div class="card" style="background:var(--amber-tint);border-color:rgba(217,119,6,0.3);">
-              <div style="font-weight:800;color:#92400E;">⏳ تم رفع وصل الدفع بنجاح</div>
+              <div style="font-weight:800;color:#92400E;">${icon("clock")} تم رفع وصل الدفع بنجاح</div>
               <div style="font-size:12px;color:#92400E;margin-top:2px;">بانتظار تأكيد الباحث ليُفتح تنزيل Word و PDF تلقائياً في هذه الصفحة.</div>
              </div>`
           : o.payment_status === "rejected"
           ? `<div class="card" style="background:var(--red-tint);border-color:rgba(255,74,90,0.3);">
-              <div style="font-weight:800;color:#C91D32;">⚠ يرجى إعادة رفع صورة وصل الدفع</div>
+              <div style="font-weight:800;color:#C91D32;">${icon("warning")} يرجى إعادة رفع صورة وصل الدفع</div>
               <div style="font-size:12px;color:#C91D32;margin-top:2px;">أوضح الباحث أن صورة الوصل السابقة غير واضحة.</div>
              </div>`
           : ""
       }
 
       <div class="badge badge-red" style="width:100%;justify-content:center;padding:7px;margin-bottom:10px;">
-        🔒 معاينة محمية فقط • يمنع النسخ أو التنزيل أو التصوير قبل الدفع
+        ${icon("lock")} معاينة محمية فقط • يمنع النسخ أو التنزيل أو التصوير قبل الدفع
       </div>
 
       <div class="protected-doc-wrap">
@@ -1726,7 +1728,7 @@ function renderPreview() {
           ${isReady ? "الدفع وإظهار الباركود لفتح التنزيل" : "سيُفعّل الدفع فور إكمال البحث ورفع الصيغتين"}
         </button>
         <button class="btn btn-sm" style="margin-top:8px;background:rgba(255,255,255,0.10);color:#fff;" id="preview-free-rev">
-          طلب تعديل مجاني قبل الدفع ✎
+          طلب تعديل مجاني قبل الدفع ${icon("edit")}
         </button>
       </div>
     </div>
@@ -1772,7 +1774,7 @@ function renderPayment() {
         <div class="field">
           <label>رفع صورة وصل الدفع *</label>
           <label class="dropzone" for="receipt-file" style="display:block;">
-            <div class="dropzone-ico">↑</div>
+            <div class="dropzone-ico">${icon("upload")}</div>
             <div id="receipt-file-label" style="font-weight:700;font-size:13px;">اضغط لاختيار صورة وصل الدفع من هاتفك</div>
             <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">PNG أو JPG — تأكد من وضوح المبلغ وتاريخ التحويل</div>
             <img id="receipt-preview-img" class="hidden" style="max-height:150px;margin:10px auto 0;border-radius:10px;display:block;" alt="معاينة الوصل" />
@@ -1803,29 +1805,29 @@ function renderOrderUnlocked() {
             <div style="font-weight:800;color:#052e22;font-size:15px;">تم تأكيد الدفع وفتح تنزيل بحثك!</div>
             <div style="font-size:12px;color:#007A5B;margin-top:2px;">يمكنك الآن تحميل ملف Word و PDF الكامل لطلبك ${esc(o.order_code)}</div>
           </div>
-          <button class="pill-btn pill-btn-dark" data-go="story">زي تخرجك 🎓</button>
+          <button class="pill-btn pill-btn-dark" data-go="story">زي تخرجك ${icon("graduation-cap")}</button>
         </div>
       </div>
 
       <div class="card">
         <div class="row-between" style="margin-bottom:8px;">
           <span class="badge badge-indigo mono">${esc(o.order_code)}</span>
-          <span class="badge badge-emerald">مدفوع • التنزيل مفتوح ✓</span>
+          <span class="badge badge-emerald">مدفوع • التنزيل مفتوح ${icon("check")}</span>
         </div>
         <h2 class="h2" style="font-size:18px;">${esc(o.title)}</h2>
         <div class="sub" style="margin-bottom:12px;">إعداد فريق أكاديمي مختص • ${o.pages_count} صفحة • جودة عالية 10/10</div>
 
         <div class="stack-8" style="font-size:12px;color:#007A5B;font-weight:600;margin-bottom:14px;">
-          <div>✓ 1. تقديم تفاصيل البحث (مكتمل)</div>
-          <div>✓ 2. إكمال البحث والمراجعة (خلال 2–5 أيام عبر واتساب)</div>
-          <div>✓ 3. التحقق من وصل الدفع (مؤكّد ✓)</div>
-          <div>✓ 4. تنزيل Word و PDF مفتوح لحسابك الآن</div>
+          <div>${icon("check")} 1. تقديم تفاصيل البحث (مكتمل)</div>
+          <div>${icon("check")} 2. إكمال البحث والمراجعة (خلال 2–5 أيام عبر واتساب)</div>
+          <div>${icon("check")} 3. التحقق من وصل الدفع (مؤكّد ${icon("check")})</div>
+          <div>${icon("check")} 4. تنزيل Word و PDF مفتوح لحسابك الآن</div>
         </div>
 
         <div class="stack-8">
-          <button class="btn btn-blue" id="dl-word-btn">⬇ تحميل ملف Word النهائي (.docx)</button>
-          <button class="btn btn-dark" id="dl-pdf-btn">⬇ تحميل نسخة PDF الجاهزة للطباعة (.pdf)</button>
-          <button class="btn btn-soft-blue" id="unlocked-rev-btn">طلب تعديل مجاني على البحث ✎</button>
+          <button class="btn btn-blue" id="dl-word-btn">${icon("download")} تحميل ملف Word النهائي (.docx)</button>
+          <button class="btn btn-dark" id="dl-pdf-btn">${icon("download")} تحميل نسخة PDF الجاهزة للطباعة (.pdf)</button>
+          <button class="btn btn-soft-blue" id="unlocked-rev-btn">طلب تعديل مجاني على البحث ${icon("edit")}</button>
         </div>
         <div style="text-align:center;font-size:11.5px;color:var(--ink-2);margin-top:8px;">
           مجاني حتى بعد الاستلام ولحين إكمال بحثك بالكامل
@@ -1918,7 +1920,7 @@ function renderEarn() {
                   <div style="text-align:left;">
                     <div style="font-weight:800;color:#007A5B;">+${fmtIQD(c.commission_iqd)}</div>
                     <span class="badge ${c.status === "earned" ? "badge-emerald" : c.status === "paid_out" ? "badge-blue" : "badge-amber"}">
-                      ${c.status === "earned" ? "متاح للسحب ✓" : c.status === "paid_out" ? "تم التحويل ✓" : "بانتظار الدفع"}
+                      ${c.status === "earned" ? "متاح للسحب" : c.status === "paid_out" ? "تم التحويل" : "بانتظار الدفع"}${c.status === "earned" || c.status === "paid_out" ? icon("check") : ""}
                     </span>
                   </div>
                 </div>`
@@ -1941,7 +1943,7 @@ function renderEarn() {
         <button type="submit" id="payout-submit-btn" class="btn ${pt.available_iqd >= minPayout ? "btn-emerald" : "btn-outline"}" ${pt.available_iqd < minPayout ? "disabled" : ""}>
           ${
             pt.available_iqd >= minPayout
-              ? `طلب سحب ${fmtIQD(pt.available_iqd)} الآن ✓`
+              ? `طلب سحب ${fmtIQD(pt.available_iqd)} الآن ${icon("check")}`
               : `يُفتح السحب عند وصول رصيدك إلى ${fmtIQD(minPayout)}`
           }
         </button>
@@ -1957,12 +1959,12 @@ function renderStory() {
   const stageStyle = `background:${esc(s.bgColor)};`;
 
   return `
-    ${renderTopbar({ title: "قوالب التخرج 🎓", backScreen: "home", backLabel: "الرئيسية", guideKey: "story" })}
+    ${renderTopbar({ title: "قوالب التخرج", titleIcon: "graduation-cap", backScreen: "home", backLabel: "الرئيسية", guideKey: "story" })}
     <div class="page-pad">
       <div class="grid-3" style="margin-bottom:12px;">
-        <button class="choice-chip ${!isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="cream">كريمي رسمي ${!isNavy ? "✓" : ""}</button>
-        <button class="choice-chip ${isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="navy">كحلي ملكي ${isNavy ? "✓" : ""}</button>
-        <button class="choice-chip ${s.viewMode === "ready" ? "active" : ""}" id="story-mode-ready">معاينة بالصورة ${s.viewMode === "ready" ? "✓" : ""}</button>
+        <button class="choice-chip ${!isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="cream">كريمي رسمي ${!isNavy ? icon("check") : ""}</button>
+        <button class="choice-chip ${isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="navy">كحلي ملكي ${isNavy ? icon("check") : ""}</button>
+        <button class="choice-chip ${s.viewMode === "ready" ? "active" : ""}" id="story-mode-ready">معاينة بالصورة ${s.viewMode === "ready" ? icon("check") : ""}</button>
       </div>
 
       <div class="story-stage ${isNavy ? "navy" : "cream"}" style="${stageStyle}">
@@ -1972,8 +1974,8 @@ function renderStory() {
         <div class="story-year-col"><span>2</span><span>0</span><span>2</span><span>7</span></div>
 
         <div style="position:relative;z-index:2;text-align:center;margin-top:8px;">
-          <div style="font-size:10.5px;font-weight:800;letter-spacing:0.12em;opacity:0.75;">
-            ${isNavy ? "CLASS OF 2027 ✦ ROYAL EDITION" : "GRADUATION EDITION ✦"}
+          <div dir="ltr" style="font-size:10.5px;font-weight:800;letter-spacing:0.12em;opacity:0.75;">
+            ${isNavy ? `CLASS OF 2027 ${icon("sparkle")} ROYAL EDITION` : `GRADUATION EDITION ${icon("sparkle")}`}
           </div>
           <div style="font-size:18px;font-weight:800;margin-top:3px;">
             مبارك التخرّج — دفعة 2027
@@ -1984,7 +1986,7 @@ function renderStory() {
           ${
             s.photoDataUrl
               ? `<img src="${esc(s.photoDataUrl)}" alt="صورة الخريج" />`
-              : `<div class="dropzone-ico">↑</div>
+              : `<div class="dropzone-ico">${icon("upload")}</div>
                  <div style="font-weight:800;font-size:13px;">اضغط هنا لرفع الصورة</div>
                  <div style="font-size:11px;color:#6E6E73;margin-top:3px;">تُضبط صورتك تلقائياً داخل الإطار</div>`
           }
@@ -2006,10 +2008,10 @@ function renderStory() {
       ${
         s.viewMode === "ready"
           ? `<div class="stack-8">
-              <button class="btn btn-blue" id="story-share-btn">نشر الستوري (إنستغرام • واتساب • سناب) ✨</button>
-              <button class="btn btn-dark" id="story-download-hd">حفظ صورة الستوري HD ↓</button>
-              <button class="btn btn-outline" id="story-copy-handle">نسخ رابط حساب الخريج 🔗</button>
-              <button class="btn btn-soft-blue btn-sm" id="story-back-edit">📷 تغيير الصورة أو تخصيص الألوان ‹</button>
+              <button class="btn btn-blue" id="story-share-btn">نشر الستوري (إنستغرام • واتساب • سناب) ${icon("share")}</button>
+              <button class="btn btn-dark" id="story-download-hd">حفظ صورة الستوري HD ${icon("download")}</button>
+              <button class="btn btn-outline" id="story-copy-handle">نسخ رابط حساب الخريج ${icon("link")}</button>
+              <button class="btn btn-soft-blue btn-sm" id="story-back-edit">${icon("camera")} تغيير الصورة أو تخصيص الألوان ${icon("chevron-next")}</button>
              </div>`
           : `<div class="card">
               <div class="row-between" style="margin-bottom:10px;">
@@ -2034,8 +2036,8 @@ function renderStory() {
                 <input type="checkbox" id="story-show-title" ${s.showResearchTitle ? "checked" : ""} style="width:18px;height:18px;" />
               </div>
               <div class="stack-8">
-                <button class="btn btn-blue" id="story-save-ready">معاينة ومشاركة ستوري التخرج الرسمي ✨</button>
-                <button class="btn btn-outline btn-sm" id="story-download-hd">حفظ صورة الستوري HD ↓</button>
+                <button class="btn btn-blue" id="story-save-ready">معاينة ومشاركة ستوري التخرج الرسمي ${icon("share")}</button>
+                <button class="btn btn-outline btn-sm" id="story-download-hd">حفظ صورة الستوري HD ${icon("download")}</button>
               </div>
              </div>`
       }
@@ -2170,7 +2172,17 @@ async function exportStoryCanvasHD() {
   ctx.fillStyle = inkSoft;
   ctx.textAlign = "center";
   ctx.font = `700 28px ${uiFont}`;
-  ctx.fillText(isNavy ? "CLASS OF 2027 ✦ ROYAL EDITION" : "GRADUATION EDITION ✦", W / 2, 230);
+  const editionStart = isNavy ? "CLASS OF 2027" : "GRADUATION EDITION";
+  const editionEnd = isNavy ? "ROYAL EDITION" : "";
+  const iconSize = 22;
+  const gap = 10;
+  const startWidth = ctx.measureText(editionStart).width;
+  const endWidth = ctx.measureText(editionEnd).width;
+  const editionWidth = startWidth + gap + iconSize + (editionEnd ? gap + endWidth : 0);
+  const editionX = (W - editionWidth) / 2;
+  ctx.fillText(editionStart, editionX + startWidth / 2, 230);
+  drawIcon(ctx, "sparkle", editionX + startWidth + gap, 212, iconSize);
+  if (editionEnd) ctx.fillText(editionEnd, editionX + editionWidth - endWidth / 2, 230);
 
   ctx.fillStyle = ink;
   ctx.font = `700 56px ${uiFont}`;
@@ -2201,7 +2213,8 @@ async function exportStoryCanvasHD() {
     ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
     ctx.fillStyle = "#6E6E73";
     ctx.font = `700 36px ${uiFont}`;
-    ctx.fillText("🎓 دفعة 2027", 0, 10);
+    ctx.fillText("دفعة 2027", 0, 10);
+    drawIcon(ctx, "graduation-cap", -21, -67, 42);
   }
   ctx.restore();
 
@@ -2347,7 +2360,7 @@ function bindEvents() {
           state.user = data.session.user;
           await loadUserData();
           setupRealtime();
-          toast("🎉 تم إنشاء حسابك بنجاح! أهلاً بك في منصة بحثي");
+          toast("تم إنشاء حسابك بنجاح! أهلاً بك في منصة بحثي", "ok", "sparkle");
           navigateAfterAuth();
         } else {
           toast("تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل ثم تسجيل الدخول.", "info");
@@ -2364,7 +2377,7 @@ function bindEvents() {
         state.user = data.user;
         await loadUserData();
         setupRealtime();
-        toast("أهلاً بعودتك إلى منصة بحثي ✓");
+        toast("أهلاً بعودتك إلى منصة بحثي", "ok", "check");
         navigateAfterAuth();
       }
     };
@@ -2557,7 +2570,7 @@ function bindEvents() {
         state.selectedOrderId = order.id;
         state.wizard = defaultWizard();
         await loadUserData();
-        toast(`✓ تم استلام طلبك ${order.order_code} وإرساله للباحث!`);
+        toast(`تم استلام طلبك ${order.order_code} وإرساله للباحث!`, "ok", "check");
         navigate("thank-you");
       } catch {
         toast("تعذّر إرسال الطلب. حاول مرة أخرى.", "error");
@@ -2586,7 +2599,7 @@ function bindEvents() {
   if (copyWallet) {
     copyWallet.onclick = () => {
       navigator.clipboard?.writeText(state.paymentSettings.wallet_number);
-      toast("تم نسخ رقم الحساب ✓");
+      toast("تم نسخ رقم الحساب", "ok", "check");
     };
   }
   const recFile = document.getElementById("receipt-file");
@@ -2594,7 +2607,9 @@ function bindEvents() {
     recFile.onchange = () => {
       const f = recFile.files?.[0];
       if (!f) return;
-      document.getElementById("receipt-file-label").textContent = `✓ تم اختيار الوصل: ${f.name}`;
+      const receiptLabel = document.getElementById("receipt-file-label");
+      receiptLabel.innerHTML = icon("check");
+      receiptLabel.append(document.createTextNode(` تم اختيار الوصل: ${f.name}`));
       const img = document.getElementById("receipt-preview-img");
       img.src = URL.createObjectURL(f);
       img.classList.remove("hidden");
@@ -2629,7 +2644,7 @@ function bindEvents() {
         if (insErr) throw insErr;
 
         await loadUserData();
-        toast("✓ تم إرسال صورة الوصل! سيُفتح التنزيل تلقائياً فور تأكيد الباحث.");
+        toast("تم إرسال صورة الوصل! سيُفتح التنزيل تلقائياً فور تأكيد الباحث.", "ok", "check");
         navigate("preview", { orderId: o.id });
       } catch {
         toast("تعذّر إرسال وصل الدفع. تأكد من الصورة وحاول مرة أخرى.", "error");
@@ -2651,7 +2666,7 @@ function bindEvents() {
     a.download = fallbackName || "bahth-file";
     a.target = "_blank";
     a.click();
-    toast(`⬇ جاري تحميل ${fallbackName}`);
+    toast(`جاري تحميل ${fallbackName}`, "ok", "download");
   };
   const dlWord = document.getElementById("dl-word-btn");
   if (dlWord) dlWord.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(o?.word_file_path, o?.word_file_name || `${o?.order_code}.docx`); };
@@ -2665,7 +2680,7 @@ function bindEvents() {
   if (copyRef) {
     copyRef.onclick = () => {
       navigator.clipboard?.writeText(getReferralLink());
-      toast("تم نسخ رابط دعوتك الشخصي ✓");
+      toast("تم نسخ رابط دعوتك الشخصي", "ok", "check");
     };
   }
   document.querySelectorAll("[data-tier]").forEach((b) => {
@@ -2673,7 +2688,7 @@ function bindEvents() {
       const tier = b.dataset.tier;
       await supabase.from("profiles").update({ partner_tier: tier }).eq("id", state.user.id);
       await loadUserData();
-      toast("تم تحديث فئة حساب الشراكة ✓");
+      toast("تم تحديث فئة حساب الشراكة", "ok", "check");
       render();
     };
   });
@@ -2700,7 +2715,7 @@ function bindEvents() {
         return;
       }
       await loadUserData();
-      toast(`✓ تم إرسال طلب سحب ${fmtIQD(data?.amount_iqd)} للباحث!`);
+      toast(`تم إرسال طلب سحب ${fmtIQD(data?.amount_iqd)} للباحث!`, "ok", "check");
       render();
     };
   }
@@ -2777,7 +2792,7 @@ function bindEvents() {
           ...(photo_path ? { photo_path } : {}),
         }, { onConflict: "student_id" });
       }
-      toast("تم حفظ إعدادات ستوري التخرج ✓");
+      toast("تم حفظ إعدادات ستوري التخرج", "ok", "check");
       render();
     };
   }
@@ -2790,7 +2805,7 @@ function bindEvents() {
       a.download = `bahth-graduation-story-${Date.now()}.png`;
       a.href = canvas.toDataURL("image/png");
       a.click();
-      toast("✓ تم حفظ صورة ستوري التخرج بدقة HD (1080×1920)");
+      toast("تم حفظ صورة ستوري التخرج بدقة HD (1080×1920)", "ok", "check");
     };
   }
   const shareBtn = document.getElementById("story-share-btn");
@@ -2809,7 +2824,7 @@ function bindEvents() {
         a.download = "bahth-graduation-2027.png";
         a.href = URL.createObjectURL(blob);
         a.click();
-        toast("تم تجهيز الصورة للنشر على إنستغرام وواتساب وسناب ✓");
+        toast("تم تجهيز الصورة للنشر على إنستغرام وواتساب وسناب", "ok", "check");
       }, "image/png");
     };
   }
@@ -2817,7 +2832,7 @@ function bindEvents() {
   if (copyHandle) {
     copyHandle.onclick = () => {
       navigator.clipboard?.writeText(`https://bahth.iq/@${state.story.handleSlug}`);
-      toast("تم نسخ رابط حساب الخريج ✓");
+      toast("تم نسخ رابط حساب الخريج", "ok", "check");
     };
   }
 }
@@ -2909,6 +2924,7 @@ async function init() {
   });
 }
 
+mountStaticIcons();
 init();
 
 window.addEventListener("pageshow", (event) => {
