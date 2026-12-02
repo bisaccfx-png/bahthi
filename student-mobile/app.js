@@ -4,6 +4,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 // 1. SUPABASE CONNECTION (Brand-New Clean Project: bahth-apple-platform)
 // ============================================================================
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
+const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
+const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "story"]);
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mtWhVwDIRo478dy0RXdlUg_y0jgqx6S";
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -1084,6 +1086,10 @@ function renderAuth() {
           ${isSignup ? "إنشاء الحساب والدخول للرئيسية" : "تسجيل الدخول"}
         </button>
       </form>
+      <div class="auth-divider" aria-hidden="true">أو</div>
+      <button type="button" id="auth-google-btn" class="btn btn-outline auth-google">
+        المتابعة باستخدام <bdi lang="en">Google</bdi>
+      </button>
       <div style="text-align:center;font-size:11.5px;color:var(--ink-3);margin-top:8px;">
         خصوصيتك مدمجة منذ التصميم الأول.
       </div>
@@ -2238,6 +2244,31 @@ function bindEvents() {
   document.querySelectorAll("[data-auth-tab]").forEach((b) => {
     b.onclick = () => { state.authTab = b.dataset.authTab; render(); };
   });
+
+  const googleButton = document.getElementById("auth-google-btn");
+  if (googleButton) {
+    googleButton.onclick = async () => {
+      googleButton.disabled = true;
+      const intendedScreen = GOOGLE_RETURN_SCREENS.has(state.pendingScreen) ? state.pendingScreen : "home";
+      try {
+        sessionStorage.setItem(GOOGLE_RETURN_SCREEN_KEY, intendedScreen);
+      } catch {
+        // Authentication still works when session storage is unavailable.
+      }
+      try {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: new URL("/", window.location.origin).href },
+        });
+        if (error) throw error;
+      } catch {
+        takeGoogleReturnScreen();
+        googleButton.disabled = false;
+        toast("تعذّر فتح تسجيل Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", "error");
+      }
+    };
+  }
+
   const authForm = document.getElementById("auth-form");
   if (authForm) {
     authForm.onsubmit = async (e) => {
@@ -2747,18 +2778,37 @@ function bindEvents() {
 // ============================================================================
 // 10. BOOTSTRAP
 // ============================================================================
+function takeGoogleReturnScreen() {
+  try {
+    const screen = sessionStorage.getItem(GOOGLE_RETURN_SCREEN_KEY);
+    sessionStorage.removeItem(GOOGLE_RETURN_SCREEN_KEY);
+    return GOOGLE_RETURN_SCREENS.has(screen) ? screen : null;
+  } catch {
+    return null;
+  }
+}
+
 async function init() {
+  const returnScreen = takeGoogleReturnScreen();
+  const callbackUrl = new URL(window.location.href);
+  const oauthError = callbackUrl.searchParams.has("error") ||
+    new URLSearchParams(callbackUrl.hash.slice(1)).has("error");
   await loadPublicConfig();
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.user) {
     state.user = session.user;
     await loadUserData();
     setupRealtime();
-    state.screen = "home";
+    state.screen = returnScreen || "home";
   } else {
-    state.screen = "landing";
+    state.screen = returnScreen || oauthError ? "auth" : "landing";
+    state.pendingScreen = returnScreen;
   }
   render();
+  if (oauthError && !session?.user) {
+    window.history.replaceState(window.history.state, "", callbackUrl.pathname);
+    toast("لم تكتمل المتابعة باستخدام Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", "error");
+  }
 
   supabase.auth.onAuthStateChange(async (event, sess) => {
     if (event === "SIGNED_IN" && sess?.user && !state.user) {
@@ -2777,3 +2827,9 @@ async function init() {
 }
 
 init();
+
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  const googleButton = document.getElementById("auth-google-btn");
+  if (googleButton) googleButton.disabled = false;
+});
