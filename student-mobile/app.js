@@ -497,8 +497,16 @@ function openModal(html) {
 }
 
 function closeModal() {
+  const backdrop = document.getElementById("modal-backdrop");
+  const sheet = document.getElementById("modal-sheet");
+  if (window.bahthiMotion?.closeOverlay && !backdrop.classList.contains("hidden")) {
+    window.bahthiMotion.closeOverlay(backdrop, sheet, () => {
+      backdrop.classList.add("hidden");
+    });
+    return;
+  }
   window.bahthiMotion?.clearOverlay();
-  document.getElementById("modal-backdrop").classList.add("hidden");
+  backdrop.classList.add("hidden");
 }
 
 function openInteractiveGuide(key) {
@@ -662,7 +670,9 @@ function updatePreviewSecurity() {
 
 window.addEventListener("blur", () => {
   if (state.screen === "preview") {
-    document.getElementById("privacy-shield").classList.remove("hidden");
+    const shield = document.getElementById("privacy-shield");
+    shield.classList.remove("hidden");
+    window.bahthiMotion?.animatePrivacyShield(shield);
   }
 });
 window.addEventListener("focus", () => {
@@ -679,7 +689,9 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key === "PrintScreen") {
     e.preventDefault();
-    document.getElementById("privacy-shield").classList.remove("hidden");
+    const shield = document.getElementById("privacy-shield");
+    shield.classList.remove("hidden");
+    window.bahthiMotion?.animatePrivacyShield(shield);
   }
 });
 
@@ -704,6 +716,7 @@ function updateBottomNav() {
   } else {
     badge.classList.add("hidden");
   }
+  window.bahthiMotion?.animateBottomNav(nav, showNav, state.screen);
 }
 
 function renderTopbar({ title, backScreen, backLabel, guideKey, dark = false, showHomeActions = false }) {
@@ -2584,6 +2597,7 @@ function bindEvents() {
       const img = document.getElementById("receipt-preview-img");
       img.src = URL.createObjectURL(f);
       img.classList.remove("hidden");
+      window.bahthiMotion?.animateReceiptPreview(img);
     };
   }
   const recForm = document.getElementById("receipt-form");

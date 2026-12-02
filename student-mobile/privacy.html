@@ -55,5 +55,26 @@
     <p>لطلب الاطلاع على بيانات حسابك أو تصحيحها أو حذفها، راسلنا على <a href="mailto:mhmd.lttd@gmail.com"><bdi>mhmd.lttd@gmail.com</bdi></a> من البريد المرتبط بحسابك، واذكر نوع الطلب.</p>
     <p>يمكنك إلغاء ربط منصة بحثي من إعدادات حساب Google. ولطلب حذف البيانات المحفوظة لدى منصة بحثي، أرسل طلب حذف إلى البريد المذكور أعلاه.</p>
   </main>
+  <script defer src="./gsap-vendor.js"></script>
+  <script defer>
+    window.addEventListener("DOMContentLoaded", () => {
+      const { gsap, ScrollTrigger, CustomEase } = window;
+      if (!gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.registerPlugin(ScrollTrigger, CustomEase);
+      CustomEase.create("bahthiEnter", "0.22, 1, 0.36, 1");
+
+      const main = document.querySelector("main");
+      gsap.from(main, { y: 24, opacity: 0, scale: 0.985, duration: 0.55, ease: "bahthiEnter", clearProps: "transform,opacity" });
+      gsap.from(main.querySelectorAll(":scope > a, :scope > h1, :scope > h2, :scope > p"), {
+        y: 14,
+        opacity: 0,
+        duration: 0.44,
+        stagger: 0.055,
+        delay: 0.1,
+        ease: "bahthiEnter",
+        clearProps: "transform,opacity",
+      });
+    });
+  </script>
 </body>
 </html>
