@@ -735,7 +735,7 @@ function renderLanding() {
   const pkgs = state.packages;
   const featured = pkgs.find((p) => p.is_popular) || pkgs[2] || pkgs[0];
   return `
-    <header class="topbar topbar-dark">
+    <header class="topbar topbar-dark landing-nav">
       <div class="brand-wrap" data-go="landing">
         <img src="./assets/logo-mobile.png" alt="منصة بحثي" />
         <span class="brand-title" style="color:#fff;">منصة بحثي</span>
@@ -755,11 +755,11 @@ function renderLanding() {
       <div class="landing-hero-tag">✦ إعداد بحوث التخرج للبكالوريوس في العراق</div>
       <h1>بحث تخرجك يمّنا.<span>بشغل مرتّب وجودة عالية.</span></h1>
       <p>فريق أكاديمي مختص يكتب بحثك من الصفر — بعيداً عن الذكاء الاصطناعي. تعاين كامل البحث قبل الدفع، وتستلم Word و PDF مع تعديل مجاني حتى الإكمال.</p>
-      <div class="stack-8" style="margin-top:16px;">
+      <div class="landing-actions">
         <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك الآن</button>
-        <button class="btn" style="background:rgba(255,255,255,0.10);color:#fff;" id="hero-scroll-how">شوف كيف نشتغل ↓</button>
+        <button class="btn landing-secondary" id="hero-scroll-how">شوف كيف نشتغل ↓</button>
       </div>
-      <div style="text-align:center;font-size:11.5px;color:#34D399;margin-top:10px;font-weight:600;">
+      <div class="landing-trust">
         ✓ معاينة كاملة مجانية قبل الدفع • الأسعار من 35,000 د.ع
       </div>
 
@@ -771,7 +771,7 @@ function renderLanding() {
           </div>
           <span class="badge badge-emerald">جاهز للمعاينة ✓</span>
         </div>
-        <div class="mono" style="font-size:11px;color:#58A6FF;margin-bottom:4px;">RES-2026-0042</div>
+        <div class="mono hero-preview-code">RES-2026-0042</div>
         <div style="font-weight:800;font-size:15px;color:#fff;">أثر التحول الرقمي على جودة الخدمات المصرفية</div>
         <div style="font-size:11.5px;color:#8E8E93;margin-top:3px;">جامعة تكريت • كلية الإدارة والاقتصاد • 35 صفحة</div>
         <div class="grid-2" style="margin-top:10px;">
@@ -798,7 +798,7 @@ function renderLanding() {
             <div style="font-size:10px;color:#A1A1A6;">جاهز للطباعة</div>
           </div>
         </div>
-        <div style="text-align:center;font-size:11px;color:#A1A1A6;margin-top:10px;">
+        <div class="hero-preview-note">
           تعاين 35 من 35 صفحة قبل الدفع • تعديل مجاني مستمر
         </div>
       </div>
@@ -827,7 +827,13 @@ function renderLanding() {
       </div>
     </div>
 
-    <section id="how-section" class="landing-section white">
+    <ol class="landing-process" aria-label="مراحل تقديم البحث">
+      <li>قدّم تفاصيل بحثك أو اطلب المساعدة في اختيار العنوان</li>
+      <li>تابع إعداد بحثك خلال 2–5 أيام عبر واتساب</li>
+      <li>عاين البحث قبل الدفع ثم حمّل Word و PDF</li>
+    </ol>
+
+    <section id="how-section" class="landing-section">
       <div class="section-kicker">• كيف نشتغل •</div>
       <h2 class="h2">ثلاث خطوات، وبدون أي تعقيد.</h2>
       <p class="sub" style="margin-bottom:14px;">من تقديم الطلب وحتى استلام بحثك جاهزاً للمناقشة والطباعة</p>
@@ -860,7 +866,7 @@ function renderLanding() {
       </div>
     </section>
 
-    <section class="landing-section">
+    <section class="landing-section white landing-services">
       <div class="section-kicker">• خدمات منصة بحثي</div>
       <h2 class="h2" style="margin-bottom:12px;">كل ما تحتاجه من الفكرة حتى التخرج.</h2>
       <div class="grid-2">
@@ -873,17 +879,20 @@ function renderLanding() {
       </div>
     </section>
 
-    <section class="landing-section dark">
+    <section class="landing-section landing-referral">
       <div class="section-kicker">• اربح معنا 20% (د.ع)</div>
-      <h2 class="h2" style="color:#fff;">زميل ورا زميل… وبحثك يصير مجاناً.</h2>
-      <p class="sub" style="color:#A1A1A6;margin:6px 0 12px;">شارك كودك في كروب مرحلتك. كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون بحثك بالكامل.</p>
-      <div style="font-size:12px;color:#34D399;margin-bottom:4px;">✓ 5 زملاء × 20% = 100% (استرداد كامل لقيمة بحثك)</div>
-      <div style="font-size:12px;color:#34D399;margin-bottom:14px;">✓ سحب كاش عبر زين كاش، كي كارد، ماستر كارد، آسيا</div>
+      <h2 class="h2">زميل ورا زميل… وبحثك يصير مجاناً.</h2>
+      <p class="sub" style="margin:6px 0 12px;">شارك كودك في كروب مرحلتك. كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون بحثك بالكامل.</p>
+      <ul class="landing-referral-benefits">
+        <li>5 زملاء × 20% = 100% (استرداد كامل لقيمة بحثك)</li>
+        <li>سحب كاش عبر زين كاش، كي كارد، ماستر كارد، آسيا</li>
+      </ul>
 
-      <div class="card-dark" style="background:#18181D;margin-bottom:0;">
+      <div class="card-dark landing-referral-card">
         <div style="font-size:11px;color:#34D399;font-weight:700;">تحدي الـ 5 زملاء • تحويل أوتوماتيكي للدينار العراقي</div>
         <div style="font-size:26px;font-weight:800;margin-top:4px;">22,000 د.ع <span style="font-size:12px;color:#A1A1A6;font-weight:500;">(مثال: زميلان)</span></div>
         <div class="progress-track" style="margin:10px 0 8px;"><div class="progress-fill" style="width:40%;"></div></div>
+        <div class="referral-slots" aria-hidden="true"><span>✓</span><span>✓</span><span>٣</span><span>٤</span><span>٥</span></div>
         <div style="font-size:11.5px;color:#A1A1A6;margin-bottom:12px;">2 من 5 زملاء (40%) • باقي 3 زملاء ويصير بحثك مجاناً!</div>
         <button class="btn btn-emerald" id="land-go-earn">افتح كودك في اربح معنا 20%</button>
       </div>
@@ -913,6 +922,7 @@ function renderLanding() {
     <section class="landing-section">
       <div class="section-kicker">• المقارنة •</div>
       <h2 class="h2" style="margin-bottom:12px;">منصة بحثي مقابل الطرق التقليدية</h2>
+      <div class="compare-card">
       ${[
         ["أسلوب الكتابة والمصادر", "فريق بشري مختص ومصادر أكاديمية موثّقة", "نصوص ذكاء اصطناعي مكررة ومكشوفة للمشرف"],
         ["الدفع والضمان", "تعاين كامل البحث (35/35 صفحة) قبل أن تدفع", "دفع عربون مسبق قبل رؤية أي صفحة من البحث"],
@@ -929,55 +939,60 @@ function renderLanding() {
         </div>`
         )
         .join("")}
+      </div>
     </section>
 
-    <section class="landing-section white">
+    <section class="landing-section white landing-prices">
       <div class="section-kicker">• الأسعار الواضحة •</div>
       <h2 class="h2">ادفع فقط بعد المعاينة الكاملة.</h2>
       <p class="sub" style="margin-bottom:14px;">كل باقة تشمل Word و PDF والتنضيد التلقائي والتعديل المجاني</p>
+      <div class="landing-price-grid">
       ${pkgs
         .map(
           (p) => `
         <div class="price-card ${p.is_popular ? "featured" : ""}" data-pick-pkg="${p.pages}">
           <div class="row-between">
             <div>
-              ${p.is_popular ? `<span class="badge badge-emerald" style="margin-bottom:6px;">الأكثر طلباً ★</span>` : ""}
+              ${p.is_popular ? `<span class="badge badge-blue" style="margin-bottom:6px;">الأكثر طلباً ★</span>` : ""}
               <div style="font-weight:800;font-size:15px;">${esc(p.label_ar)}</div>
               <div class="sub">${esc(p.subtitle_ar)}</div>
             </div>
             <div style="text-align:left;">
-              <div style="font-size:18px;font-weight:800;color:${p.is_popular ? "#34D399" : "var(--blue)"};">${fmtIQD(p.price_iqd)}</div>
+              <div class="landing-price">${fmtIQD(p.price_iqd)}</div>
             </div>
           </div>
           ${
             p.is_popular
-              ? `<div style="margin-top:10px;font-size:12px;color:#D1D1D6;display:flex;flex-direction:column;gap:4px;">
+              ? `<div class="price-inclusions">
                   <div>✓ إعداد أكاديمي بشري 100% (عملي أو نظري)</div>
                   <div>✓ 4 مباحث قياسية + غلاف جامعي رسمي ومصادر موثّقة</div>
                   <div>✓ معاينة كاملة قبل الدفع + Word و PDF + تعديل مجاني</div>
                  </div>
-                 <button class="btn btn-emerald" style="margin-top:12px;">ابدأ طلبك الآن — بدون دفع مسبق</button>`
+                 <button class="btn btn-blue" style="margin-top:12px;">ابدأ طلبك الآن — بدون دفع مسبق</button>`
               : ""
           }
         </div>`
         )
         .join("")}
+      </div>
     </section>
 
     <section class="landing-section">
       <div class="section-kicker">• الأسئلة الشائعة</div>
       <h2 class="h2" style="margin-bottom:12px;">أسئلة تتكرر علينا.</h2>
+      <div class="faq-list">
       ${FAQS.map(
         (f, i) => `
         <div class="faq-item">
-          <button class="faq-q" data-faq="${i}">
+          <button class="faq-q" data-faq="${i}" aria-expanded="${state.openFaq === i}">
             <span>${esc(f.q)}</span>
             <span style="font-size:18px;color:var(--blue);">${state.openFaq === i ? "−" : "+"}</span>
           </button>
           ${state.openFaq === i ? `<div class="faq-a">${esc(f.a)}</div>` : ""}
         </div>`
       ).join("")}
-      <a class="btn btn-soft-emerald" style="margin-top:10px;text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">
+      </div>
+      <a class="btn btn-dark landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">
         عندك سؤال آخر؟ راسلنا عبر واتساب الآن
       </a>
     </section>
