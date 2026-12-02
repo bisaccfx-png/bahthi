@@ -6,8 +6,10 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "story"]);
+const WELCOME_BURST_KEY = "bahthi_welcome_burst";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mtWhVwDIRo478dy0RXdlUg_y0jgqx6S";
 
+const authCallbackUrl = new URL(window.location.href);
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     persistSession: true,
@@ -2046,6 +2048,7 @@ function renderStory() {
 // ============================================================================
 function render() {
   const root = document.getElementById("screen-root");
+  const welcomeBurst = state.screen === "home" && !!state.user && takeWelcomeBurst();
   const views = {
     landing: renderLanding,
     auth: renderAuth,
@@ -2068,7 +2071,7 @@ function render() {
   updateBottomNav();
   updatePreviewSecurity();
   bindEvents();
-  window.bahthiMotion?.animateScreen(root, state.screen);
+  window.bahthiMotion?.animateScreen(root, state.screen, welcomeBurst);
   if (state.screen === "preview") {
     hydrateProtectedPdfPreview();
   }
@@ -2345,8 +2348,7 @@ function bindEvents() {
           await loadUserData();
           setupRealtime();
           toast("🎉 تم إنشاء حسابك بنجاح! أهلاً بك في منصة بحثي");
-          navigate(state.pendingScreen || "home");
-          state.pendingScreen = null;
+          navigateAfterAuth();
         } else {
           toast("تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني عبر الرابط المرسل ثم تسجيل الدخول.", "info");
           state.authTab = "login";
@@ -2363,8 +2365,7 @@ function bindEvents() {
         await loadUserData();
         setupRealtime();
         toast("أهلاً بعودتك إلى منصة بحثي ✓");
-        navigate(state.pendingScreen || "home");
-        state.pendingScreen = null;
+        navigateAfterAuth();
       }
     };
   }
@@ -2824,6 +2825,31 @@ function bindEvents() {
 // ============================================================================
 // 10. BOOTSTRAP
 // ============================================================================
+function queueWelcomeBurst() {
+  try {
+    sessionStorage.setItem(WELCOME_BURST_KEY, "1");
+  } catch {
+    // The celebration is optional when session storage is unavailable.
+  }
+}
+
+function takeWelcomeBurst() {
+  try {
+    const queued = sessionStorage.getItem(WELCOME_BURST_KEY) === "1";
+    if (queued) sessionStorage.removeItem(WELCOME_BURST_KEY);
+    return queued;
+  } catch {
+    return false;
+  }
+}
+
+function navigateAfterAuth() {
+  const destination = state.pendingScreen || "home";
+  state.pendingScreen = null;
+  queueWelcomeBurst();
+  navigate(destination);
+}
+
 function takeGoogleReturnScreen() {
   try {
     const screen = sessionStorage.getItem(GOOGLE_RETURN_SCREEN_KEY);
@@ -2836,15 +2862,20 @@ function takeGoogleReturnScreen() {
 
 async function init() {
   const returnScreen = takeGoogleReturnScreen();
-  const callbackUrl = new URL(window.location.href);
+  const callbackUrl = authCallbackUrl;
+  const callbackHash = new URLSearchParams(callbackUrl.hash.slice(1));
   const oauthError = callbackUrl.searchParams.has("error") ||
-    new URLSearchParams(callbackUrl.hash.slice(1)).has("error");
+    callbackHash.has("error");
+  const isGoogleCallback = returnScreen &&
+    (callbackHash.has("access_token") || callbackUrl.searchParams.has("code"));
+  const isSignupCallback = callbackHash.get("type") === "signup" && callbackHash.has("access_token");
   await loadPublicConfig();
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.user) {
     state.user = session.user;
     await loadUserData();
     setupRealtime();
+    if (!oauthError && (isGoogleCallback || isSignupCallback)) queueWelcomeBurst();
     state.screen = returnScreen || "home";
   } else {
     state.screen = returnScreen || oauthError ? "auth" : "landing";
@@ -2856,14 +2887,20 @@ async function init() {
     toast("لم تكتمل المتابعة باستخدام Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", "error");
   }
 
-  supabase.auth.onAuthStateChange(async (event, sess) => {
+  supabase.auth.onAuthStateChange((event, sess) => {
     if (event === "SIGNED_IN" && sess?.user && !state.user) {
-      state.user = sess.user;
-      await loadUserData();
-      setupRealtime();
-      if (state.screen === "auth") state.screen = "home";
-      render();
+      // Defer Supabase reads until the auth callback has released the session lock.
+      setTimeout(async () => {
+        if (state.user) return;
+        state.user = sess.user;
+        await loadUserData();
+        if (state.user !== sess.user) return;
+        setupRealtime();
+        if (state.screen === "auth") state.screen = "home";
+        render();
+      }, 0);
     } else if (event === "SIGNED_OUT") {
+      takeWelcomeBurst();
       state.user = null;
       state.profile = null;
       if (state.realtimeChannel) supabase.removeChannel(state.realtimeChannel);
