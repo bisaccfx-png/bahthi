@@ -91,7 +91,7 @@ const SCREEN_GUIDES = {
     steps: [
       "أدخل اسمك الثلاثي وجامعتك مرة واحدة ليُملأ غلاف بحثك تلقائياً في كل طلب.",
       "إذا وصلك رابط من زميلك سيُحفظ كود الإحالة تلقائياً دون أي خطوة إضافية.",
-      "بياناتك وملفاتك محمية بسياسات عزل الصفوف (RLS) في Supabase.",
+      "تقدر ترجع لطلباتك وملفاتك من حسابك.",
     ],
   },
   home: {
@@ -120,7 +120,7 @@ const SCREEN_GUIDES = {
     title: "شرح التقديم السريع بدون عنوان",
     steps: [
       "لا تحتاج لأي تفاصيل معقدة! يكفي اختيار المجال أو تركه لنا مع رقم الواتساب.",
-      "يصل طلبك فوراً للوحة الباحث ليتواصل معك ويقترح عليك 3 عناوين أكاديمية مميزة.",
+      "يتواصل معك الباحث بعد استلام طلبك ويقترح عليك 3 عناوين أكاديمية.",
     ],
   },
   "wizard-3": {
@@ -134,14 +134,14 @@ const SCREEN_GUIDES = {
     title: "شرح الخطوة 4: المراجعة والإرسال",
     steps: [
       "راجع بيانات الغلاف وخطة المباحث (المبحث الأول للمنهجية بدون مصادر، والمبحث الثاني للإطار النظري مع المصادر).",
-      "عند الضغط على «تأكيد وإرسال الطلب الآن» يصل طلبك لحظياً إلى لوحة الباحث برقم متسلسل رسمي.",
+      "بعد الضغط على «تأكيد وإرسال الطلب الآن»، يظهر لك رقم الطلب لمتابعته.",
     ],
   },
   preview: {
     title: "شرح المعاينة المحمية قبل الدفع",
     steps: [
       "تستعرض كامل صفحات بحثك مع علامة مائية باسمك ورقم طلبك للتأكد من الجودة 100%.",
-      "تنزيل ملفي Word و PDF مقفل تقنياً في قاعدة البيانات حتى ترفع وصل الدفع ويؤكده الباحث.",
+      "يمكنك تنزيل ملفي Word وPDF بعد رفع وصل الدفع وتأكيده.",
     ],
   },
   payment: {
@@ -577,7 +577,6 @@ function openAccountModal() {
       <div class="sub">${esc(p?.university || "لم تُحدد الجامعة")} • ${esc(p?.phone || "")}</div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;">
         <span class="badge badge-indigo mono">كود الإحالة: ${esc(p?.referral_code || "")}</span>
-        <span class="badge badge-emerald">متصل ومزامَن (Supabase)</span>
       </div>
     </div>
     <div class="stack-8">
@@ -611,7 +610,7 @@ function openFreeRevisionModal(order) {
       </div>
       <button class="pill-btn" id="close-rev">إغلاق</button>
     </div>
-    <p class="sub" style="margin-bottom:12px;">اكتب ملاحظات المشرف أو التعديلات المطلوبة، وستصل فوراً إلى لوحة الباحث لإعادة رفع صيغتي Word و PDF مجاناً.</p>
+    <p class="sub" style="margin-bottom:12px;">أرسل ملاحظات المشرف إلى الباحث لتعديل ملفي Word وPDF مجاناً.</p>
     <div class="field">
       <label>عنوان التعديل *</label>
       <input id="rev-title" class="input" placeholder="مثال: تعديل ملاحظات المشرف في المبحث الثاني" />
@@ -638,14 +637,14 @@ function openFreeRevisionModal(order) {
       details,
     });
     if (error) {
-      toast(error.message, "error");
+      toast("تعذّر إرسال طلب التعديل. حاول مرة أخرى.", "error");
       btn.disabled = false;
       btn.textContent = "إرسال طلب التعديل المجاني للباحث ✎";
       return;
     }
     closeModal();
     await loadUserData();
-    toast("✓ تم إرسال طلب التعديل المجاني مباشرة إلى لوحة الباحث!");
+    toast("تم إرسال طلب التعديل إلى الباحث.");
     render();
   };
 }
@@ -1094,9 +1093,6 @@ function renderAuth() {
             <input id="a-pass" type="password" class="input" required placeholder="أدخل كلمة المرور..." />
           </div>`
         }
-        <div style="font-size:11.5px;color:var(--ink-2);margin-bottom:12px;">
-          🔒 بياناتك محمية بسياسات عزل الصفوف (RLS) في Supabase.
-        </div>
         <button type="submit" id="auth-submit-btn" class="btn btn-blue">
           ${isSignup ? "إنشاء الحساب والدخول للرئيسية" : "تسجيل الدخول"}
         </button>
@@ -1446,7 +1442,7 @@ function renderWizard3() {
             <div style="font-weight:700;font-size:13px;">
               ${w.attachmentName ? `✓ تم اختيار: ${esc(w.attachmentName)}` : "ارفع دليل القسم، خطة البحث أو استبيان (PDF / Word)"}
             </div>
-            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">يصل المرفق مباشرة إلى لوحة الباحث عبر Supabase Storage</div>
+            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">يستلم الباحث المرفق مع طلبك.</div>
           </label>
           <input id="w-file-input" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" class="hidden" />
         </div>
@@ -1578,7 +1574,7 @@ function renderMyOrders() {
       <div class="row-between" style="margin-bottom:12px;">
         <div>
           <h1 class="h1" style="font-size:23px;">بحوثي</h1>
-          <div class="sub">مزامنة لحظية مع لوحة الباحث</div>
+          <div class="sub">تابع حالة طلباتك وملفاتك.</div>
         </div>
         <button class="pill-btn pill-btn-blue" data-go="wizard-1">+ طلب جديد</button>
       </div>
@@ -2318,7 +2314,7 @@ function bindEvents() {
           },
         });
         if (error) {
-          toast(error.message, "error");
+          toast("تعذّر إنشاء الحساب. راجع بياناتك أو جرّب تسجيل الدخول إذا كان لديك حساب.", "error");
           btn.disabled = false;
           return;
         }
@@ -2540,8 +2536,8 @@ function bindEvents() {
         await loadUserData();
         toast(`✓ تم استلام طلبك ${order.order_code} وإرساله للباحث!`);
         navigate("thank-you");
-      } catch (err) {
-        toast(err.message || "حدث خطأ أثناء الإرسال", "error");
+      } catch {
+        toast("تعذّر إرسال الطلب. حاول مرة أخرى.", "error");
         w4Submit.disabled = false;
         w4Submit.textContent = "تأكيد وإرسال الطلب الآن";
       }
@@ -2611,8 +2607,8 @@ function bindEvents() {
         await loadUserData();
         toast("✓ تم إرسال صورة الوصل! سيُفتح التنزيل تلقائياً فور تأكيد الباحث.");
         navigate("preview", { orderId: o.id });
-      } catch (err) {
-        toast(err.message || "فشل رفع الوصل", "error");
+      } catch {
+        toast("تعذّر إرسال وصل الدفع. تأكد من الصورة وحاول مرة أخرى.", "error");
         btn.disabled = false;
         btn.textContent = "إرسال صورة وصل الدفع لتفعيل التنزيل";
       }
@@ -2624,7 +2620,7 @@ function bindEvents() {
     if (!path) return toast("الملف غير مرفوع بعد", "error");
     const { data, error } = await supabase.storage.from("deliverables").createSignedUrl(path, 120, { download: fallbackName || true });
     if (error || !data?.signedUrl) {
-      return toast("التنزيل مقفل حتى تأكيد الدفع من لوحة الباحث", "error");
+      return toast("يتاح التنزيل بعد تأكيد الدفع.", "error");
     }
     const a = document.createElement("a");
     a.href = data.signedUrl;
@@ -2675,7 +2671,7 @@ function bindEvents() {
       btn.disabled = true;
       const { data, error } = await supabase.rpc("request_partner_payout", { p_method: method, p_account: acc });
       if (error) {
-        toast(error.message, "error");
+        toast("تعذّر إرسال طلب السحب. راجع بيانات السحب والرصيد المتاح ثم حاول مرة أخرى.", "error");
         btn.disabled = false;
         return;
       }
