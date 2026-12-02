@@ -35,7 +35,7 @@ const STATUS_META = {
   in_progress: { label: "قيد الإعداد", cls: "badge-blue" },
   ready_preview: { label: "جاهز للمعاينة ✓", cls: "badge-emerald" },
   awaiting_payment: { label: "بانتظار تأكيد الوصل", cls: "badge-amber" },
-  paid_unlocked: { label: "مدفوع • التنزيل مفتوح ✓", cls: "badge-emerald" },
+  paid_unlocked: { label: "تم تأكيد الدفع", cls: "badge-emerald" },
   revision_requested: { label: "قيد التعديل المجاني", cls: "badge-red" },
   completed: { label: "مكتمل ومسلّم ✓", cls: "badge-emerald" },
 };
@@ -55,123 +55,27 @@ const PAYOUT_METHODS = [
 ];
 
 const FAQS = [
-  {
-    q: "هل يُكتب البحث بالذكاء الاصطناعي؟",
-    a: "لا نهائياً. كل بحث يُعدّ بواسطة فريق أكاديمي بشري مختص بتخصصك مع مصادر ومراجع علمية حقيقية وتوثيق دقيق بعيداً عن أدوات الذكاء الاصطناعي.",
-  },
-  {
-    q: "هل أدفع أي مبلغ قبل أن أرى بحثي؟",
-    a: "أبداً! تعاين كامل صفحات بحثك (100%) بوضع المعاينة المحمية داخل حسابك قبل أن تدفع ديناراً واحداً، وبعد التأكد من الجودة تدفع بالباركود ليُفتح التنزيل فوراً.",
-  },
-  {
-    q: "ما عندي عنوان حالياً، هل أقدر أطلب؟",
-    a: "نعم بالتأكيد! اختر «تقديم سريع (بدون عنوان)» وأرسل تخصصك ورقم الواتساب فقط، وسيتواصل معك فريقنا لاقتراح 3 عناوين مميزة وتجهيز الخطة والمنهج بالكامل.",
-  },
-  {
-    q: "كيف أستفيد من برنامج اربح معنا 20%؟",
-    a: "فور إنشاء حسابك تحصل على كود ورابط دعوة فريد (BHT-XXXXXX). كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون 100% من قيمة بحثك مع سحب كاش عبر زين كاش أو كي كارد أو ماستر كارد أو آسيا.",
-  },
-  {
-    q: "هل التعديل بعد ملاحظات المشرف مجاني؟",
-    a: "نعم، التعديل مجاني تماماً قبل الاستلام وبعده ولحين إكمال بحثك واعتماده بالكامل من الأستاذ المشرف.",
-  },
+  { q: "هل أحتاج إلى عنوان للبحث؟", a: "اختر التقديم السريع، وسيتواصل معك الباحث عبر واتساب لاقتراح ثلاثة عناوين." },
+  { q: "متى أدفع؟", a: "بعد معاينة البحث. حوّل المبلغ وارفع الوصل، وبعد تأكيده تتاح ملفات Word وPDF للتنزيل." },
+  { q: "هل التعديل مجاني؟", a: "يمكنك طلب تعديل مجاني وفق ملاحظات المشرف، قبل الاستلام وبعده حتى يكتمل البحث." },
+  { q: "من يعدّ البحث؟", a: "فريق أكاديمي مختص يعتمد على مصادر موثّقة." },
+  { q: "كيف تعمل الإحالات؟", a: "شارك رابطك مع زملائك. تحصل على 20% من قيمة كل طلب مدفوع عبره. خيارات السحب في حسابك." },
 ];
 
 const SCREEN_GUIDES = {
-  landing: {
-    title: "شرح صفحة الهبوط ومنصة بحثي",
-    steps: [
-      "تبدأ بطلب بحثك مجاناً بدون دفع مسبق، وتختار الباقة حسب عدد الصفحات (من 35,000 د.ع).",
-      "يعمل فريق أكاديمي بشري على البحث خلال 2–5 أيام مع متابعة مباشرة عبر الواتساب.",
-      "بعد الاكتمال تعاين البحث كاملاً داخل «بحوثي»، ثم تدفع بالباركود ليُفتح تنزيل Word و PDF فوراً.",
-    ],
-  },
-  auth: {
-    title: "شرح حساب الطالب (دخول / تسجيل)",
-    steps: [
-      "أدخل اسمك الثلاثي وجامعتك مرة واحدة ليُملأ غلاف بحثك تلقائياً في كل طلب.",
-      "إذا وصلك رابط من زميلك سيُحفظ كود الإحالة تلقائياً دون أي خطوة إضافية.",
-      "تقدر ترجع لطلباتك وملفاتك من حسابك.",
-    ],
-  },
-  home: {
-    title: "شرح الصفحة الرئيسية لحسابك",
-    steps: [
-      "من زر «+ اطلب بحثك الآن» تبدأ نموذجاً مبسّطاً من 4 خطوات أو التقديم السريع بدون عنوان.",
-      "بطاقة «بحوثي» تتابع حالة كل بحث لحظة بلحظة وتفتح لك المعاينة المحمية ثم التنزيل.",
-      "بطاقة «اربح معنا 20%» تمنحك كودك الشخصي لتسترد قيمة بحثك مع 5 زملاء.",
-    ],
-  },
-  "wizard-1": {
-    title: "شرح الخطوة 1: بيانات الغلاف",
-    steps: [
-      "اختر التخصص العام واكتب الجامعة والكلية والقسم واسم المشرف لتوليد واجهة البكالوريوس (نموذج 1).",
-      "إذا كان لديك عنوان معتمد اضغط «لدي عنوان وتفاصيل»، وإذا لم تختر عنواناً بعد اضغط «ليس لدي عنوان (سريع)».",
-    ],
-  },
-  "wizard-2a": {
-    title: "شرح الخطوة 2: مواصفات البحث",
-    steps: [
-      "اكتب العنوان وحدد هل البحث عملي/ميداني أم نظري/مكتبي أم يحدده الباحث.",
-      "اختر عدد الصفحات (20، 30، 35، أو 45 صفحة) وسيظهر السعر النهائي بالدينار العراقي بوضوح.",
-    ],
-  },
-  "wizard-2b": {
-    title: "شرح التقديم السريع بدون عنوان",
-    steps: [
-      "لا تحتاج لأي تفاصيل معقدة! يكفي اختيار المجال أو تركه لنا مع رقم الواتساب.",
-      "يتواصل معك الباحث بعد استلام طلبك ويقترح عليك 3 عناوين أكاديمية.",
-    ],
-  },
-  "wizard-3": {
-    title: "شرح الخطوة 3: الأدوات والمرفقات",
-    steps: [
-      "جميع الحقول هنا اختيارية — اترك ما لا تعرفه فارغاً وسيتولاه الباحث المختص.",
-      "يمكنك رفع دليل القسم أو خطة المشرف (PDF/Word) لتصل مباشرة مع طلبك للباحث.",
-    ],
-  },
-  "wizard-4": {
-    title: "شرح الخطوة 4: المراجعة والإرسال",
-    steps: [
-      "راجع بيانات الغلاف وخطة المباحث (المبحث الأول للمنهجية بدون مصادر، والمبحث الثاني للإطار النظري مع المصادر).",
-      "بعد الضغط على «تأكيد وإرسال الطلب الآن»، يظهر لك رقم الطلب لمتابعته.",
-    ],
-  },
-  preview: {
-    title: "شرح المعاينة المحمية قبل الدفع",
-    steps: [
-      "تستعرض كامل صفحات بحثك مع علامة مائية باسمك ورقم طلبك للتأكد من الجودة 100%.",
-      "يمكنك تنزيل ملفي Word وPDF بعد رفع وصل الدفع وتأكيده.",
-    ],
-  },
-  payment: {
-    title: "شرح الدفع بالباركود ورفع الوصل",
-    steps: [
-      "امسح الباركود النشط (زين كاش / كي كارد / ماستر كارد) وحوّل مبلغ الباقة الموضح.",
-      "ارفع صورة الوصل واضغط إرسال؛ وفور تأكيد الباحث يُفتح تنزيل Word و PDF تلقائياً في حسابك.",
-    ],
-  },
-  "order-unlocked": {
-    title: "شرح التنزيل والتعديل المجاني",
-    steps: [
-      "اضغط لتحميل نسخة Word القابلة للتعديل ونسخة PDF الجاهزة للطباعة مباشرة.",
-      "إذا طلب المشرف أي تعديل لاحقاً، اضغط «طلب تعديل مجاني ✎» وسيصل مباشرة لفريق الباحثين.",
-    ],
-  },
-  earn: {
-    title: "شرح برنامج اربح معنا 20% (د.ع)",
-    steps: [
-      "انسخ رابط دعوتك أو شاركه في كروب مرحلتك على واتساب وتيليجرام.",
-      "كل زميل يدفع بحثه تنزل لك 20% فوراً بالدينار العراقي، وعند وصول رصيدك إلى 10,000 د.ع يمكنك سحبه مباشرة.",
-    ],
-  },
-  story: {
-    title: "شرح قوالب ستوري التخرج الرسمي",
-    steps: [
-      "اختر بين القالب الكريمي الرسمي أو القالب الكحلي الملكي بإطار مائل، وخصّص اللون من طيف الألوان.",
-      "ارفع صورتك بزي التخرج واضغط «حفظ صورة الستوري HD ↓» لتحصل على صورة جاهزة للنشر بدقة عالية.",
-    ],
-  },
+  landing: { title: "كيف تعمل الخدمة؟", steps: ["قدّم طلبك واختر عدد الصفحات.", "تابع البحث عبر واتساب، وادفع بعد المعاينة."] },
+  auth: { title: "حساب الطالب", steps: ["سجّل دخولك بالبريد أو Google.", "بيانات الحساب تساعدك في تعبئة الغلاف ومتابعة طلباتك."] },
+  home: { title: "الرئيسية", steps: ["اضغط «اطلب بحثًا» لبدء طلب جديد.", "راجع حالة طلباتك من «بحوثي»."] },
+  "wizard-1": { title: "بيانات الغلاف", steps: ["أدخل بيانات الجامعة والطالب والمشرف.", "اختر طريقة التقديم حسب توفر عنوان البحث."] },
+  "wizard-2a": { title: "مواصفات البحث", steps: ["أدخل العنوان واختر نوع البحث وعدد الصفحات وموعد التسليم."] },
+  "wizard-2b": { title: "التقديم السريع", steps: ["أدخل رقم واتساب ليقترح عليك الباحث ثلاثة عناوين."] },
+  "wizard-3": { title: "المرفقات والمتابعة", steps: ["أدخل رقم واتساب للمتابعة. أضف دليل القسم أو خطة المشرف إن توفّرا."] },
+  "wizard-4": { title: "مراجعة الطلب", steps: ["راجع البيانات والسعر. بعد الإرسال، احتفظ برقم الطلب للمتابعة."] },
+  preview: { title: "متابعة البحث", steps: ["تظهر المعاينة بعد اكتمال البحث. يمكنك طلب تعديل مجاني قبل الدفع."] },
+  payment: { title: "الدفع", steps: ["حوّل المبلغ وارفع الوصل. يتاح التنزيل بعد تأكيد الدفع."] },
+  "order-unlocked": { title: "تنزيل البحث", steps: ["حمّل ملف Word أو PDF، أو أرسل ملاحظات المشرف لطلب تعديل مجاني."] },
+  earn: { title: "اربح معنا", steps: ["شارك رابطك لتحصل على 20% من كل طلب مدفوع عبره.", "تظهر شروط السحب بجانب زر طلب السحب."] },
+  story: { title: "قوالب التخرج", steps: ["اختر قالبًا وارفع صورتك، ثم احفظ الصورة أو شاركها."] },
 };
 
 // ============================================================================
@@ -203,7 +107,7 @@ const state = {
   selectedOrderId: null,
   lastSubmittedOrder: null,
   authTab: "signup",
-  openFaq: 0,
+  openFaq: -1,
   busy: false,
   realtimeChannel: null,
   wizard: defaultWizard(),
@@ -506,9 +410,8 @@ function openInteractiveGuide(key) {
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
       <div class="row">
-        <img src="./assets/mascot.png" alt="شرح" style="width:28px;height:28px;border-radius:50%;"/>
+        <img src="./assets/mascot.png" alt="" style="width:28px;height:28px;border-radius:50%;"/>
         <div>
-          <div class="badge badge-indigo">شرح تفاعلي • بيانات تجريبية</div>
           <h3 class="h3" style="margin-top:3px;">${esc(g.title)}</h3>
         </div>
       </div>
@@ -527,7 +430,7 @@ function openInteractiveGuide(key) {
         )
         .join("")}
     </div>
-    <button class="btn btn-indigo" id="close-guide-ok">فهمت، متابعة ✓</button>
+    <button class="btn btn-indigo" id="close-guide-ok">متابعة</button>
   `);
   document.getElementById("close-guide-btn").onclick = closeModal;
   document.getElementById("close-guide-ok").onclick = closeModal;
@@ -543,7 +446,7 @@ function openNotificationsModal() {
   }
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
-      <h3 class="h3">الإشعارات اللحظية</h3>
+      <h3 class="h3">الإشعارات</h3>
       <button class="pill-btn" id="close-notifs">إغلاق</button>
     </div>
     ${
@@ -580,7 +483,7 @@ function openAccountModal() {
       </div>
     </div>
     <div class="stack-8">
-      <button class="btn btn-outline" id="acc-go-landing">عرض صفحة الهبوط الرئيسية</button>
+      <button class="btn btn-outline" id="acc-go-landing">الصفحة العامة</button>
       <button class="btn btn-soft-red" id="acc-signout">تسجيل الخروج</button>
     </div>
   `);
@@ -605,21 +508,21 @@ function openFreeRevisionModal(order) {
   openModal(`
     <div class="row-between" style="margin-bottom:10px;">
       <div>
-        <span class="badge badge-emerald">تعديل مجاني 100%</span>
-        <h3 class="h3" style="margin-top:4px;">طلب تعديل على ${esc(order.order_code)}</h3>
+        <h3 class="h3">طلب تعديل مجاني</h3>
+        <bdi class="sub mono">${esc(order.order_code)}</bdi>
       </div>
       <button class="pill-btn" id="close-rev">إغلاق</button>
     </div>
-    <p class="sub" style="margin-bottom:12px;">أرسل ملاحظات المشرف إلى الباحث لتعديل ملفي Word وPDF مجاناً.</p>
+    <p class="sub" style="margin-bottom:12px;">أرسل ملاحظات المشرف إلى الباحث.</p>
     <div class="field">
-      <label>عنوان التعديل *</label>
+      <label for="rev-title">عنوان التعديل *</label>
       <input id="rev-title" class="input" placeholder="مثال: تعديل ملاحظات المشرف في المبحث الثاني" />
     </div>
     <div class="field">
-      <label>التفاصيل الكاملة للتعديل *</label>
+      <label for="rev-details">التفاصيل</label>
       <textarea id="rev-details" class="textarea" placeholder="اذكر الصفحات أو التوصيات المطلوب إضافتها أو تعديلها..."></textarea>
     </div>
-    <button class="btn btn-blue" id="rev-submit">إرسال طلب التعديل المجاني للباحث ✎</button>
+    <button class="btn btn-blue" id="rev-submit">إرسال طلب التعديل</button>
   `);
   document.getElementById("close-rev").onclick = closeModal;
   document.getElementById("rev-submit").onclick = async () => {
@@ -639,7 +542,7 @@ function openFreeRevisionModal(order) {
     if (error) {
       toast("تعذّر إرسال طلب التعديل. حاول مرة أخرى.", "error");
       btn.disabled = false;
-      btn.textContent = "إرسال طلب التعديل المجاني للباحث ✎";
+      btn.textContent = "إرسال طلب التعديل";
       return;
     }
     closeModal();
@@ -696,6 +599,8 @@ function updateBottomNav() {
       key === state.screen ||
       (key === "my-orders" && ["my-orders", "preview", "payment", "order-unlocked"].includes(state.screen));
     b.classList.toggle("active", active);
+    if (active) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
   const badge = document.getElementById("bnav-orders-badge");
   if (state.orders.length > 0) {
@@ -720,8 +625,8 @@ function renderTopbar({ title, backScreen, backLabel, guideKey, dark = false, sh
             🔔${unreadCount ? `<span class="notif-dot">${unreadCount}</span>` : ""}
           </button>
           <button class="pill-btn" id="open-account-btn">حسابي</button>
-          <button class="guide-pill" data-guide="${esc(guideKey || "home")}">
-            <img src="./assets/mascot.png" alt="" />شرح
+          <button class="guide-pill" aria-label="مساعدة" title="مساعدة" data-guide="${esc(guideKey || "home")}">
+            ؟
           </button>
         </div>
       </header>`;
@@ -730,36 +635,31 @@ function renderTopbar({ title, backScreen, backLabel, guideKey, dark = false, sh
     <header class="topbar ${dark ? "topbar-dark" : ""}">
       <button class="back-btn" data-go="${esc(backScreen || "home")}">${esc(backLabel || "الرئيسية")} ›</button>
       <div class="topbar-center" style="${dark ? "color:#fff;" : ""}">${esc(title || "")}</div>
-      <button class="guide-pill" data-guide="${esc(guideKey || state.screen)}">
-        <img src="./assets/mascot.png" alt="" />شرح
+      <button class="guide-pill" aria-label="مساعدة" title="مساعدة" data-guide="${esc(guideKey || state.screen)}">
+        ؟
       </button>
     </header>`;
 }
 
 // SCREEN 00: FULL LANDING PAGE (PagerIQ — Apple Style)
 function renderLanding() {
-  const pkgs = state.packages;
-  const featured = pkgs.find((p) => p.is_popular) || pkgs[2] || pkgs[0];
   return `
     <header class="topbar topbar-dark landing-nav">
-      <div class="brand-wrap" data-go="landing">
-        <img src="./assets/logo-mobile.png" alt="منصة بحثي" />
-        <span class="brand-title" style="color:#fff;">منصة بحثي</span>
+      <div class="brand-wrap">
+        <img src="./assets/logo-mobile.png" alt="" />
+        <span class="brand-title">منصة بحثي</span>
       </div>
       <div class="topbar-actions">
-        <button class="guide-pill" data-guide="landing"><img src="./assets/mascot.png" alt="" />شرح</button>
-        ${
-          state.user
-            ? `<button class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
-            : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">دخول</button>
-               <button class="pill-btn pill-btn-blue" id="land-start-btn">اطلب الآن</button>`
-        }
+        <button class="guide-pill" data-guide="landing" aria-label="مساعدة" title="مساعدة">؟</button>
+        ${state.user
+          ? `<button class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
+          : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">دخول</button>`}
       </div>
     </header>
 
-    <section class="landing-hero">
-      <div class="landing-hero-tag">✦ إعداد بحوث التخرج للبكالوريوس في العراق</div>
-      <h1>بحث تخرجك يمّنا.<span>بشغل مرتّب وجودة عالية.</span></h1>
+    <section class="landing-hero" aria-labelledby="landing-title">
+      <div class="landing-hero-tag">لطلبة البكالوريوس في العراق</div>
+      <h1 id="landing-title">بحث تخرجك<span>من الفكرة إلى التسليم</span></h1>
       <svg class="hero-accent" viewBox="0 0 306 12" fill="none" aria-hidden="true" focusable="false">
         <defs>
           <linearGradient id="hero-accent-color"><stop stop-color="#7d7aff"/><stop offset="1" stop-color="#0071e3"/></linearGradient>
@@ -767,232 +667,60 @@ function renderLanding() {
         <path class="hero-accent-line" d="M301 6H5" stroke="url(#hero-accent-color)" stroke-width="5" stroke-linecap="round"/>
         <circle class="hero-accent-spark" r="3.5" fill="#fff"/>
       </svg>
-      <p>فريق أكاديمي مختص يكتب بحثك من الصفر — بعيداً عن الذكاء الاصطناعي. تعاين كامل البحث قبل الدفع، وتستلم Word و PDF مع تعديل مجاني حتى الإكمال.</p>
+      <p>إعداد أكاديمي مختص. عاين بحثك قبل الدفع، واستلم ملفاتك مع تعديل مجاني.</p>
       <div class="landing-actions">
-        <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك الآن</button>
-        <button class="btn landing-secondary" id="hero-scroll-how">شوف كيف نشتغل ↓</button>
+        <button class="btn btn-blue" id="hero-cta-order">اطلب بحثًا</button>
+        <button class="btn landing-secondary" id="hero-scroll-how">كيف تعمل الخدمة؟</button>
       </div>
-      <div class="landing-trust">
-        ✓ معاينة كاملة مجانية قبل الدفع • الأسعار من 35,000 د.ع
-      </div>
-
       <div class="hero-preview-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <div class="row">
-            <img src="./assets/logo-mobile.png" alt="" style="width:22px;height:22px;border-radius:6px;"/>
-            <span style="font-size:11.5px;color:#A1A1A6;">نموذج بحث جاهز • البكالوريوس</span>
-          </div>
-          <span class="badge badge-emerald">جاهز للمعاينة ✓</span>
+        <div class="row-between">
+          <span class="hero-sample-label">مثال على طلب بحث</span>
+          <span class="badge badge-emerald">جاهز للمعاينة</span>
         </div>
-        <div class="mono hero-preview-code" aria-hidden="true">RES-2026-0042</div>
-        <div style="font-weight:800;font-size:15px;color:#fff;">أثر التحول الرقمي على جودة الخدمات المصرفية</div>
-        <div style="font-size:11.5px;color:#8E8E93;margin-top:3px;">جامعة تكريت • كلية الإدارة والاقتصاد • 35 صفحة</div>
-        <div class="grid-2" style="margin-top:10px;">
-          <div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px;">
-            <div style="font-size:11px;font-weight:700;color:#fff;">المبحث الأول</div>
-            <div style="font-size:10.5px;color:#A1A1A6;">المنهجية — بدون مصادر</div>
-          </div>
-          <div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px;">
-            <div style="font-size:11px;font-weight:700;color:#fff;">المبحث الثاني والثالث</div>
-            <div style="font-size:10.5px;color:#A1A1A6;">الإطار النظري والتطبيقي</div>
-          </div>
-        </div>
-        <div class="grid-3" style="margin-top:10px;text-align:center;">
-          <div style="background:rgba(0,200,150,0.12);border-radius:10px;padding:6px;">
-            <div style="font-size:11.5px;font-weight:800;color:#34D399;">100% بشري</div>
-            <div style="font-size:10px;color:#A1A1A6;">بدون AI</div>
-          </div>
-          <div style="background:rgba(0,113,227,0.16);border-radius:10px;padding:6px;">
-            <div style="font-size:11.5px;font-weight:800;color:#58A6FF;">2–5 أيام</div>
-            <div style="font-size:10px;color:#A1A1A6;">التسليم السريع</div>
-          </div>
-          <div style="background:rgba(255,255,255,0.08);border-radius:10px;padding:6px;">
-            <div class="hero-format" style="font-size:11.5px;font-weight:800;color:#fff;" aria-label="Word وPDF">Word+PDF</div>
-            <div style="font-size:10px;color:#A1A1A6;">جاهز للطباعة</div>
-          </div>
-        </div>
-        <div class="hero-preview-note">
-          تعاين 35 من 35 صفحة قبل الدفع • تعديل مجاني مستمر
-        </div>
+        <div class="mono hero-preview-code" dir="ltr">RES-2026-0042</div>
+        <div class="hero-sample-title">أثر التحول الرقمي على جودة الخدمات المصرفية</div>
+        <div class="hero-sample-meta"><span>35 صفحة</span><span class="hero-format" dir="ltr" aria-label="Word وPDF">Word+PDF</span></div>
       </div>
     </section>
 
-    <div class="stat-strip">
-      <div class="stat-tile">
-        <div class="stat-tile-num">100%</div>
-        <div class="stat-tile-title">فريق بشري مختص</div>
-        <div class="stat-tile-sub">بعيداً عن الذكاء الاصطناعي وبمصادر موثّقة</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-num" style="color:var(--emerald-dark);">35/35</div>
-        <div class="stat-tile-title">معاينة قبل الدفع</div>
-        <div class="stat-tile-sub">تقرأ كامل صفحات بحثك قبل أن تدفع ديناراً</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-num" style="color:var(--indigo);">✓✓</div>
-        <div class="stat-tile-title">تعديل مجاني مستمر</div>
-        <div class="stat-tile-sub">حتى بعد الاستلام ولحين إكمال بحثك بالكامل</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-num" style="color:#D97706;">20%</div>
-        <div class="stat-tile-title">اربح معنا (د.ع)</div>
-        <div class="stat-tile-sub">5 زملاء = بحثك مجاناً 100% + كاش زين كاش</div>
-      </div>
-    </div>
-
-    <ol class="landing-process" aria-label="مراحل تقديم البحث">
-      <li>قدّم تفاصيل بحثك أو اطلب المساعدة في اختيار العنوان</li>
-      <li>تابع إعداد بحثك خلال 2–5 أيام عبر واتساب</li>
-      <li>عاين البحث قبل الدفع ثم حمّل Word و PDF</li>
-    </ol>
-
-    <section id="how-section" class="landing-section">
-      <div class="section-kicker">• كيف نشتغل •</div>
-      <h2 class="h2">ثلاث خطوات، وبدون أي تعقيد.</h2>
-      <p class="sub" style="margin-bottom:14px;">من تقديم الطلب وحتى استلام بحثك جاهزاً للمناقشة والطباعة</p>
-
-      <div class="step-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-blue">لدي عنوان أو تقديم سريع بلا عنوان ✓</span>
-          <span class="step-num-pill">01</span>
-        </div>
-        <h3 class="h3">قدّم طلبك بالطريقة اللي تناسبك</h3>
-        <p class="sub">سجّل بيانات الغلاف ومواصفات البحث في 4 خطوات سهلة، أو اختر التقديم السريع إن لم يكن لديك عنوان بعد لنقترح عليك 3 عناوين مميزة.</p>
-      </div>
-
-      <div class="step-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-emerald">2–5 أيام • متابعة واتساب</span>
-          <span class="step-num-pill">02</span>
-        </div>
-        <h3 class="h3">إعداد بشري 100% ومتابعة واتساب</h3>
-        <p class="sub">باحث أكاديمي مختص بقسمك يكتب البحث بمصادر موثّقة وتنضيد تلقائي للغلاف والهوامش على Word، مع إشعارات مستمرة عبر الواتساب.</p>
-      </div>
-
-      <div class="step-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-indigo">QR زين كاش / كي • Word + PDF</span>
-          <span class="step-num-pill">03</span>
-        </div>
-        <h3 class="h3">عاين البحث كاملاً ثم ادفع وحمّل</h3>
-        <p class="sub">تقرأ جميع صفحات بحثك قبل الدفع. بعد التأكد تمسح الباركود وترفع الوصل ليُفتح لك تنزيل Word و PDF فوراً.</p>
-      </div>
+    <section id="how-section" class="landing-section" aria-labelledby="how-title">
+      <h2 class="h2" id="how-title">كيف تعمل الخدمة؟</h2>
+      <ol class="landing-process">
+        <li><div><strong>قدّم طلبك</strong><p>أرسل تفاصيل بحثك أو اطلب اقتراح ثلاثة عناوين.</p></div></li>
+        <li><div><strong>تابع بحثك</strong><p>يتولى الباحث إعداده خلال 2–5 أيام، وتتابع عبر واتساب.</p></div></li>
+        <li><div><strong>عاين ثم ادفع</strong><p>بعد تأكيد الدفع، حمّل Word وPDF واطلب التعديل عند الحاجة.</p></div></li>
+      </ol>
     </section>
 
-    <section class="landing-section white landing-services">
-      <div class="section-kicker">• خدمات منصة بحثي</div>
-      <h2 class="h2" style="margin-bottom:12px;">كل ما تحتاجه من الفكرة حتى التخرج.</h2>
-      <div class="grid-2">
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-blue">عملي ونظري</span><div class="stat-tile-title" style="margin-top:6px;">إعداد بحوث التخرج</div><div class="stat-tile-sub">ميداني وتطبيقي، أو نظري ومكتبي، أو يحدده الباحث.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-indigo">3 عناوين</span><div class="stat-tile-title" style="margin-top:6px;">تقديم سريع بلا عنوان</div><div class="stat-tile-sub">أرسل تخصصك فقط ونقترح عليك 3 عناوين مميزة.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">قبل الدفع</span><div class="stat-tile-title" style="margin-top:6px;">معاينة محمية 100%</div><div class="stat-tile-sub">استعرض جميع المباحث والنتائج والمصادر كاملة.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-blue">Word+PDF</span><div class="stat-tile-title" style="margin-top:6px;">تنضيد جاهز للطباعة</div><div class="stat-tile-sub">ضبط تلقائي للغلاف الجامعي والخطوط والهوامش.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">مجاني ✓</span><div class="stat-tile-title" style="margin-top:6px;">تعديل حتى الإكمال</div><div class="stat-tile-sub">تعديلات مجانية مستمرة وفق ملاحظات مشرفك.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-indigo">شرح حي</span><div class="stat-tile-title" style="margin-top:6px;">شرح تفاعلي مدمج</div><div class="stat-tile-sub">دليل تفاعلي يوضح لك كل شاشة بضغطة زر.</div></div>
-      </div>
-    </section>
-
-    <section class="landing-section landing-referral">
-      <div class="section-kicker">• اربح معنا 20% (د.ع)</div>
-      <h2 class="h2">زميل ورا زميل… وبحثك يصير مجاناً.</h2>
-      <p class="sub" style="margin:6px 0 12px;">شارك كودك في كروب مرحلتك. كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون بحثك بالكامل.</p>
-      <ul class="landing-referral-benefits">
-        <li>5 زملاء × 20% = 100% (استرداد كامل لقيمة بحثك)</li>
-        <li>سحب كاش عبر زين كاش، كي كارد، ماستر كارد، آسيا</li>
-      </ul>
-
-      <div class="card-dark landing-referral-card">
-        <div style="font-size:11px;color:#34D399;font-weight:700;">تحدي الـ 5 زملاء • تحويل أوتوماتيكي للدينار العراقي</div>
-        <div style="font-size:26px;font-weight:800;margin-top:4px;">22,000 د.ع <span style="font-size:12px;color:#A1A1A6;font-weight:500;">(مثال: زميلان)</span></div>
-        <div class="progress-track" style="margin:10px 0 8px;"><div class="progress-fill" style="width:40%;"></div></div>
-        <div class="referral-slots" aria-hidden="true"><span>✓</span><span>✓</span><span>٣</span><span>٤</span><span>٥</span></div>
-        <div style="font-size:11.5px;color:#A1A1A6;margin-bottom:12px;">2 من 5 زملاء (40%) • باقي 3 زملاء ويصير بحثك مجاناً!</div>
-        <button class="btn btn-emerald" id="land-go-earn">افتح كودك في اربح معنا 20%</button>
-      </div>
-    </section>
-
-    <section class="landing-section white">
-      <div class="section-kicker">• قوالب ستوري التخرج الرسمي</div>
-      <h2 class="h2">ستوري تخرجك الرسمي… بلمسة واحدة.</h2>
-      <p class="sub" style="margin-bottom:14px;">ارفع صورتك بزي التخرج واختر بين القالب الكريمي الرسمي أو الكحلي الملكي، خصّص ألوان الخلفية وأضف اسم بحثك ورابط حساب الخريج.</p>
-      <div class="grid-2" style="margin-bottom:12px;">
-        <div style="background:#EFECE3;border-radius:16px;padding:14px;text-align:center;border:1px solid #E5E5EA;">
-          <div style="font-size:10px;font-weight:800;color:#78716C;">GRADUATION EDITION ✦</div>
-          <img src="./assets/grad-cap.png" alt="" style="width:46px;margin:6px auto;display:block;"/>
-          <div style="font-weight:800;font-size:12.5px;">كريمي رسمي ✓</div>
-          <div style="font-size:11px;color:#6E6E73;">دفعة 2027</div>
-        </div>
-        <div style="background:#122347;color:#fff;border-radius:16px;padding:14px;text-align:center;">
-          <div style="font-size:10px;font-weight:800;color:#34D399;">ROYAL NAVY • 2027</div>
-          <img src="./assets/grad-diploma.png" alt="" style="width:54px;margin:6px auto;display:block;"/>
-          <div style="font-weight:800;font-size:12.5px;">كحلي ملكي مائل</div>
-          <div style="font-size:11px;color:#A1A1A6;">حفظ HD • مشاركة فورية</div>
-        </div>
-      </div>
-      <button class="btn btn-dark" id="land-go-story">جرّب قوالب التخرج الآن ✦</button>
-    </section>
-
-    <section class="landing-section">
-      <div class="section-kicker">• المقارنة •</div>
-      <h2 class="h2" style="margin-bottom:12px;">منصة بحثي مقابل الطرق التقليدية</h2>
-      <div class="compare-card">
-      ${[
-        ["أسلوب الكتابة والمصادر", "فريق بشري مختص ومصادر أكاديمية موثّقة", "نصوص ذكاء اصطناعي مكررة ومكشوفة للمشرف"],
-        ["الدفع والضمان", "تعاين كامل البحث (35/35 صفحة) قبل أن تدفع", "دفع عربون مسبق قبل رؤية أي صفحة من البحث"],
-        ["ملاحظات المشرف والتعديل", "تعديل مجاني مستمر حتى بعد الاستلام والإكمال", "رسوم إضافية أو تجاهل بعد تسليم الملف"],
-        ["اختيار العنوان والخطة", "تقديم سريع بدون عنوان + اقتراح 3 عناوين مجاناً", "تضطر لتجهيز العنوان والخطة والمصادر بنفسك"],
-        ["المكافآت والعائد المالي للطالب", "اربح 20% كاش (5 زملاء = بحثك مجاناً 100%)", "لا يوجد أي مكافآت أو نظام استرداد للطلبة"],
-      ]
-        .map(
-          ([t, g, b]) => `
-        <div class="compare-row">
-          <div class="compare-row-title">${t}</div>
-          <div class="compare-good">✓ ${g}</div>
-          <div class="compare-bad">× ${b}</div>
-        </div>`
-        )
-        .join("")}
-      </div>
-    </section>
-
-    <section class="landing-section white landing-prices">
-      <div class="section-kicker">• الأسعار الواضحة •</div>
-      <h2 class="h2">ادفع فقط بعد المعاينة الكاملة.</h2>
-      <p class="sub" style="margin-bottom:14px;">كل باقة تشمل Word و PDF والتنضيد التلقائي والتعديل المجاني</p>
+    <section class="landing-section white landing-prices" aria-labelledby="prices-title">
+      <h2 class="h2" id="prices-title">الباقات والأسعار</h2>
+      <p class="sub">تشمل الباقات Word وPDF والتعديل المجاني.</p>
       <div class="landing-price-grid">
-      ${pkgs
-        .map(
-          (p) => `
-        <div class="price-card ${p.is_popular ? "featured" : ""}" data-pick-pkg="${p.pages}">
-          <div class="row-between">
-            <div>
-              ${p.is_popular ? `<span class="badge badge-blue" style="margin-bottom:6px;">الأكثر طلباً ★</span>` : ""}
-              <div style="font-weight:800;font-size:15px;">${esc(p.label_ar)}</div>
-              <div class="sub">${esc(p.subtitle_ar)}</div>
-            </div>
-            <div style="text-align:left;">
-              <div class="landing-price">${fmtIQD(p.price_iqd)}</div>
-            </div>
-          </div>
-          ${
-            p.is_popular
-              ? `<div class="price-inclusions">
-                  <div>✓ إعداد أكاديمي بشري 100% (عملي أو نظري)</div>
-                  <div>✓ 4 مباحث قياسية + غلاف جامعي رسمي ومصادر موثّقة</div>
-                  <div>✓ معاينة كاملة قبل الدفع + Word و PDF + تعديل مجاني</div>
-                 </div>
-                 <button class="btn btn-blue" style="margin-top:12px;">ابدأ طلبك الآن — بدون دفع مسبق</button>`
-              : ""
-          }
-        </div>`
-        )
-        .join("")}
+        ${state.packages.map((p) => `
+          <button type="button" class="price-card ${p.is_popular ? "featured" : ""}" data-pick-pkg="${p.pages}">
+            <span class="package-pages">${p.pages} صفحة</span>
+            <span class="landing-price">${fmtIQD(p.price_iqd)}</span>
+            <span class="service-arrow" aria-hidden="true">‹</span>
+          </button>`).join("")}
       </div>
     </section>
 
-    <section class="landing-section">
-      <div class="section-kicker">• الأسئلة الشائعة</div>
-      <h2 class="h2" style="margin-bottom:12px;">أسئلة تتكرر علينا.</h2>
+    <section class="landing-section" aria-labelledby="extras-title">
+      <h2 class="h2" id="extras-title">الإحالات وقوالب التخرج</h2>
+      <div class="service-list">
+        <button class="card service-link" id="land-go-earn">
+          <span><strong>اربح معنا</strong><small>عمولة 20% عن كل طلب مدفوع عبر رابطك.</small></span>
+          <span class="service-arrow" aria-hidden="true">‹</span>
+        </button>
+        <button class="card service-link" id="land-go-story">
+          <span><strong>قوالب التخرج</strong><small>خصّص قالبًا بصورتك واحفظه للمشاركة.</small></span>
+          <span class="service-arrow" aria-hidden="true">‹</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="landing-section white" aria-labelledby="faq-title">
+      <h2 class="h2" id="faq-title">الأسئلة الشائعة</h2>
       <div class="faq-list">
       ${FAQS.map(
         (f, i) => `
@@ -1007,24 +735,12 @@ function renderLanding() {
         </div>`
       ).join("")}
       </div>
-      <a class="btn btn-dark landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">
-        عندك سؤال آخر؟ راسلنا عبر واتساب الآن
-      </a>
+      <a class="btn btn-outline landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">تواصل عبر واتساب</a>
     </section>
 
     <footer class="landing-footer">
-      <div style="text-align:center;margin-bottom:18px;">
-        <img src="./assets/logo-mobile.png" alt="منصة بحثي" style="width:40px;height:40px;border-radius:10px;margin-bottom:8px;" />
-        <h2 class="h2" style="color:#fff;">بحث تخرجك يمّنا. ابدأ اليوم وارتاح.</h2>
-        <p class="sub" style="color:#A1A1A6;">سجّل طلبك خلال دقيقتين — بدون دفع مسبق، ومعاينة كاملة قبل التحميل.</p>
-        <div class="grid-2" style="margin-top:14px;">
-          <button class="btn btn-blue" id="foot-order-btn">ابدأ طلب بحثك الآن</button>
-          <button class="btn" style="background:rgba(255,255,255,0.12);color:#fff;" id="foot-login-btn">حساب الطالب</button>
-        </div>
-      </div>
-      <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:14px;text-align:center;font-size:11.5px;">
-        <div style="color:#fff;font-weight:700;margin-bottom:4px;">الدفع والسحب: زين كاش • ماستر كارد • كي كارد • آسيا</div>
-        <div>© 2026 منصة بحثي • الدراسات الأولية (البكالوريوس). جميع الحقوق محفوظة.</div>
+      <div class="landing-footer-content">
+        <span>© ${new Date().getFullYear()} منصة بحثي</span>
         <a class="privacy-link" href="./privacy.html">سياسة الخصوصية</a>
       </div>
     </footer>
@@ -1036,14 +752,12 @@ function renderAuth() {
   const savedRef = localStorage.getItem("bahth_ref_code") || "";
   const isSignup = state.authTab === "signup";
   return `
-    ${renderTopbar({ title: "حساب الطالب", backScreen: "landing", backLabel: "صفحة الهبوط", guideKey: "auth" })}
+    ${renderTopbar({ title: "حساب الطالب", backScreen: "landing", backLabel: "الرئيسية", guideKey: "auth" })}
     <div class="page-pad">
-      <div class="eyebrow">هوية طالب موحّدة وآمنة</div>
-      <h1 class="h1">${isSignup ? "أنشئ حسابك." : "أهلاً بعودتك."}</h1>
-      <p class="sub" style="margin-bottom:14px;">تُحفظ بياناتك لملء صفحة العنوان واستلام ملف Word النهائي بأمان.</p>
+      <h1 class="h1 page-heading">${isSignup ? "إنشاء حساب" : "تسجيل الدخول"}</h1>
 
       <div class="segmented">
-        <button class="seg-btn ${isSignup ? "active" : ""}" data-auth-tab="signup">إنشاء حساب جديد</button>
+        <button class="seg-btn ${isSignup ? "active" : ""}" data-auth-tab="signup">إنشاء حساب</button>
         <button class="seg-btn ${!isSignup ? "active" : ""}" data-auth-tab="login">تسجيل الدخول</button>
       </div>
 
@@ -1060,41 +774,41 @@ function renderAuth() {
           isSignup
             ? `
           <div class="field">
-            <label>الاسم الثلاثي للطالب *</label>
+            <label for="a-name">الاسم الثلاثي للطالب *</label>
             <input id="a-name" class="input" required placeholder="أدخل اسمك الثلاثي..." />
           </div>
           <div class="field">
-            <label>البريد الإلكتروني *</label>
+            <label for="a-email">البريد الإلكتروني *</label>
             <input id="a-email" type="email" class="input ltr" required placeholder="student@example.com" />
           </div>
           <div class="field">
-            <label>رقم الواتساب / الهاتف *</label>
+            <label for="a-phone">رقم الهاتف *</label>
             <input id="a-phone" class="input ltr" required placeholder="07xxxxxxxxx" />
           </div>
           <div class="field">
-            <label>الجامعة (للغلاف تلقائياً)</label>
+            <label for="a-uni">الجامعة (اختياري)</label>
             <input id="a-uni" class="input" placeholder="مثال: جامعة بغداد / تكريت" />
           </div>
           <div class="field">
-            <label>كود الإحالة (اختياري)</label>
+            <label for="a-ref">رمز الإحالة (اختياري)</label>
             <input id="a-ref" class="input mono" value="${esc(savedRef)}" placeholder="BHT-XXXXXX" />
           </div>
           <div class="field">
-            <label>كلمة المرور *</label>
+            <label for="a-pass">كلمة المرور *</label>
             <input id="a-pass" type="password" class="input" required minlength="6" placeholder="أدخل كلمة مرور (6 أحرف فأكثر)" />
           </div>`
             : `
           <div class="field">
-            <label>البريد الإلكتروني *</label>
+            <label for="a-email">البريد الإلكتروني *</label>
             <input id="a-email" type="email" class="input ltr" required placeholder="student@example.com" />
           </div>
           <div class="field">
-            <label>كلمة المرور *</label>
+            <label for="a-pass">كلمة المرور *</label>
             <input id="a-pass" type="password" class="input" required placeholder="أدخل كلمة المرور..." />
           </div>`
         }
         <button type="submit" id="auth-submit-btn" class="btn btn-blue">
-          ${isSignup ? "إنشاء الحساب والدخول للرئيسية" : "تسجيل الدخول"}
+          ${isSignup ? "إنشاء الحساب" : "تسجيل الدخول"}
         </button>
       </form>
       <div class="auth-divider" aria-hidden="true">أو</div>
@@ -1110,69 +824,37 @@ function renderAuth() {
 
 // SCREEN 03: STUDENT HOME
 function renderHome() {
-  const firstName = (state.profile?.full_name || "طالبنا العزيز").split(" ")[0];
-  const ordersCount = state.orders.length;
-  const availIQD = state.partner?.available_iqd || 0;
+  const firstName = state.profile?.full_name?.trim().split(/\s+/)[0];
   const readyOrder = state.orders.find((o) => o.status === "ready_preview" || o.status === "paid_unlocked");
 
   return `
     ${renderTopbar({ showHomeActions: true, guideKey: "home" })}
     <div class="page-pad">
-      <div class="eyebrow">الصفحة الرئيسية لحسابك • أهلاً بك ${esc(firstName)}</div>
-      <div class="card-dark">
-        <h1 class="h1" style="color:#fff;font-size:24px;">ابدأ بحث تخرجك الآن.</h1>
-        <p class="sub" style="margin:6px 0 14px;">قدّم تفاصيل بحثك (أو الأشياء الرئيسية فقط)، ويتولّى فريقنا إعداده خلال 2–5 أيام مع إشعارات عبر الواتساب.</p>
-        <div class="stack-8">
-          <button class="btn btn-blue" data-go="wizard-1">+ اطلب بحثك الآن (2–5 أيام)</button>
-          <button class="btn" style="background:rgba(255,255,255,0.10);color:#fff;" data-go="story">زي التخرج وستوري 2027 🎓</button>
-        </div>
+      <div class="card-dark home-intro">
+        <h1 class="h1">${firstName ? `أهلًا، ${esc(firstName)}` : "حساب الطالب"}</h1>
+        <p class="sub">تابع بحوثك أو ابدأ طلبًا جديدًا.</p>
+        <button class="btn btn-blue" data-go="wizard-1">اطلب بحثًا</button>
       </div>
 
-      ${
-        readyOrder
-          ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);cursor:pointer;" id="home-ready-banner">
-              <div class="row-between">
-                <div>
-                  <span class="badge badge-emerald">${readyOrder.download_unlocked ? "التنزيل مفتوح ✓" : "جاهز للمعاينة المحمية ✓"}</span>
-                  <div style="font-weight:800;font-size:14px;margin-top:4px;color:#052e22;">${esc(readyOrder.title)}</div>
-                  <div style="font-size:12px;color:#007A5B;">${esc(readyOrder.order_code)} • اضغط للفتح الآن</div>
-                </div>
-                <span style="font-size:20px;color:#007A5B;">‹</span>
-              </div>
-             </div>`
-          : ""
-      }
+      ${readyOrder ? `
+        <button class="card service-link service-highlight" id="home-ready-banner">
+          <span><strong>${readyOrder.download_unlocked ? "بحثك جاهز للتنزيل" : "بحثك جاهز للمعاينة"}</strong><small>${esc(readyOrder.title)} · <bdi class="mono">${esc(readyOrder.order_code)}</bdi></small></span>
+          <span class="service-arrow" aria-hidden="true">‹</span>
+        </button>` : ""}
 
-      <div class="grid-2" style="margin-bottom:12px;">
-        <div class="card" style="margin-bottom:0;cursor:pointer;" data-go="my-orders">
-          <div style="font-size:12px;color:var(--ink-2);font-weight:700;">بحوثي</div>
-          <div style="font-size:22px;font-weight:800;margin:4px 0;">${ordersCount} بحث</div>
-          <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px;">
-            ${ordersCount ? esc(state.orders[0].order_code) : "لا توجد بحوث مسجلة بعد"}
-          </div>
-          <div style="font-size:12px;font-weight:700;color:var(--blue);">‹ فتح بحوثي</div>
-        </div>
-        <div class="card" style="margin-bottom:0;cursor:pointer;" data-go="earn">
-          <div style="font-size:12px;color:var(--ink-2);font-weight:700;">اربح معنا 20% (د.ع)</div>
-          <div style="font-size:20px;font-weight:800;color:var(--emerald-dark);margin:4px 0;">${fmtIQD(availIQD)}</div>
-          <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px;">5 زملاء = بحثك مجاناً!</div>
-          <div style="font-size:12px;font-weight:700;color:var(--blue);">‹ احصل على كودك</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="h3" style="margin-bottom:10px;">كيف تبدأ أول بحث في حسابك؟</h3>
-        <div class="stack-8" style="font-size:12.5px;color:var(--ink-2);margin-bottom:12px;">
-          <div><strong style="color:var(--ink);">1.</strong> أدخل تفاصيل بحثك والغلاف في 4 خطوات سهلة</div>
-          <div><strong style="color:var(--ink);">2.</strong> يكتمل بحثك خلال 2–5 أيام مع متابعة واتساب وتعديل مجاني</div>
-          <div><strong style="color:var(--ink);">3.</strong> تعاين البحث كاملاً ثم تدفع بالباركود لفتح التنزيل</div>
-        </div>
-        <button class="btn btn-soft-blue btn-sm" data-go="wizard-1">ابدأ تقديم طلبك الآن</button>
-      </div>
-
-      <div class="card" style="background:var(--indigo-tint);border-color:rgba(94,92,230,0.2);">
-        <div style="font-weight:800;font-size:13px;color:var(--indigo-dark);">إعداد علمي مختص • تعديل مجاني حتى بعد الاستلام</div>
-        <div style="font-size:12px;color:var(--ink-2);margin-top:3px;">يمكنك طلب التعديل مجاناً حتى إكمال بحثك بالكامل • بعيداً عن الذكاء الاصطناعي</div>
+      <div class="service-list" aria-label="خدمات حسابك">
+        <button class="card service-link" data-go="my-orders">
+          <span><strong>بحوثي</strong><small>${state.orders.length ? `عدد الطلبات: ${state.orders.length}` : "لا توجد طلبات بعد"}</small></span>
+          <span class="service-arrow" aria-hidden="true">‹</span>
+        </button>
+        <button class="card service-link" data-go="earn">
+          <span><strong>اربح معنا</strong><small>الرصيد المتاح: ${fmtIQD(state.partner?.available_iqd || 0)}</small></span>
+          <span class="service-arrow" aria-hidden="true">‹</span>
+        </button>
+        <button class="card service-link" data-go="story">
+          <span><strong>قوالب التخرج</strong><small>صمّم صورة لمشاركتها.</small></span>
+          <span class="service-arrow" aria-hidden="true">‹</span>
+        </button>
       </div>
     </div>
   `;
@@ -1185,11 +867,10 @@ function renderWizard1() {
     ${renderTopbar({ title: "الخطوة 1 من 4", backScreen: "home", backLabel: "الرئيسية", guideKey: "wizard-1" })}
     <div class="page-pad">
       <div class="step-bar"><div class="step-seg done"></div><div class="step-seg"></div><div class="step-seg"></div><div class="step-seg"></div></div>
-      <h1 class="h1" style="font-size:23px;">بيانات الغلاف والمشرف.</h1>
-      <p class="sub" style="margin-bottom:14px;">واجهة البحث (صفحة العنوان) لطلبة البكالوريوس.</p>
+      <h1 class="h1 page-heading">بيانات الغلاف</h1>
 
       <div class="field">
-        <label>اختر التخصص العام (جميع التخصصات) *</label>
+        <label>التخصص العام *</label>
         <div class="chip-grid">
           ${DISCIPLINES.map(
             (d) => `<button type="button" class="choice-chip ${w.discipline === d ? "active" : ""}" data-disc="${esc(d)}">${esc(d)}</button>`
@@ -1198,12 +879,12 @@ function renderWizard1() {
       </div>
 
       <div class="card">
-        <div class="field"><label>اسم الجامعة *</label><input id="w-uni" class="input" value="${esc(w.university)}" placeholder="اكتب اسم جامعتك..." /></div>
+        <div class="field"><label for="w-uni">اسم الجامعة *</label><input id="w-uni" class="input" value="${esc(w.university)}" placeholder="اكتب اسم جامعتك..." /></div>
         <div class="grid-2">
-          <div class="field"><label>الكلية *</label><input id="w-col" class="input" value="${esc(w.college)}" placeholder="اسم الكلية..." /></div>
-          <div class="field"><label>القسم العلمي *</label><input id="w-dept" class="input" value="${esc(w.department)}" placeholder="اسم القسم..." /></div>
+          <div class="field"><label for="w-col">الكلية *</label><input id="w-col" class="input" value="${esc(w.college)}" placeholder="اسم الكلية..." /></div>
+          <div class="field"><label for="w-dept">القسم العلمي *</label><input id="w-dept" class="input" value="${esc(w.department)}" placeholder="اسم القسم..." /></div>
         </div>
-        <div class="field"><label>اسم الطالب (أو الطلبة المشاركين) *</label><input id="w-stu" class="input" value="${esc(w.student_names)}" placeholder="الاسم الثلاثي (+ أسماء المشاركين إن وجدوا)" /></div>
+        <div class="field"><label for="w-stu">أسماء الطلبة *</label><input id="w-stu" class="input" value="${esc(w.student_names)}" placeholder="الاسم الثلاثي (+ أسماء المشاركين إن وجدوا)" /></div>
         <div class="grid-2">
           <div class="field">
             <label>اللقب العلمي</label>
@@ -1223,7 +904,7 @@ function renderWizard1() {
 
       <div class="stack-8">
         <button class="btn btn-blue" id="w1-next-full">لدي عنوان وتفاصيل ‹</button>
-        <button class="btn btn-outline" id="w1-next-quick">ليس لدي عنوان (تقديم سريع)</button>
+        <button class="btn btn-outline" id="w1-next-quick">تقديم سريع بلا عنوان</button>
       </div>
     </div>
   `;
@@ -1236,7 +917,7 @@ function renderWizard2A() {
     ${renderTopbar({ title: "الخطوة 2 من 4", backScreen: "wizard-1", backLabel: "السابق", guideKey: "wizard-2a" })}
     <div class="page-pad">
       <div class="step-bar"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg"></div><div class="step-seg"></div></div>
-      <h1 class="h1" style="font-size:23px;">مواصفات بحثك.</h1>
+      <h1 class="h1" style="font-size:23px;">مواصفات البحث</h1>
 
       <div class="segmented" style="margin-top:10px;">
         <button class="seg-btn active" data-mode="full">لدي عنوان وتفاصيل</button>
@@ -1245,7 +926,7 @@ function renderWizard2A() {
 
       <div class="card">
         <div class="field">
-          <label>عنوان البحث المعتمد *</label>
+          <label>عنوان البحث *</label>
           <input id="w-title" class="input" value="${esc(w.title)}" placeholder="اكتب عنوان بحثك أو الفكرة المقترحة..." />
         </div>
 
@@ -1268,7 +949,7 @@ function renderWizard2A() {
         </div>
 
         <div class="field">
-          <label>عدد الصفحات والسعر (10–50 ص) *</label>
+          <label>عدد الصفحات والسعر *</label>
           <div class="grid-4">
             ${state.packages
               .map(
@@ -1321,10 +1002,9 @@ function renderWizard2A() {
           <span style="font-size:12.5px;font-weight:700;color:#052e22;">السعر المحدد (${w.pages_count} صفحة):</span>
           <span style="font-size:16px;font-weight:800;color:#007A5B;">${fmtIQD(w.price_iqd)}</span>
         </div>
-        <div style="font-size:11.5px;color:var(--ink-2);margin-top:8px;">✓ التنضيد والخطوط والهوامش والترقيم نضبطها تلقائياً على Word.</div>
       </div>
 
-      <button class="btn btn-blue" id="w2a-next">متابعة: المرفقات والتفاصيل الإضافية</button>
+      <button class="btn btn-blue" id="w2a-next">متابعة إلى المرفقات</button>
     </div>
   `;
 }
@@ -1336,26 +1016,21 @@ function renderWizard2B() {
     ${renderTopbar({ title: "تقديم سريع • 2 من 3", backScreen: "wizard-1", backLabel: "السابق", guideKey: "wizard-2b" })}
     <div class="page-pad">
       <div class="step-bar three"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg"></div></div>
-      <h1 class="h1" style="font-size:23px;">تقديم سريع ومبسّط.</h1>
+      <h1 class="h1" style="font-size:23px;">التقديم السريع</h1>
 
       <div class="segmented" style="margin-top:10px;">
         <button class="seg-btn" data-mode="full">لدي عنوان وتفاصيل</button>
         <button class="seg-btn active" data-mode="quick">ليس لدي عنوان (أساسي)</button>
       </div>
 
-      <div class="card" style="background:var(--indigo-tint);border-color:rgba(94,92,230,0.25);">
-        <div style="font-weight:800;color:var(--indigo-dark);font-size:13.5px;">الأشياء الرئيسية فقط تكفي للبدء!</div>
-        <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">لا تحتاج لمعرفة العنوان أو المنهج أو المصادر — سيتواصل فريقنا معك عبر الواتساب لاقتراح 3 عناوين مميزة وتجهيز كافة تفاصيل البحث عنك.</div>
-      </div>
-
       <div class="card">
         <div class="field">
-          <label>المجال العام أو الفكرة البسيطة (اختياري)</label>
+          <label for="wq-idea">فكرة البحث (اختياري)</label>
           <input id="wq-idea" class="input" value="${esc(w.title)}" placeholder="مثال: التسويق أو الإدارة، أو اتركه فارغاً لنقترح لك..." />
         </div>
 
         <div class="field">
-          <label>كيف نساعدك في العنوان والتفاصيل؟ *</label>
+          <label>المساعدة المطلوبة *</label>
           <div class="grid-2">
             <button type="button" class="pkg-tile ${w.quick_assist_type === "suggest_all" ? "active" : ""}" data-qassist="suggest_all">
               <div class="pkg-p">اقترحوا لي كل شيء</div>
@@ -1388,22 +1063,18 @@ function renderWizard2B() {
         </div>
 
         <div class="field">
-          <label>رقم الواتساب للتواصل واقتراح العناوين *</label>
+          <label for="wq-phone">رقم واتساب *</label>
           <input id="wq-phone" class="input ltr" value="${esc(w.whatsapp_phone)}" placeholder="07xxxxxxxxx" />
         </div>
 
         <div class="field">
-          <label>ملاحظة سريعة إن وجدت (اختياري)</label>
+          <label for="wq-notes">ملاحظات (اختياري)</label>
           <textarea id="wq-notes" class="textarea" placeholder="موعد التسليم أو أي توجيه من مشرفك...">${esc(w.notes)}</textarea>
         </div>
 
-        <div style="font-size:12px;color:#007A5B;font-weight:600;display:flex;flex-direction:column;gap:3px;">
-          <div>✓ التسليم خلال 2–5 أيام • إشعارات متابعة عبر الواتساب</div>
-          <div>✓ تعديل مجاني للبحث حتى بعد الاستلام ولحين إكماله بالكامل</div>
-        </div>
       </div>
 
-      <button class="btn btn-blue" id="w2b-next">متابعة للمراجعة والإرسال (الأساسيات فقط)</button>
+      <button class="btn btn-blue" id="w2b-next">مراجعة الطلب</button>
     </div>
   `;
 }
@@ -1415,8 +1086,7 @@ function renderWizard3() {
     ${renderTopbar({ title: "الخطوة 3 من 4", backScreen: "wizard-2a", backLabel: "السابق", guideKey: "wizard-3" })}
     <div class="page-pad">
       <div class="step-bar"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg"></div></div>
-      <h1 class="h1" style="font-size:23px;">الأدوات والمرفقات.</h1>
-      <p class="sub" style="margin-bottom:14px;">اختياري — اترك ما لا تعرفه فارغاً وسيتولى الباحث صياغته.</p>
+      <h1 class="h1 page-heading">المرفقات والمتابعة</h1>
 
       <div class="card">
         <div class="field">
@@ -1436,13 +1106,12 @@ function renderWizard3() {
         </div>
 
         <div class="field">
-          <label>دليل الكلية، خطة المشرف أو مرفقاتك (اختياري)</label>
+          <label>مرفق للباحث (اختياري)</label>
           <label class="dropzone" for="w-file-input" style="display:block;">
             <div class="dropzone-ico">↑</div>
             <div style="font-weight:700;font-size:13px;">
               ${w.attachmentName ? `✓ تم اختيار: ${esc(w.attachmentName)}` : "ارفع دليل القسم، خطة البحث أو استبيان (PDF / Word)"}
             </div>
-            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">يستلم الباحث المرفق مع طلبك.</div>
           </label>
           <input id="w-file-input" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" class="hidden" />
         </div>
@@ -1453,7 +1122,7 @@ function renderWizard3() {
         </div>
 
         <div class="field">
-          <label>رقم الواتساب للمتابعة *</label>
+          <label for="w-phone3">رقم واتساب للمتابعة *</label>
           <input id="w-phone3" class="input ltr" value="${esc(w.whatsapp_phone)}" placeholder="07xxxxxxxxx" />
         </div>
 
@@ -1463,7 +1132,7 @@ function renderWizard3() {
         </div>
       </div>
 
-      <button class="btn btn-blue" id="w3-next">متابعة: مراجعة طلبك والإرسال</button>
+      <button class="btn btn-blue" id="w3-next">مراجعة الطلب</button>
     </div>
   `;
 }
@@ -1474,14 +1143,14 @@ function renderWizard4() {
   const backTarget = w.submission_mode === "quick" ? "wizard-2b" : "wizard-3";
   const rtypeLabel = w.research_type === "applied" ? "ميداني / تطبيقي" : w.research_type === "theoretical" ? "نظري / مكتبي" : "يحدده الباحث الأنسب";
   return `
-    ${renderTopbar({ title: "الخطوة 4 من 4", backScreen: backTarget, backLabel: "السابق", guideKey: "wizard-4" })}
+    ${renderTopbar({ title: w.submission_mode === "quick" ? "الخطوة 3 من 3" : "الخطوة 4 من 4", backScreen: backTarget, backLabel: "السابق", guideKey: "wizard-4" })}
     <div class="page-pad">
-      <div class="step-bar"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg done"></div></div>
-      <h1 class="h1" style="font-size:23px;margin-bottom:12px;">مراجعة طلبك.</h1>
+      <div class="step-bar ${w.submission_mode === "quick" ? "three" : ""}"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg done"></div>${w.submission_mode === "quick" ? "" : '<div class="step-seg done"></div>'}</div>
+      <h1 class="h1" style="font-size:23px;margin-bottom:12px;">مراجعة الطلب</h1>
 
       <div class="card">
         <div class="row-between" style="margin-bottom:6px;">
-          <span style="font-weight:800;font-size:13.5px;">بيانات الغلاف (نموذج 1)</span>
+          <span style="font-weight:800;font-size:13.5px;">بيانات الغلاف</span>
           <button class="back-btn" data-go="wizard-1">تعديل</button>
         </div>
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
@@ -1493,7 +1162,7 @@ function renderWizard4() {
 
       <div class="card">
         <div class="row-between" style="margin-bottom:6px;">
-          <span style="font-weight:800;font-size:13.5px;">مواصفات البحث والتوثيق</span>
+          <span style="font-weight:800;font-size:13.5px;">مواصفات البحث</span>
           <button class="back-btn" data-go="${w.submission_mode === "quick" ? "wizard-2b" : "wizard-2a"}">تعديل</button>
         </div>
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
@@ -1505,25 +1174,18 @@ function renderWizard4() {
         </div>
       </div>
 
-      <div class="card" style="background:var(--surface-soft);">
-        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">خطة Word التي ستصل للباحث</div>
-        <div style="font-size:12px;color:var(--ink-2);line-height:1.75;">
-          <div>• الصفحات التمهيدية (الغلاف، الإهداء، الشكر، الفهرس)</div>
-          <div>• <strong style="color:var(--ink);">المبحث الأول: منهجية البحث (بدون مصادر نهائياً)</strong></div>
-          <div>• <strong style="color:var(--blue);">المبحث الثاني: الإطار النظري (المصادر هنا فقط)</strong></div>
-          <div>• المبحث الثالث: الإطار التطبيقي والنتائج</div>
-          <div>• الاستنتاجات والتوصيات + قائمة المصادر والملاحق</div>
-        </div>
-      </div>
+      <details class="card disclosure">
+        <summary>هيكل البحث</summary>
+        <ul class="sub">
+          <li>الغلاف والصفحات التمهيدية</li>
+          <li>المنهجية</li>
+          <li>الإطار النظري والتوثيق</li>
+          <li>الإطار التطبيقي والنتائج</li>
+          <li>التوصيات والمصادر والملاحق</li>
+        </ul>
+      </details>
 
-      <div class="card-dark">
-        <h3 class="h3" style="color:#fff;">جاهز للبدء على Word.</h3>
-        <p class="sub" style="margin:4px 0 14px;">سيصل طلبك لفريقنا المختص الآن، وستُشعَر بتفاصيل العمل عبر الواتساب خلال 2–5 أيام مع تعديل مجاني حتى إكمال البحث.</p>
-        <button class="btn btn-emerald" id="w4-submit-btn">تأكيد وإرسال الطلب الآن</button>
-        <div style="text-align:center;font-size:11px;color:#A1A1A6;margin-top:8px;">
-          إشعارات متابعة تفاصيل البحث مفعّلة تلقائياً عبر الواتساب
-        </div>
-      </div>
+      <button class="btn btn-blue" id="w4-submit-btn">إرسال الطلب</button>
     </div>
   `;
 }
@@ -1541,26 +1203,13 @@ function renderThankYou() {
           <strong>✓</strong><i class="confirmation-spark"></i><i class="confirmation-spark"></i><i class="confirmation-spark"></i>
         </div>
         <span class="badge badge-indigo mono" style="font-size:12.5px;">${esc(code)}</span>
-        <h1 class="h1" style="font-size:24px;margin-top:10px;">شكراً لتقديم تفاصيل بحثك.</h1>
-        <p class="sub" style="margin-top:6px;">أُحيل طلبك فوراً إلى لوحة فريقنا الأكاديمي المختص لإعداده بدقة علمية عالية بعيداً تماماً عن الذكاء الاصطناعي.</p>
-        <div style="margin-top:14px;background:var(--emerald-tint);border-radius:14px;padding:12px;color:#052e22;">
-          <div style="font-weight:800;font-size:13.5px;">سيتم إكمال بحثك خلال 2–5 أيام</div>
-          <div style="font-size:12px;margin-top:3px;">سيتم إشعارك بكافة تفاصيل البحث أثناء العمل به طوال هذه الفترة عبر الواتساب، مع تعديل مجاني حتى إكمال بحثك.</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="h3" style="margin-bottom:10px;">ماذا سيحدث الآن؟</h3>
-        <div class="stack-8" style="font-size:12.5px;">
-          <div><strong>1. إعداد البحث ومتابعتك بالواتساب (2–5 أيام)</strong><div class="sub" style="margin-top:1px;">نصلك بتفاصيل ومراحل العمل عبر الواتساب أولاً بأول</div></div>
-          <div><strong>2. المعاينة المحمية والتعديل المجاني الشامل</strong><div class="sub" style="margin-top:1px;">تعاين بحثك وتطلب أي تعديل مجاناً قبل وبعد الاستلام</div></div>
-          <div><strong>3. الدفع بالباركود وفتح التنزيل (Word و PDF)</strong><div class="sub" style="margin-top:1px;">تعديلك يبقى مجانياً حتى بعد استلام البحث ولحين إكماله بالكامل</div></div>
-        </div>
+        <h1 class="h1" style="font-size:24px;margin-top:10px;">تم استلام طلبك</h1>
+        <p class="sub" style="margin-top:6px;">تابع حالة الطلب من «بحوثي» أو تواصل معنا عبر واتساب.</p>
       </div>
 
       <div class="stack-8">
-        <button class="btn btn-blue" data-go="my-orders">الانتقال إلى بحوثي (معاينة عند الاكتمال)</button>
-        <a class="btn btn-soft-emerald" style="text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl(waMsg)}">متابعة حالة الطلب عبر الواتساب</a>
+        <button class="btn btn-blue" data-go="my-orders">عرض بحوثي</button>
+        <a class="btn btn-soft-emerald" style="text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl(waMsg)}">تواصل عبر واتساب</a>
       </div>
     </div>
   `;
@@ -1574,7 +1223,6 @@ function renderMyOrders() {
       <div class="row-between" style="margin-bottom:12px;">
         <div>
           <h1 class="h1" style="font-size:23px;">بحوثي</h1>
-          <div class="sub">تابع حالة طلباتك وملفاتك.</div>
         </div>
         <button class="pill-btn pill-btn-blue" data-go="wizard-1">+ طلب جديد</button>
       </div>
@@ -1583,9 +1231,9 @@ function renderMyOrders() {
         state.orders.length === 0
           ? `<div class="card" style="text-align:center;padding:28px 16px;">
               <div style="font-size:34px;margin-bottom:8px;">📄</div>
-              <h3 class="h3">لا توجد بحوث مسجلة في حسابك بعد</h3>
-              <p class="sub" style="margin:6px 0 14px;">قدّم أول طلب بحث الآن بدون دفع مسبق، وستتمكن من متابعته ومعاينته هنا فور اكتماله.</p>
-              <button class="btn btn-blue" data-go="wizard-1">+ اطلب بحثك الأول الآن</button>
+              <h3 class="h3">لا توجد طلبات بعد</h3>
+              <p class="sub" style="margin:6px 0 14px;">ستظهر طلباتك هنا بعد تقديمها.</p>
+              <button class="btn btn-blue" data-go="wizard-1">اطلب بحثًا</button>
              </div>`
           : state.orders
               .map((o) => {
@@ -1602,16 +1250,16 @@ function renderMyOrders() {
                     <div class="sub">${esc(o.university)} • ${o.pages_count} صفحة • ${fmtIQD(o.price_iqd)}</div>
                     ${
                       o.payment_status === "rejected"
-                        ? `<div class="badge badge-red" style="margin-top:8px;">⚠ وصل الدفع غير واضح — يرجى إعادة رفع الوصل</div>`
+                        ? `<div class="badge badge-red" style="margin-top:8px;">أعد رفع وصل الدفع</div>`
                         : ""
                     }
                     <div class="row" style="margin-top:12px;">
                       ${
                         canDownload
-                          ? `<button class="btn btn-emerald btn-sm" data-open-unlocked="${o.id}">فتح التنزيل (Word & PDF) + تعديل مجاني</button>`
+                          ? `<button class="btn btn-emerald btn-sm" data-open-unlocked="${o.id}">عرض الملفات</button>`
                           : canPreview
-                          ? `<button class="btn btn-blue btn-sm" data-open-preview="${o.id}">معاينة البحث المحمية والدفع</button>`
-                          : `<button class="btn btn-outline btn-sm" data-open-preview="${o.id}">متابعة حالة الطلب</button>`
+                          ? `<button class="btn btn-blue btn-sm" data-open-preview="${o.id}">معاينة البحث</button>`
+                          : `<button class="btn btn-outline btn-sm" data-open-preview="${o.id}">عرض حالة الطلب</button>`
                       }
                     </div>
                   </div>`;
@@ -1628,42 +1276,32 @@ function renderPreview() {
   if (!o) return renderMyOrders();
   const isReady = Boolean(o.word_file_path && o.pdf_file_path);
   const wm = `معاينة محمية • غير مدفوع • ${o.order_code} • ${state.profile?.email || ""}`;
-  const ps = o.preview_summary || {};
+  const summary = [
+    ["المنهجية", o.preview_summary?.ch1],
+    ["الإطار النظري", o.preview_summary?.ch2],
+    ["الإطار التطبيقي", o.preview_summary?.ch3],
+  ].filter(([, body]) => body);
 
   return `
     ${renderTopbar({ title: "معاينة محمية", backScreen: "my-orders", backLabel: "بحوثي", guideKey: "preview" })}
     <div class="page-pad">
-      ${
-        isReady
-          ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);">
-              <div style="font-weight:800;color:#052e22;font-size:14px;">اكتمل بحثك ${esc(o.order_code)} — جاهز للمعاينة!</div>
-              <div style="font-size:12px;color:#007A5B;margin-top:2px;">تستطيع رؤية كامل البحث أدناه • التنزيل والنسخ ولقطة الشاشة مقفلة حتى الدفع</div>
-             </div>`
-          : `<div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.25);">
-              <div style="font-weight:800;color:var(--blue);font-size:14px;">طلبك ${esc(o.order_code)} قيد الإعداد لدى الباحث</div>
-              <div style="font-size:12px;color:var(--ink-2);margin-top:3px;">فور رفع الباحث صيغتي Word و PDF وإعلامك بالاكتمال ستظهر لك هنا كامل صفحات المعاينة المحمية تلقائياً.</div>
-             </div>`
-      }
-
-      ${
-        o.payment_status === "receipt_uploaded"
-          ? `<div class="card" style="background:var(--amber-tint);border-color:rgba(217,119,6,0.3);">
-              <div style="font-weight:800;color:#92400E;">⏳ تم رفع وصل الدفع بنجاح</div>
-              <div style="font-size:12px;color:#92400E;margin-top:2px;">بانتظار تأكيد الباحث ليُفتح تنزيل Word و PDF تلقائياً في هذه الصفحة.</div>
-             </div>`
-          : o.payment_status === "rejected"
-          ? `<div class="card" style="background:var(--red-tint);border-color:rgba(255,74,90,0.3);">
-              <div style="font-weight:800;color:#C91D32;">⚠ يرجى إعادة رفع صورة وصل الدفع</div>
-              <div style="font-size:12px;color:#C91D32;margin-top:2px;">أوضح الباحث أن صورة الوصل السابقة غير واضحة.</div>
-             </div>`
-          : ""
-      }
-
-      <div class="badge badge-red" style="width:100%;justify-content:center;padding:7px;margin-bottom:10px;">
-        🔒 معاينة محمية فقط • يمنع النسخ أو التنزيل أو التصوير قبل الدفع
+      <h1 class="h1 page-heading">${isReady ? "معاينة البحث" : "حالة الطلب"}</h1>
+      <div class="card order-status">
+        <div class="row-between">
+          <span class="badge ${isReady ? "badge-emerald" : "badge-blue"}">${isReady ? "جاهز للمعاينة" : "قيد الإعداد"}</span>
+          <bdi class="mono sub">${esc(o.order_code)}</bdi>
+        </div>
+        <h2 class="h3">${esc(o.title)}</h2>
+        <p class="sub">${isReady ? "التنزيل متاح بعد تأكيد الدفع." : "تظهر معاينة البحث هنا بعد اكتماله."}</p>
       </div>
 
-      <div class="protected-doc-wrap">
+      ${o.payment_status === "receipt_uploaded"
+        ? '<div class="card order-message badge-amber">وصل الدفع قيد المراجعة.</div>'
+        : o.payment_status === "rejected"
+          ? '<div class="card order-message badge-red">أعد رفع صورة واضحة لوصل الدفع.</div>'
+          : ""}
+
+      ${isReady || o.preview_pdf_path || summary.length ? `<div class="protected-doc-wrap">
         <div class="watermark-layer" aria-hidden="true">
           <div class="watermark-line">${esc(wm)}</div>
           <div class="watermark-line">معاينة محمية • غير مدفوع • ${esc(o.order_code)} • يمنع النسخ والتصوير</div>
@@ -1680,38 +1318,24 @@ function renderPreview() {
 
           <div id="pdf-preview-container" class="pdf-canvas-list"></div>
 
-          <div class="stack-12" style="font-size:12.5px;line-height:1.75;color:#2C2C2E;">
-            <div>
-              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الأول: منهجية البحث (بدون مصادر)</div>
-              <p>${esc(ps.ch1 || `تتمثل مشكلة البحث في دراسة «${o.title}» من خلال تحديد أهداف البحث وأهميته العلمية والعملية واختبار الفرضيات المعتمدة وفق ${o.methodology || "المنهج العلمي المعتمد"} لطلبة الدراسات الأولية.`)}</p>
-            </div>
-            <div>
-              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثاني: الإطار النظري (مع التوثيق)</div>
-              <p>${esc(ps.ch2 || `يتناول هذا المبحث التأصيل المفاهيمي والنظري لمتغيرات الدراسة بالاعتماد على أحدث الكتب والرسائل الجامعية والدوريات المحكّمة الموثّقة بنظام ${o.citation_style || "APA"} والمحصورة في هذا المبحث وفق أصول البحث العلمي.`)}</p>
-            </div>
-            <div>
-              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثالث: الإطار التطبيقي والنتائج والتوصيات</div>
-              <p>${esc(ps.ch3 || `يعرض التحليل الميداني والنتائج والاستنتاجات والتوصيات العلمية وقائمة المصادر المرتبة حسب الأصول الأكاديمية (${o.pages_count} صفحة منضّدة بالكامل على Word و PDF).`)}</p>
-            </div>
-          </div>
+          ${summary.length ? `
+            <details class="disclosure preview-summary">
+              <summary>ملخص البحث</summary>
+              ${summary.map(([heading, body]) => `<h3 class="h3">${heading}</h3><p class="sub">${esc(body)}</p>`).join("")}
+            </details>` : ""}
         </div>
-      </div>
-
-      <div class="card" style="margin-top:12px;background:var(--surface-soft);">
-        <div style="font-weight:700;font-size:12.5px;">تعرض الآن معاينة البحث (${o.pages_count} صفحة)</div>
-        <div class="sub">ملف Word و PDF ${isReady ? "جاهزان ومقفلان حتى تأكيد الدفع" : "سيُرفعان فور انتهاء الباحث"} • تعديل مجاني متاح قبل وبعد الاستلام</div>
-      </div>
+      </div>` : ""}
 
       <div class="card-dark">
         <div class="row-between" style="margin-bottom:10px;">
-          <span style="font-size:12.5px;color:#A1A1A6;">رسوم البحث (يشمل التعديل المجاني):</span>
+          <span style="font-size:12.5px;color:#A1A1A6;">المبلغ المطلوب</span>
           <span style="font-size:18px;font-weight:800;color:#34D399;">${fmtIQD(o.price_iqd)}</span>
         </div>
         <button class="btn btn-blue" id="preview-go-pay" ${!isReady ? "disabled" : ""}>
-          ${isReady ? "الدفع وإظهار الباركود لفتح التنزيل" : "سيُفعّل الدفع فور إكمال البحث ورفع الصيغتين"}
+          ${isReady ? "الانتقال إلى الدفع" : "الدفع بعد اكتمال البحث"}
         </button>
         <button class="btn btn-sm" style="margin-top:8px;background:rgba(255,255,255,0.10);color:#fff;" id="preview-free-rev">
-          طلب تعديل مجاني قبل الدفع ✎
+          طلب تعديل مجاني
         </button>
       </div>
     </div>
@@ -1727,8 +1351,8 @@ function renderPayment() {
   return `
     ${renderTopbar({ title: "الدفع الآمن", backScreen: "preview", backLabel: "المعاينة", guideKey: "payment" })}
     <div class="page-pad">
-      <h1 class="h1" style="font-size:23px;">الدفع وتفعيل التنزيل.</h1>
-      <p class="sub" style="margin-bottom:14px;">امسح الباركود لإتمام التحويل، ثم ارفع صورة وصل الدفع.</p>
+      <h1 class="h1" style="font-size:23px;">الدفع</h1>
+      <p class="sub" style="margin-bottom:14px;">حوّل المبلغ ثم ارفع صورة الوصل.</p>
 
       <div class="qr-card">
         <div style="font-size:26px;font-weight:800;color:#34D399;">${fmtIQD(o.price_iqd)}</div>
@@ -1746,7 +1370,7 @@ function renderPayment() {
 
       <form id="receipt-form" class="card">
         <div class="field">
-          <label>طريقة التحويل</label>
+          <label for="pay-method">طريقة التحويل</label>
           <select id="pay-method" class="select">
             <option value="zaincash">زين كاش (ZainCash)</option>
             <option value="kicard">كي كارد (QiCard)</option>
@@ -1758,17 +1382,17 @@ function renderPayment() {
           <label>رفع صورة وصل الدفع *</label>
           <label class="dropzone" for="receipt-file" style="display:block;">
             <div class="dropzone-ico">↑</div>
-            <div id="receipt-file-label" style="font-weight:700;font-size:13px;">اضغط لاختيار صورة وصل الدفع من هاتفك</div>
-            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">PNG أو JPG — تأكد من وضوح المبلغ وتاريخ التحويل</div>
+            <div id="receipt-file-label" style="font-weight:700;font-size:13px;">اختر صورة الوصل</div>
+            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">أظهر المبلغ وتاريخ التحويل.</div>
             <img id="receipt-preview-img" class="hidden" style="max-height:150px;margin:10px auto 0;border-radius:10px;display:block;" alt="معاينة الوصل" />
           </label>
           <input id="receipt-file" type="file" accept="image/*" required class="hidden" />
         </div>
         <div class="field">
-          <label>رقم العملية أو اسم المحوّل (اختياري)</label>
+          <label for="pay-ref">رقم العملية أو اسم المحوّل (اختياري)</label>
           <input id="pay-ref" class="input" placeholder="مثال: حوالة #88412 أو اسم الحساب المحوّل منه" />
         </div>
-        <button type="submit" id="receipt-submit-btn" class="btn btn-blue">إرسال صورة وصل الدفع لتفعيل التنزيل</button>
+        <button type="submit" id="receipt-submit-btn" class="btn btn-blue">إرسال الوصل</button>
       </form>
     </div>
   `;
@@ -1782,46 +1406,24 @@ function renderOrderUnlocked() {
   return `
     ${renderTopbar({ showHomeActions: true, guideKey: "order-unlocked" })}
     <div class="page-pad">
-      <div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);">
-        <div class="row-between">
-          <div>
-            <div style="font-weight:800;color:#052e22;font-size:15px;">تم تأكيد الدفع وفتح تنزيل بحثك!</div>
-            <div style="font-size:12px;color:#007A5B;margin-top:2px;">يمكنك الآن تحميل ملف Word و PDF الكامل لطلبك ${esc(o.order_code)}</div>
-          </div>
-          <button class="pill-btn pill-btn-dark" data-go="story">زي تخرجك 🎓</button>
-        </div>
-      </div>
-
+      <h1 class="h1 page-heading">تنزيل البحث</h1>
       <div class="card">
         <div class="row-between" style="margin-bottom:8px;">
           <span class="badge badge-indigo mono">${esc(o.order_code)}</span>
-          <span class="badge badge-emerald">مدفوع • التنزيل مفتوح ✓</span>
+          <span class="badge badge-emerald">تم تأكيد الدفع</span>
         </div>
         <h2 class="h2" style="font-size:18px;">${esc(o.title)}</h2>
-        <div class="sub" style="margin-bottom:12px;">إعداد فريق أكاديمي مختص • ${o.pages_count} صفحة • جودة عالية 10/10</div>
-
-        <div class="stack-8" style="font-size:12px;color:#007A5B;font-weight:600;margin-bottom:14px;">
-          <div>✓ 1. تقديم تفاصيل البحث (مكتمل)</div>
-          <div>✓ 2. إكمال البحث والمراجعة (خلال 2–5 أيام عبر واتساب)</div>
-          <div>✓ 3. التحقق من وصل الدفع (مؤكّد ✓)</div>
-          <div>✓ 4. تنزيل Word و PDF مفتوح لحسابك الآن</div>
-        </div>
+        <p class="sub" style="margin-bottom:12px;">${o.pages_count} صفحة</p>
 
         <div class="stack-8">
-          <button class="btn btn-blue" id="dl-word-btn">⬇ تحميل ملف Word النهائي (.docx)</button>
-          <button class="btn btn-dark" id="dl-pdf-btn">⬇ تحميل نسخة PDF الجاهزة للطباعة (.pdf)</button>
-          <button class="btn btn-soft-blue" id="unlocked-rev-btn">طلب تعديل مجاني على البحث ✎</button>
-        </div>
-        <div style="text-align:center;font-size:11.5px;color:var(--ink-2);margin-top:8px;">
-          مجاني حتى بعد الاستلام ولحين إكمال بحثك بالكامل
+          <button class="btn btn-blue" id="dl-word-btn">تنزيل Word</button>
+          <button class="btn btn-dark" id="dl-pdf-btn">تنزيل PDF</button>
+          <button class="btn btn-soft-blue" id="unlocked-rev-btn">طلب تعديل مجاني</button>
         </div>
       </div>
-
-      <div class="card-dark">
-        <span class="badge badge-emerald">اربح معنا 20% (د.ع)</span>
-        <h3 class="h3" style="color:#fff;margin-top:8px;">مبارك استلام بحثك! استرد 100% من قيمته مجاناً</h3>
-        <p class="sub" style="margin:4px 0 12px;">شارك كودك مع 5 من زملائك (5 × 20% = 100%)، وكل زميل بعدهم ربح كاش بالدينار العراقي عبر زين كاش.</p>
-        <button class="btn btn-emerald" data-go="earn">افتح كودك في «اربح معنا 20%»</button>
+      <div class="service-list" aria-label="خدمات أخرى">
+        <button class="card service-link" data-go="earn"><strong>اربح معنا</strong><span class="service-arrow" aria-hidden="true">‹</span></button>
+        <button class="card service-link" data-go="story"><strong>قوالب التخرج</strong><span class="service-arrow" aria-hidden="true">‹</span></button>
       </div>
     </div>
   `;
@@ -1852,18 +1454,18 @@ function renderEarn() {
     ${renderTopbar({ title: "اربح معنا 20%", backScreen: "home", backLabel: "الرئيسية", guideKey: "earn" })}
     <div class="page-pad">
       <div class="card-dark">
-        <span class="badge badge-emerald">اربح معنا 20% • تحويل أوتوماتيكي للدينار العراقي</span>
-        <div style="font-size:12px;color:#A1A1A6;margin-top:10px;">الرصيد المتاح للسحب (د.ع)</div>
+        <span class="badge badge-emerald">عمولة الإحالة 20%</span>
+        <div style="font-size:12px;color:#A1A1A6;margin-top:10px;">الرصيد المتاح للسحب</div>
         <div style="font-size:32px;font-weight:800;color:#fff;margin-top:2px;">${fmtIQD(pt.available_iqd)}</div>
         ${pt.pending_payout_iqd > 0 ? `<div style="font-size:11.5px;color:#FBBF24;">قيد التحويل: ${fmtIQD(pt.pending_payout_iqd)}</div>` : ""}
         <div class="progress-track" style="margin:12px 0 6px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
         <div style="font-size:11.5px;color:#D1D1D6;margin-bottom:14px;">
-          تحدي الـ ${target} زملاء: ${pt.paid_referrals_count} / ${target} (${pct}%) • 5 زملاء = بحثك مجاناً!
+          الإحالات المدفوعة: ${pt.paid_referrals_count} من ${target}
         </div>
 
         <div class="row-between" style="background:rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;">
           <div>
-            <div style="font-size:11px;color:#A1A1A6;">كود الدعوة الخاص بك</div>
+            <div style="font-size:11px;color:#A1A1A6;">رمز الدعوة</div>
             <div class="mono" style="font-size:16px;font-weight:800;color:#34D399;">${esc(pt.referral_code)}</div>
           </div>
           <button class="pill-btn pill-btn-emerald" id="copy-ref-btn">نسخ الرابط</button>
@@ -1885,12 +1487,12 @@ function renderEarn() {
       </div>
 
       <div class="card">
-        <h3 class="h3" style="margin-bottom:8px;">سجل أرباحك بالدينار العراقي</h3>
+        <h3 class="h3" style="margin-bottom:8px;">سجل الأرباح</h3>
         ${
           pt.commissions.length === 0
             ? `<div style="text-align:center;padding:12px 6px;color:var(--ink-2);font-size:12.5px;">
                 <div style="font-weight:700;color:var(--ink);margin-bottom:4px;">لا توجد أرباح مسجلة بعد</div>
-                شارك رابطك مع زملائك أو في كروب مرحلتك، وفور دفع أول طالب تنزل لك عمولة 20% أوتوماتيكياً بالدينار العراقي هنا.
+                تظهر العمولة هنا عند تأكيد دفع الطلب المحال.
                </div>`
             : `<div class="stack-8">${pt.commissions
                 .map(
@@ -1913,7 +1515,7 @@ function renderEarn() {
       </div>
 
       <form id="payout-form" class="card">
-        <h3 class="h3" style="margin-bottom:10px;">سحب أرباحك بالدينار العراقي</h3>
+        <h3 class="h3" style="margin-bottom:10px;">سحب الأرباح</h3>
         <div class="grid-4" style="margin-bottom:12px;">
           ${PAYOUT_METHODS.map(
             (m) => `<button type="button" class="choice-chip ${pt.payout_method === m.id ? "active" : ""}" style="padding:8px 4px;font-size:11.5px;" data-pmethod="${m.id}">${m.label}</button>`
@@ -1942,12 +1544,12 @@ function renderStory() {
   const stageStyle = `background:${esc(s.bgColor)};`;
 
   return `
-    ${renderTopbar({ title: "قوالب التخرج 🎓", backScreen: "home", backLabel: "الرئيسية", guideKey: "story" })}
+    ${renderTopbar({ title: "قوالب التخرج", backScreen: "home", backLabel: "الرئيسية", guideKey: "story" })}
     <div class="page-pad">
       <div class="grid-3" style="margin-bottom:12px;">
         <button class="choice-chip ${!isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="cream">كريمي رسمي ${!isNavy ? "✓" : ""}</button>
         <button class="choice-chip ${isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="navy">كحلي ملكي ${isNavy ? "✓" : ""}</button>
-        <button class="choice-chip ${s.viewMode === "ready" ? "active" : ""}" id="story-mode-ready">معاينة بالصورة ${s.viewMode === "ready" ? "✓" : ""}</button>
+        <button class="choice-chip ${s.viewMode === "ready" ? "active" : ""}" id="story-mode-ready">معاينة</button>
       </div>
 
       <div class="story-stage ${isNavy ? "navy" : "cream"}" style="${stageStyle}">
@@ -1970,8 +1572,8 @@ function renderStory() {
             s.photoDataUrl
               ? `<img src="${esc(s.photoDataUrl)}" alt="صورة الخريج" />`
               : `<div class="dropzone-ico">↑</div>
-                 <div style="font-weight:800;font-size:13px;">اضغط هنا لرفع الصورة</div>
-                 <div style="font-size:11px;color:#6E6E73;margin-top:3px;">تُضبط صورتك تلقائياً داخل الإطار</div>`
+                 <div style="font-weight:800;font-size:13px;">ارفع صورتك</div>
+`
           }
         </label>
         <input id="story-photo-input" type="file" accept="image/*" class="hidden" />
@@ -1991,14 +1593,14 @@ function renderStory() {
       ${
         s.viewMode === "ready"
           ? `<div class="stack-8">
-              <button class="btn btn-blue" id="story-share-btn">نشر الستوري (إنستغرام • واتساب • سناب) ✨</button>
-              <button class="btn btn-dark" id="story-download-hd">حفظ صورة الستوري HD ↓</button>
-              <button class="btn btn-outline" id="story-copy-handle">نسخ رابط حساب الخريج 🔗</button>
-              <button class="btn btn-soft-blue btn-sm" id="story-back-edit">📷 تغيير الصورة أو تخصيص الألوان ‹</button>
+              <button class="btn btn-blue" id="story-share-btn">مشاركة الصورة</button>
+              <button class="btn btn-dark" id="story-download-hd">حفظ الصورة بجودة عالية</button>
+              <button class="btn btn-outline" id="story-copy-handle">نسخ رابط الخريج</button>
+              <button class="btn btn-soft-blue btn-sm" id="story-back-edit">تعديل القالب</button>
              </div>`
           : `<div class="card">
               <div class="row-between" style="margin-bottom:10px;">
-                <label style="font-size:12.5px;font-weight:700;">لون خلفية القالب (جميع درجات الطيف):</label>
+                <label for="story-color-picker" style="font-size:12.5px;font-weight:700;">لون الخلفية</label>
                 <div class="row">
                   <input type="color" id="story-color-picker" value="${esc(s.bgColor)}" style="width:36px;height:30px;border:none;border-radius:8px;cursor:pointer;" />
                   <span class="mono" style="font-size:11.5px;color:var(--ink-2);">${esc(s.bgColor.toUpperCase())}</span>
@@ -2011,16 +1613,16 @@ function renderStory() {
                   )
                   .join("")}
               </div>
-              <div class="field"><label>اسم الخريج</label><input id="story-name" class="input" value="${esc(s.displayName)}" /></div>
-              <div class="field"><label>عنوان البحث</label><input id="story-rtitle" class="input" value="${esc(s.researchTitle)}" /></div>
-              <div class="field"><label>الجامعة والكلية</label><input id="story-uni" class="input" value="${esc(s.universityLine)}" /></div>
+              <div class="field"><label for="story-name">اسم الخريج</label><input id="story-name" class="input" value="${esc(s.displayName)}" /></div>
+              <div class="field"><label for="story-rtitle">عنوان البحث</label><input id="story-rtitle" class="input" value="${esc(s.researchTitle)}" /></div>
+              <div class="field"><label for="story-uni">الجامعة والكلية</label><input id="story-uni" class="input" value="${esc(s.universityLine)}" /></div>
               <div class="row-between" style="margin-bottom:12px;">
-                <span style="font-size:12.5px;font-weight:600;">إظهار اسم البحث أسفل صورتك (اختياري)</span>
+                <label for="story-show-title" style="font-size:12.5px;font-weight:600;">إظهار عنوان البحث</label>
                 <input type="checkbox" id="story-show-title" ${s.showResearchTitle ? "checked" : ""} style="width:18px;height:18px;" />
               </div>
               <div class="stack-8">
-                <button class="btn btn-blue" id="story-save-ready">معاينة ومشاركة ستوري التخرج الرسمي ✨</button>
-                <button class="btn btn-outline btn-sm" id="story-download-hd">حفظ صورة الستوري HD ↓</button>
+                <button class="btn btn-blue" id="story-save-ready">معاينة الصورة</button>
+                <button class="btn btn-outline btn-sm" id="story-download-hd">حفظ الصورة بجودة عالية</button>
               </div>
              </div>`
       }
@@ -2071,7 +1673,7 @@ async function hydrateProtectedPdfPreview() {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     const pdf = await window.pdfjsLib.getDocument(signed.signedUrl).promise;
-    container.innerHTML = `<div class="badge badge-blue" style="margin-bottom:8px;">عرض حي لملف البحث (${pdf.numPages} صفحة محمية)</div>`;
+    container.innerHTML = `<div class="badge badge-blue" style="margin-bottom:8px;">معاينة PDF</div>`;
     const pagesToRender = Math.min(pdf.numPages, 12);
     for (let i = 1; i <= pagesToRender; i++) {
       const page = await pdf.getPage(i);
@@ -2230,8 +1832,6 @@ function bindEvents() {
   // LANDING
   const landLogin = document.getElementById("land-login-btn");
   if (landLogin) landLogin.onclick = () => { state.authTab = "login"; navigate("auth"); };
-  const landStart = document.getElementById("land-start-btn");
-  if (landStart) landStart.onclick = () => navigate("wizard-1");
   const heroOrder = document.getElementById("hero-cta-order");
   if (heroOrder) heroOrder.onclick = () => navigate("wizard-1");
   const heroHow = document.getElementById("hero-scroll-how");
@@ -2244,10 +1844,6 @@ function bindEvents() {
   if (landEarn) landEarn.onclick = () => navigate("earn");
   const landStory = document.getElementById("land-go-story");
   if (landStory) landStory.onclick = () => navigate("story");
-  const footOrder = document.getElementById("foot-order-btn");
-  if (footOrder) footOrder.onclick = () => navigate("wizard-1");
-  const footLogin = document.getElementById("foot-login-btn");
-  if (footLogin) footLogin.onclick = () => { state.authTab = "login"; navigate(state.user ? "home" : "auth"); };
 
   document.querySelectorAll("[data-pick-pkg]").forEach((card) => {
     card.onclick = () => {
@@ -2482,7 +2078,7 @@ function bindEvents() {
   if (w4Submit) {
     w4Submit.onclick = async () => {
       w4Submit.disabled = true;
-      w4Submit.textContent = "جاري إرسال طلبك للباحث...";
+      w4Submit.textContent = "جارٍ إرسال الطلب…";
       try {
         const w = state.wizard;
         let attachment_path = null;
@@ -2548,7 +2144,7 @@ function bindEvents() {
       } catch {
         toast("تعذّر إرسال الطلب. حاول مرة أخرى.", "error");
         w4Submit.disabled = false;
-        w4Submit.textContent = "تأكيد وإرسال الطلب الآن";
+        w4Submit.textContent = "إرسال الطلب";
       }
     };
   }
@@ -2595,7 +2191,7 @@ function bindEvents() {
       if (!o || !f) return toast("يرجى اختيار صورة وصل الدفع أولاً", "error");
       const btn = document.getElementById("receipt-submit-btn");
       btn.disabled = true;
-      btn.textContent = "جاري رفع الوصل وإشعار الباحث...";
+      btn.textContent = "جارٍ رفع الوصل…";
       try {
         const safeName = `${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
         const path = `${state.user.id}/${o.id}/${safeName}`;
@@ -2619,7 +2215,7 @@ function bindEvents() {
       } catch {
         toast("تعذّر إرسال وصل الدفع. تأكد من الصورة وحاول مرة أخرى.", "error");
         btn.disabled = false;
-        btn.textContent = "إرسال صورة وصل الدفع لتفعيل التنزيل";
+        btn.textContent = "إرسال الوصل";
       }
     };
   }
