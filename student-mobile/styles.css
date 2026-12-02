@@ -586,16 +586,38 @@ html, body {
   color: #2997ff;
 }
 
-.landing-hero h1::after {
-  content: "";
+.hero-accent {
   display: block;
-  width: min(84%, 296px);
-  height: 5px;
-  margin-top: 6px;
-  background: linear-gradient(90deg, #7d7aff, #0071e3);
-  border-radius: var(--radius-pill);
+  width: min(86%, 306px);
+  height: 12px;
+  margin-top: 4px;
+  overflow: visible;
 }
 
+.hero-accent-spark { opacity: 0; }
+.faq-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--blue); }
+.confirmation-motion {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: var(--emerald-tint);
+  color: #007a5b;
+  font-size: 26px;
+}
+
+.confirmation-spark {
+  position: absolute;
+  top: 21px;
+  left: 25px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
 .landing-hero p {
   color: #A1A1A6;
   font-size: 13.5px;
@@ -1107,12 +1129,13 @@ html, body {
   border-radius: 24px 24px 0 0;
   padding: 18px 16px 26px;
   box-shadow: var(--shadow-float);
-  animation: slideUp 0.2s ease-out;
 }
 
-@keyframes slideUp {
-  from { transform: translateY(30px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *, .app-shell *::before, .app-shell *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
 }
 
 .toast-root {
