@@ -443,7 +443,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
-  margin-bottom: 32px;
+  margin-bottom: 22px;
 }
 
 .folder-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -457,7 +457,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 22px;
-  min-height: 222px;
+  min-height: 151px;
   padding: 16px;
   font: inherit;
   transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
@@ -477,30 +477,30 @@ button.folder-card:focus-visible { outline: 2px solid var(--blue); outline-offse
   display: block;
   position: relative;
   isolation: isolate;
-  width: min(100%, 172px);
-  height: 132px;
-  margin: 0 auto 16px;
+  width: min(100%, 122px);
+  height: 86px;
+  margin: 0 auto 10px;
 }
 
 .folder-icon-wrap::before,
 .folder-icon-wrap::after {
   content: "";
   position: absolute;
-  top: 10px;
+  top: 7px;
   width: 37%;
-  height: 63px;
-  background: repeating-linear-gradient(#dbe3ef 0 1px, transparent 1px 8px) center 13px / 68% 33px no-repeat, #f9fafc;
+  height: 43px;
+  background: repeating-linear-gradient(#dbe3ef 0 1px, transparent 1px 6px) center 9px / 68% 23px no-repeat, #f9fafc;
   box-shadow: 0 2px 6px #12182738;
   border-radius: 7px;
   z-index: 1;
 }
 
 .folder-icon-wrap::before { inset-inline-start: 17%; transform: rotate(12deg); }
-.folder-icon-wrap::after { inset-inline-end: 14%; top: 15px; transform: rotate(-10deg); }
+.folder-icon-wrap::after { inset-inline-end: 14%; top: 10px; transform: rotate(-10deg); }
 
 .folder-back {
   position: absolute;
-  inset: 17px 0 0;
+  inset: 12px 0 0;
   border-radius: 16px;
   box-shadow: inset 0 1px 1px #ffffff50;
 }
@@ -510,7 +510,7 @@ button.folder-card:focus-visible { outline: 2px solid var(--blue); outline-offse
   bottom: 0;
   left: 0;
   right: 0;
-  height: 86px;
+  height: 54px;
   border-radius: 16px;
   display: flex;
   align-items: center;
@@ -535,8 +535,6 @@ button.folder-card:focus-visible { outline: 2px solid var(--blue); outline-offse
 .folder-red .folder-body { background: linear-gradient(160deg, #FF6B81 0%, #E11D48 100%); }
 
 .folder-title { display: block; font-size: 15px; font-weight: 800; color: var(--ink); }
-.folder-sub { display: block; font-size: 11.5px; color: var(--ink-3); margin-top: 4px; }
-.folder-grid.three .folder-card { min-height: 208px; }
 
 /* =========================================================================
    CARDS, TABLES, BADGES, BUTTONS
@@ -758,7 +756,17 @@ tbody tr:hover { background: var(--card-selected); }
   padding: 16px;
   cursor: pointer;
   transition: all 0.14s ease;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
 }
+
+.partner-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.partner-picker { max-width: 380px; }
+.preview-fields { margin-bottom: 14px; color: #d1d1d6; font-size: 12px; }
+.preview-fields summary { cursor: pointer; font-weight: 700; }
+.preview-fields[open] summary { margin-bottom: 10px; }
+.preview-fields .field label { color: inherit; }
 
 .partner-card.selected {
   background: var(--dark-card);

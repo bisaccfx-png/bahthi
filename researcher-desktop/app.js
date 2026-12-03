@@ -21,11 +21,11 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 // ============================================================================
 const STATUS_META = {
   new: { label: "طلب جديد", cls: "badge-purple" },
-  in_progress: { label: "قيد الإعداد", cls: "badge-blue" },
+  in_progress: { label: "دا ينجهّز", cls: "badge-blue" },
   ready_preview: { label: "بانتظار الدفع", cls: "badge-amber" },
-  awaiting_payment: { label: "وصل مرفوع", cls: "badge-amber" },
-  paid_unlocked: { label: "مكتمل ومسلّم", cls: "badge-emerald", icon: "check" },
-  revision_requested: { label: "تعديل مجاني", cls: "badge-red" },
+  awaiting_payment: { label: "الوصل يحتاج مراجعة", cls: "badge-amber" },
+  paid_unlocked: { label: "التنزيل مفتوح", cls: "badge-emerald", icon: "check" },
+  revision_requested: { label: "مطلوب تعديل", cls: "badge-red" },
   completed: { label: "مكتمل ومسلّم", cls: "badge-emerald", icon: "check" },
 };
 
@@ -43,6 +43,22 @@ const TIER_LABELS = {
   alumni: "مجرّب",
 };
 
+const ORDER_FOLDERS = {
+  all: { label: "كل الطلبات", count: "all", color: "#8E8E93" },
+  new: { label: "طلبات جديدة", count: "newCount", color: "#A594F9" },
+  in_progress: { label: "دا تنجهّز", count: "inProgress", color: "#0071E3" },
+  awaiting_payment: { label: "بانتظار الدفع", count: "awaitingPayment", color: "#D97706" },
+  completed: { label: "طلبات مكتملة", count: "completed", color: "#00C896" },
+  full: { label: "عندهم عنوان", count: "fullCount" },
+  quick: { label: "بدون عنوان", count: "quickCount" },
+};
+
+const FOLLOWUP_CATEGORIES = {
+  receipt_reupload: { label: "إعادة رفع الوصل", cls: "badge-red", color: "red" },
+  quick_titles: { label: "اقتراح عناوين", cls: "badge-amber", color: "gold" },
+  free_revision: { label: "تعديل مجاني", cls: "badge-blue", color: "blue" },
+};
+
 const state = {
   theme: localStorage.getItem("bahth_desk_theme") || "light",
   user: null,
@@ -50,10 +66,12 @@ const state = {
   authTab: "login",
   screen: "orders", // orders | detail | payments | partners | followups
   folderFilter: "all", // all | new | full | quick | in_progress | awaiting_payment | completed | revision
+  followupFilter: "all",
+  receiptFilter: "all",
   searchQuery: "",
   selectedOrderId: null,
   selectedPartnerId: null,
-  detailTab: "cover", // cover | tools | whatsapp
+  previewDrafts: new Map(),
   realtimeOnline: false,
   realtimeChannel: null,
   orders: [],
@@ -109,24 +127,6 @@ function isStaff() {
   return state.profile && ["researcher", "admin"].includes(state.profile.role);
 }
 
-function fallbackQrSvg() {
-  return `
-    <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
-      <rect width="180" height="180" fill="#ffffff"/>
-      <rect x="14" y="14" width="44" height="44" rx="6" fill="#1D1D1F"/>
-      <rect x="22" y="22" width="28" height="28" rx="3" fill="#ffffff"/>
-      <rect x="28" y="28" width="16" height="16" rx="2" fill="#1D1D1F"/>
-      <rect x="122" y="14" width="44" height="44" rx="6" fill="#1D1D1F"/>
-      <rect x="130" y="22" width="28" height="28" rx="3" fill="#ffffff"/>
-      <rect x="136" y="28" width="16" height="16" rx="2" fill="#1D1D1F"/>
-      <rect x="14" y="122" width="44" height="44" rx="6" fill="#1D1D1F"/>
-      <rect x="22" y="130" width="28" height="28" rx="3" fill="#ffffff"/>
-      <rect x="28" y="136" width="16" height="16" rx="2" fill="#1D1D1F"/>
-      <rect x="68" y="68" width="44" height="44" rx="10" fill="#0071E3"/>
-      <text x="90" y="95" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800" font-family="sans-serif">بحثي</text>
-    </svg>`;
-}
-
 function openModal(html) {
   const root = document.getElementById("modal-root");
   root.innerHTML = `<div class="modal-card">${html}</div>`;
@@ -175,9 +175,6 @@ async function loadWorkspaceData() {
   if (settingsRes.data) state.paymentSettings = { ...state.paymentSettings, ...settingsRes.data };
   if (Array.isArray(partnersRes.data)) {
     state.partners = partnersRes.data;
-    if (!state.selectedPartnerId && state.partners.length) {
-      state.selectedPartnerId = state.partners[0].id;
-    }
   }
 }
 
@@ -193,28 +190,28 @@ function setupRealtime() {
     .on("postgres_changes", { event: "*", schema: "public", table: "research_orders" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        feedback.softNotice(`طلب بحث جديد من منصة الطالب: ${payload.new.order_code}`);
+        feedback.softNotice(`وصل طلب بحث جديد: ${payload.new.order_code}`);
       }
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "payment_receipts" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        feedback.softNotice(`وصل دفع جديد مرفوع للتحقق (${fmtIQD(payload.new.amount_iqd)})`);
+        feedback.softNotice(`وصل دفع جديد يحتاج مراجعة (${fmtIQD(payload.new.amount_iqd)})`);
       }
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "followups_and_revisions" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        feedback.softNotice(`متابعة/تعديل جديد: ${payload.new.title}`);
+        feedback.softNotice(`وصلت متابعة جديدة: ${payload.new.title}`);
       }
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "payout_requests" }, async (payload) => {
       await loadWorkspaceData();
       if (payload.eventType === "INSERT") {
-        feedback.softNotice(`طلب سحب أرباح جديد (${fmtIQD(payload.new.amount_iqd)})`);
+        feedback.softNotice(`وصل طلب سحب جديد (${fmtIQD(payload.new.amount_iqd)})`);
       }
       render();
     })
@@ -227,8 +224,8 @@ function setupRealtime() {
       const pill = document.getElementById("sync-status-label");
       if (pill) {
         pill.textContent = state.realtimeOnline
-          ? "متصل ومزامَن • منصة الطالب (Supabase)"
-          : "جاري المزامنة مع منصة الطالب...";
+          ? "متصل بمنصة الطالب"
+          : "دا نزامن ويّا منصة الطالب…";
       }
     });
 }
@@ -243,7 +240,7 @@ function getCounts() {
     newCount: orders.filter((o) => o.status === "new").length,
     fullCount: orders.filter((o) => o.submission_mode === "full").length,
     quickCount: orders.filter((o) => o.submission_mode === "quick").length,
-    inProgress: orders.filter((o) => ["new", "in_progress"].includes(o.status)).length,
+    inProgress: orders.filter((o) => o.status === "in_progress").length,
     awaitingPayment: orders.filter((o) => ["ready_preview", "awaiting_payment"].includes(o.status) && !o.download_unlocked).length,
     completed: orders.filter((o) => o.download_unlocked || o.status === "completed").length,
     pendingReceipts: state.receipts.filter((r) => r.status === "pending").length,
@@ -258,7 +255,7 @@ function getFilteredOrders() {
     if (state.folderFilter === "new" && o.status !== "new") return false;
     if (state.folderFilter === "full" && o.submission_mode !== "full") return false;
     if (state.folderFilter === "quick" && o.submission_mode !== "quick") return false;
-    if (state.folderFilter === "in_progress" && !["new", "in_progress"].includes(o.status)) return false;
+    if (state.folderFilter === "in_progress" && o.status !== "in_progress") return false;
     if (state.folderFilter === "awaiting_payment" && !(["ready_preview", "awaiting_payment"].includes(o.status) && !o.download_unlocked)) return false;
     if (state.folderFilter === "completed" && !(o.download_unlocked || o.status === "completed")) return false;
     if (state.folderFilter === "revision" && o.status !== "revision_requested") return false;
@@ -286,7 +283,7 @@ function renderAuthGate() {
             <img src="./assets/logo-desktop.png" alt="منصة بحثي" />
             <div>
               <div class="brand-name">منصة بحثي — لوحة الباحث</div>
-              <div class="brand-sub">Apple Workspace • مزامنة Supabase</div>
+              <div class="brand-sub">دخول فريق بحثي</div>
             </div>
           </div>
           <button class="theme-btn" id="toggle-theme-btn" title="تبديل الوضع" aria-label="تبديل الوضع">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
@@ -295,41 +292,38 @@ function renderAuthGate() {
         ${
           needsActivation
             ? `
-          <h2 class="h2" style="margin-bottom:6px;">تفعيل صلاحية الباحث الأكاديمي</h2>
-          <p class="sub" style="margin-bottom:14px;">أنت مسجّل الدخول بحساب <strong class="mono">${esc(state.user.email)}</strong>. أدخل رمز تفعيل لوحة الباحث للوصول إلى جميع الطلبات والمدفوعات.</p>
+          <h2 class="h2" style="margin-bottom:6px;">فعّل دخولك للوحة الباحث</h2>
+          <p class="sub" style="margin-bottom:14px;">داخل بحساب <strong class="mono">${esc(state.user.email)}</strong>. اكتب رمز التفعيل حتى تافتح الطلبات والمدفوعات.</p>
           <form id="activate-staff-form">
             <div class="field">
-              <label>رمز تفعيل لوحة الباحث *</label>
-              <input id="staff-code" class="input mono" required placeholder="أدخل رمز التفعيل" />
+              <label for="staff-code">رمز التفعيل *</label>
+              <input id="staff-code" class="input mono" required placeholder="اكتب رمز التفعيل" />
             </div>
-            <button type="submit" class="btn btn-blue btn-block" id="activate-btn">تفعيل الدخول للوحة الباحث ${icon("check")}</button>
+            <button type="submit" class="btn btn-blue btn-block" id="activate-btn">فعّل الدخول ${icon("check")}</button>
           </form>
-          <button class="btn btn-outline btn-block" style="margin-top:8px;" id="gate-signout">تسجيل الخروج</button>`
+          <button class="btn btn-outline btn-block" style="margin-top:8px;" id="gate-signout">اطلع من الحساب</button>`
             : `
           <div class="seg-tabs">
-            <button class="seg-tab ${isLogin ? "active" : ""}" data-atab="login">تسجيل دخول الباحث</button>
-            <button class="seg-tab ${!isLogin ? "active" : ""}" data-atab="signup">إنشاء حساب باحث جديد</button>
+            <button class="seg-tab ${isLogin ? "active" : ""}" data-atab="login">عندي حساب</button>
+            <button class="seg-tab ${!isLogin ? "active" : ""}" data-atab="signup">حساب باحث جديد</button>
           </div>
           <form id="desk-auth-form">
             ${
               !isLogin
-                ? `<div class="field"><label>اسم الباحث *</label><input id="d-name" class="input" required placeholder="د. / أ. الاسم الكامل" /></div>`
+                ? `<div class="field"><label for="d-name">اسم الباحث *</label><input id="d-name" class="input" required placeholder="د. / أ. الاسم الكامل" /></div>`
                 : ""
             }
-            <div class="field"><label>البريد الإلكتروني *</label><input id="d-email" type="email" class="input ltr" required placeholder="researcher@bahth.iq" /></div>
-            <div class="field"><label>كلمة المرور *</label><input id="d-pass" type="password" class="input" required minlength="6" placeholder="••••••••" /></div>
+            <div class="field"><label for="d-email">البريد الإلكتروني *</label><input id="d-email" type="email" class="input ltr" required placeholder="researcher@bahth.iq" /></div>
+            <div class="field"><label for="d-pass">كلمة المرور *</label><input id="d-pass" type="password" class="input" required minlength="6" placeholder="••••••••" /></div>
             ${
               !isLogin
-                ? `<div class="field"><label>رمز تفعيل لوحة الباحث *</label><input id="d-code" class="input mono" required placeholder="أدخل رمز التفعيل" /></div>`
+                ? `<div class="field"><label for="d-code">رمز التفعيل *</label><input id="d-code" class="input mono" required placeholder="اكتب رمز التفعيل" /></div>`
                 : ""
             }
             <button type="submit" class="btn btn-blue btn-block" id="desk-auth-btn">
-              ${isLogin ? "دخول إلى لوحة الباحث" : "إنشاء حساب باحث وتفعيل اللوحة"}
+              ${isLogin ? "ادخل للوحة الباحث" : "سوّي حساب وفعّل الدخول"}
             </button>
-          </form>
-          <div style="margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--surface-soft);font-size:11.5px;color:var(--muted);">
-            ${icon("lock")} محمي بصلاحيات Row-Level Security في مشروع Supabase الجديد (<span class="mono">bahth-apple-platform</span>).
-          </div>`
+          </form>`
         }
       </div>
     </div>
@@ -339,7 +333,7 @@ function renderAuthGate() {
 // ============================================================================
 // 7. SIDEBAR + TOPBAR SHELL (EXACT APPLE WORKSPACE LAYOUT)
 // ============================================================================
-function renderShell(mainHtml, breadcrumbHtml, topPillText, topPillIcon) {
+function renderShell(mainHtml, breadcrumbHtml, topPillText) {
   const c = getCounts();
   return `
     <div class="workspace">
@@ -349,14 +343,14 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText, topPillIcon) {
             <img src="./assets/logo-desktop.png" alt="منصة بحثي" />
             <div>
               <div class="brand-name">منصة بحثي</div>
-              <div class="brand-sub">12 باحثاً أكاديمياً</div>
+              <div class="brand-sub">لوحة الباحث</div>
             </div>
           </div>
           <button class="theme-btn" id="toggle-theme-btn" title="الوضع الفاتح / الداكن" aria-label="الوضع الفاتح / الداكن">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
         </div>
 
         <div class="search-box">
-          <input id="global-search" type="search" value="${esc(state.searchQuery)}" placeholder="بحث في الطلبات..." />
+          <input id="global-search" type="search" value="${esc(state.searchQuery)}" placeholder="دوّر على طلب…" aria-label="دوّر على طلب" />
           <span class="search-kbd">${icon("command")}K</span>
         </div>
 
@@ -370,7 +364,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText, topPillIcon) {
             <span class="nav-count ${c.pendingReceipts ? "alert" : ""}">${c.pendingReceipts}</span>
           </button>
           <button class="nav-item ${state.screen === "partners" ? "active" : ""}" data-screen="partners">
-            <span class="nav-label">${icon("coins")} اربح معنا 20%</span>
+            <span class="nav-label">${icon("coins")} الدعوات والسحب</span>
             <span class="nav-count">${c.partnersActive || state.partners.length}</span>
           </button>
           <button class="nav-item ${state.screen === "followups" ? "active" : ""}" data-screen="followups">
@@ -379,48 +373,22 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText, topPillIcon) {
           </button>
         </nav>
 
-        <div class="sidebar-section-label"><span>مجلدات العمل</span>${icon("plus")}</div>
+        <div class="sidebar-section-label"><span>حالة الطلب</span></div>
         <div class="nav-list folder-nav">
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "all" ? "active" : ""}" data-folder="all">
-            <span class="row"><span class="folder-dot" style="background:#8E8E93;"></span>جميع الطلبات</span>
-            <span class="nav-count">${c.all}</span>
-          </button>
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "new" ? "active" : ""}" data-folder="new">
-            <span class="row"><span class="folder-dot" style="background:#A594F9;"></span>طلبات جديدة</span>
-            <span class="nav-count">${c.newCount}</span>
-          </button>
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "full" ? "active" : ""}" data-folder="full">
-            <span class="row"><span class="folder-dot" style="background:#0071E3;"></span>تقديم كامل (بعنوان)</span>
-            <span class="nav-count">${c.fullCount}</span>
-          </button>
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "quick" ? "active" : ""}" data-folder="quick">
-            <span class="row"><span class="folder-dot" style="background:#F59E0B;"></span>سريع (بدون عنوان)</span>
-            <span class="nav-count">${c.quickCount}</span>
-          </button>
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "in_progress" ? "active" : ""}" data-folder="in_progress">
-            <span class="row"><span class="folder-dot" style="background:#38BDF8;"></span>قيد الإعداد (Word & PDF)</span>
-            <span class="nav-count">${c.inProgress}</span>
-          </button>
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "awaiting_payment" ? "active" : ""}" data-folder="awaiting_payment">
-            <span class="row"><span class="folder-dot" style="background:#D97706;"></span>بانتظار الدفع</span>
-            <span class="nav-count">${c.awaitingPayment}</span>
-          </button>
-          <button class="nav-item ${state.screen === "orders" && state.folderFilter === "completed" ? "active" : ""}" data-folder="completed">
-            <span class="row"><span class="folder-dot" style="background:#00C896;"></span>مكتملة ومسلّمة</span>
-            <span class="nav-count">${c.completed}</span>
-          </button>
-          <button class="nav-item" data-screen="partners">
-            <span class="row"><span class="folder-dot" style="background:#00C896;"></span>أكواد الإحالة 20%</span>
-          </button>
-          <button class="nav-item" data-screen="followups">
-            <span class="row"><span class="folder-dot" style="background:#FF6978;"></span>طلبات التعديل المجاني</span>
-          </button>
+          ${Object.entries(ORDER_FOLDERS).filter(([, folder]) => folder.color).map(([key, folder]) => {
+            const active = state.screen === "orders" && state.folderFilter === key;
+            return `
+              <button class="nav-item ${active ? "active" : ""}" data-folder="${key}" aria-pressed="${active}">
+                <span class="row"><span class="folder-dot" style="background:${folder.color};"></span>${folder.label}</span>
+                <span class="nav-count">${c[folder.count]}</span>
+              </button>`;
+          }).join("")}
         </div>
 
         <div class="sidebar-footer">
           <div class="sync-pill">
             <span class="sync-dot"></span>
-            <span id="sync-status-label">${state.realtimeOnline ? "متصل ومزامَن • منصة الطالب (Supabase)" : "مربوط بـ Supabase Realtime"}</span>
+            <span id="sync-status-label">${state.realtimeOnline ? "متصل بمنصة الطالب" : "دا نربط بمنصة الطالب…"}</span>
           </div>
           <div class="row-between" style="padding:0 4px;font-size:11.5px;color:var(--muted);">
             <span>${esc(state.profile?.full_name || "باحث")}</span>
@@ -433,8 +401,8 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText, topPillIcon) {
         <header class="topbar">
           <div class="breadcrumb">${breadcrumbHtml}</div>
           <div class="topbar-meta">
-            <span class="meta-pill">${esc(topPillText)}${topPillIcon ? " " + icon(topPillIcon) : ""}</span>
-            <button class="btn btn-outline" id="refresh-data-btn" style="padding:5px 10px;">${icon("refresh")} تحديث</button>
+            ${topPillText ? `<span class="meta-pill">${esc(topPillText)}</span>` : ""}
+            <button class="btn btn-outline" id="refresh-data-btn" style="padding:5px 10px;">${icon("refresh")} حدّث البيانات</button>
           </div>
         </header>
         <main class="content">${mainHtml}</main>
@@ -452,60 +420,33 @@ function renderOrdersScreen() {
 
   const html = `
     <div class="page-head">
-      <div>
-        <h1 class="h1">المجلدات</h1>
-      </div>
-      <div class="filter-pills" aria-label="تصفية الطلبات">
-        <button class="fpill ${state.folderFilter === "all" ? "active" : ""}" data-folder="all">الكل (${c.all})</button>
-        <button class="fpill ${state.folderFilter === "new" ? "active" : ""}" data-folder="new">جديد (${c.newCount})</button>
-        <button class="fpill ${state.folderFilter === "in_progress" ? "active" : ""}" data-folder="in_progress">قيد الإعداد (${c.inProgress})</button>
-        <button class="fpill ${state.folderFilter === "awaiting_payment" ? "active" : ""}" data-folder="awaiting_payment">بانتظار الدفع (${c.awaitingPayment})</button>
-      </div>
+      <h1 class="h1">الطلبات</h1>
     </div>
 
-    <div class="folder-grid">
-      <button type="button" class="folder-card ${state.folderFilter === "new" ? "selected" : ""}" data-folder="new">
-        <span class="folder-icon-wrap folder-purple" aria-hidden="true">
-          <span class="folder-back"></span>
-          <span class="folder-body">${c.newCount} جديد</span>
-        </span>
-        <span class="folder-title">طلبات جديدة</span>
-        <span class="folder-sub">${c.all} طلبات • ${c.fullCount} كامل و ${c.quickCount} سريع</span>
-      </button>
-
-      <button type="button" class="folder-card ${state.folderFilter === "in_progress" ? "selected" : ""}" data-folder="in_progress">
-        <span class="folder-icon-wrap folder-blue" aria-hidden="true">
-          <span class="folder-back"></span>
-          <span class="folder-body">W • docx + pdf</span>
-        </span>
-        <span class="folder-title">قيد الإعداد (Word & PDF)</span>
-        <span class="folder-sub">${c.inProgress} بحوث • رفع الصيغتين للزبون</span>
-      </button>
-
-      <button type="button" class="folder-card ${state.folderFilter === "awaiting_payment" ? "selected" : ""}" data-folder="awaiting_payment">
-        <span class="folder-icon-wrap folder-gold" aria-hidden="true">
-          <span class="folder-back"></span>
-          <span class="folder-body">د.ع • ${c.pendingReceipts} وصل</span>
-        </span>
-        <span class="folder-title">بانتظار الدفع</span>
-        <span class="folder-sub">${c.awaitingPayment} معاينة محمية قبل الدفع</span>
-      </button>
-
-      <button type="button" class="folder-card" data-screen="followups">
-        <span class="folder-icon-wrap folder-red" aria-hidden="true">
-          <span class="folder-back"></span>
-          <span class="folder-body">${icon("warning")} ${c.openFollowups} متابعة</span>
-        </span>
-        <span class="folder-title">التعديلات والمتابعة</span>
-        <span class="folder-sub">تعديل مجاني • وصولات • واتساب</span>
-      </button>
-    </div>
+    ${state.folderFilter === "all" && !state.searchQuery.trim() ? `<div class="folder-grid" aria-label="اختصارات الشغل">
+      ${[
+        { label: "طلبات جديدة", count: c.newCount, color: "purple", action: 'data-folder="new"' },
+        { label: "بحوث دا تنجهّز", count: c.inProgress, color: "blue", action: 'data-folder="in_progress"' },
+        { label: "وصولات تحتاج مراجعة", count: c.pendingReceipts, color: "gold", action: 'data-screen="payments" data-receipt-view="pending"' },
+        { label: "متابعات مفتوحة", count: c.openFollowups, color: "red", action: 'data-screen="followups"' },
+      ].map((item) => `
+        <button type="button" class="folder-card" ${item.action} aria-label="${item.label} (${item.count})">
+          <span class="folder-icon-wrap folder-${item.color}" aria-hidden="true">
+            <span class="folder-back"></span>
+            <span class="folder-body">${item.count}</span>
+          </span>
+          <span class="folder-title">${item.label}</span>
+        </button>`).join("")}
+    </div>` : ""}
 
     <div class="card orders-card">
       <div class="page-head" style="margin-bottom:12px;">
-        <div>
-          <h2 class="h2">الطلبات</h2>
-          <p class="sub">اختر أي طلب لمراجعة تفاصيل الزبون ورفع الصيغتين (Word & PDF) وإعلامه بالاكتمال</p>
+        <div><h2 class="h2">${ORDER_FOLDERS[state.folderFilter]?.label || "الطلبات"}</h2></div>
+        <div class="filter-pills" role="group" aria-label="نوع تقديم الطلب">
+          ${["full", "quick"].map((key) => {
+            const active = state.folderFilter === key;
+            return `<button class="fpill ${active ? "active" : ""}" data-folder="${active ? "all" : key}" aria-pressed="${active}">${ORDER_FOLDERS[key].label} (${c[ORDER_FOLDERS[key].count]})</button>`;
+          }).join("")}
         </div>
       </div>
 
@@ -513,8 +454,8 @@ function renderOrdersScreen() {
         list.length === 0
           ? `<div style="text-align:center;padding:34px 16px;color:var(--muted);">
               <div style="font-size:28px;margin-bottom:6px;">${icon("folder-open")}</div>
-              <div style="font-weight:700;color:var(--ink);">لا توجد طلبات في هذا المجلد حالياً</div>
-              <div class="sub">بمجرد إرسال أي طالب طلبه من منصة الهاتف سيظهر هنا فوراً عبر Supabase Realtime.</div>
+              <div style="font-weight:700;color:var(--ink);">ماكو طلبات بهالقائمة</div>
+              ${state.searchQuery.trim() ? `<div class="sub">جرّب رقم الطلب أو اسم الطالب.</div>` : ""}
              </div>`
           : `<div class="table-wrap">
               <table>
@@ -536,7 +477,7 @@ function renderOrdersScreen() {
                             <div style="font-weight:800;font-size:13.5px;color:var(--ink);">${esc(o.title)}</div>
                             <div class="sub">
                               <span class="mono">${esc(o.order_code)}</span> •
-                              ${o.submission_mode === "quick" ? "تقديم سريع (بدون عنوان)" : "تقديم كامل"} •
+                              ${o.submission_mode === "quick" ? "بدون عنوان" : "بعنوان جاهز"} •
                               ${esc(o.discipline)} • ${o.pages_count} ص
                               ${o.referral_code_used ? ` • عبر <span class="mono">${esc(o.referral_code_used)}</span>` : ""}
                             </div>
@@ -551,7 +492,7 @@ function renderOrdersScreen() {
                             </div>
                           </td>
                           <td><span class="badge ${sm.cls}">${esc(sm.label)}${sm.icon ? icon(sm.icon) : ""}</span></td>
-                          <td><button class="btn btn-blue" data-open-order="${o.id}">فتح الطلب ${icon("chevron-next")}</button></td>
+                          <td><button class="btn btn-blue" data-open-order="${o.id}">افتح الطلب ${icon("chevron-next")}</button></td>
                         </tr>`;
                     })
                     .join("")}
@@ -564,8 +505,7 @@ function renderOrdersScreen() {
 
   return renderShell(
     html,
-    `<span>مجلدات العمل</span> ${icon("chevron-next")} <span class="current">الطلبات النشطة</span>`,
-    "فريق أكاديمي مختص • 2–5 أيام • معاينة محمية"
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">الطلبات</span>`
   );
 }
 
@@ -580,49 +520,56 @@ function renderDetailScreen() {
   const hasPdf = Boolean(o.pdf_file_path);
   const uploadedCount = (hasWord ? 1 : 0) + (hasPdf ? 1 : 0);
   const notified = Boolean(o.student_notified_at);
-  const ps = o.preview_summary || {};
-  const waMsg = `مرحباً ${o.student_names}، معك فريق منصة بحثي بخصوص طلبك ${o.order_code} (${o.title}).`;
+  const ps = state.previewDrafts.get(o.id) || o.preview_summary || {};
+  const phone = o.whatsapp_phone || o.student?.phone;
+  const introPages = [
+    o.include_quran && "الآية القرآنية",
+    o.include_dedication && "الإهداء",
+    o.include_supervisor_ack && "إقرار المشرف",
+    o.include_arabic_abstract && "المستخلص العربي",
+    o.include_english_abstract && "المستخلص الإنجليزي",
+  ].filter(Boolean);
+  const waMsg = `هلا ${o.student_names}، وياك فريق بحثي بخصوص طلبك ${o.order_code} (${o.title}).`;
 
   const html = `
     <div class="page-head">
       <div>
-        <h1 class="h1">${esc(o.title)}.</h1>
+        <h1 class="h1">${esc(o.title)}</h1>
         <p class="sub">
           <button type="button" class="copy-order-code mono" id="copy-order-code" data-order-code="${esc(o.order_code)}"
-            aria-label="نسخ رقم الطلب ${esc(o.order_code)}" title="نسخ رقم الطلب">${esc(o.order_code)} ${icon("copy")}</button> • ${esc(o.student_names)} (${esc(o.whatsapp_phone || o.student?.phone || "—")}) •
-          ${esc(o.university)} — ${esc(o.college || o.discipline)} •
-          ${o.submission_mode === "quick" ? "تقديم سريع" : "تقديم كامل"}
+            aria-label="انسخ رقم الطلب ${esc(o.order_code)}" title="انسخ رقم الطلب">${esc(o.order_code)} ${icon("copy")}</button> • ${esc(o.student_names)} •
+          ${o.submission_mode === "quick" ? "تقديم سريع" : "بعنوان جاهز"}
         </p>
       </div>
       <div class="row">
-        <select id="detail-status-sel" class="select" style="width:auto;">
+        <select id="detail-status-sel" class="select" style="width:auto;" aria-label="حالة الطلب">
           ${Object.entries(STATUS_META)
             .map(([k, m]) => `<option value="${k}" ${o.status === k ? "selected" : ""}>${m.label}</option>`)
             .join("")}
         </select>
-        <a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(o.whatsapp_phone || o.student?.phone, waMsg)}">واتساب الزبون</a>
+        ${phone ? `<a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(phone, waMsg)}">راسل الطالب عالواتساب</a>` : ""}
       </div>
     </div>
 
     <div class="step-strip">
-      <div class="step-pill-box done">${icon("check")} 1. استلام تفاصيل الزبون</div>
-      <div class="step-pill-box ${uploadedCount === 2 ? "done" : "active"}">${icon(uploadedCount === 2 ? "check" : "circle-dot")} 2. الإعداد ورفع Word & PDF (${uploadedCount}/2)</div>
-      <div class="step-pill-box ${o.download_unlocked ? "done" : notified ? "active" : ""}">${o.download_unlocked ? icon("check") : notified ? icon("circle-dot") : "3."} إعلام الزبون والمعاينة والدفع</div>
+      <div class="step-pill-box done">${icon("check")} 1. وصل الطلب</div>
+      <div class="step-pill-box ${uploadedCount === 2 ? "done" : "active"}">${icon(uploadedCount === 2 ? "check" : "circle-dot")} 2. ارفع Word وPDF</div>
+      <div class="step-pill-box ${notified || o.download_unlocked ? "done" : uploadedCount === 2 ? "active" : ""}">${notified || o.download_unlocked ? icon("check") : ""} 3. إشعار المعاينة</div>
     </div>
 
     <div class="split-detail">
       <!-- RIGHT COLUMN: STUDENT DETAILS -->
       <div>
         <div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.28);">
-          <div style="font-weight:800;color:var(--blue);font-size:13px;">قاعدة الهيكلة: المبحث الأول (منهجية البحث) بدون مصادر نهائياً</div>
+          <div style="font-weight:800;color:var(--blue);font-size:13px;">المبحث الأول للمنهجية، بدون مصادر</div>
           <div class="sub" style="color:var(--ink-2);margin-top:3px;">
-            المصادر والتوثيق في المبحث الثاني (الإطار النظري) فقط • نظام التوثيق: ${esc(o.citation_style)} • ${esc(o.methodology)}
+            المصادر والتوثيق بالمبحث الثاني بس${o.methodology ? ` • ${esc(o.methodology)}` : ""}
           </div>
         </div>
 
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
-            <h2 class="h2" style="font-size:16px;">تفاصيل الطلب المرسلة من منصة الزبون (نموذج 1 + المواصفات + المرفقات)</h2>
+            <h2 class="h2" style="font-size:16px;">تفاصيل الطلب</h2>
             <span class="badge badge-blue">نموذج (1)</span>
           </div>
 
@@ -633,7 +580,7 @@ function renderDetailScreen() {
                 <span class="badge badge-purple">${esc(o.discipline)}</span>
               </div>
               <div class="sub" style="color:var(--ink-2);">
-                ${esc(o.university)} • ${esc(o.college || "—")} • ${esc(o.department || "—")}<br/>
+                ${[o.university, o.college, o.department].filter(Boolean).map(esc).join(" • ")}<br/>
                 الطالب: <strong>${esc(o.student_names)}</strong> (${esc(o.stage || "المرحلة الرابعة")}) •
                 المشرف: ${esc(o.supervisor_title || "")} ${esc(o.supervisor_name || "غير محدد")} • ${esc(o.graduation_year || "2027")}
               </div>
@@ -647,30 +594,25 @@ function renderDetailScreen() {
               <div class="sub" style="color:var(--ink-2);">
                 نوع البحث: ${o.research_type === "applied" ? "ميداني / تطبيقي" : o.research_type === "theoretical" ? "نظري / مكتبي" : "حسب الأنسب"} •
                 <strong>${o.pages_count} صفحة</strong> • اللغة: ${esc(o.language)} • التوثيق: ${esc(o.citation_style)}<br/>
-                هيكلية المباحث: ${esc(o.chapters_structure)} • موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}
+                ترتيب المباحث: ${esc(o.chapters_structure)} • موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}
               </div>
             </div>
 
             <div style="padding:12px;border-radius:12px;background:var(--surface-soft);">
               <div class="row-between" style="margin-bottom:4px;">
-                <strong>الأدوات والمرفقات والملاحظات</strong>
-                ${o.attachment_path ? `<button class="btn btn-soft-blue" style="padding:4px 10px;font-size:11.5px;" id="dl-student-att">${icon("download")} تحميل مرفق الزبون</button>` : `<span class="badge badge-blue">بدون مرفق</span>`}
+                <strong>المرفقات وملاحظات الطالب</strong>
+                ${o.attachment_path ? `<button class="btn btn-soft-blue" style="padding:4px 10px;font-size:11.5px;" id="dl-student-att">${icon("download")} نزّل المرفق</button>` : `<span class="badge badge-blue">بدون مرفق</span>`}
               </div>
               <div class="sub" style="color:var(--ink-2);">
-                مكان التطبيق: ${esc(o.application_place || "—")} •
-                التمهيدية: ${o.include_quran ? `الآية ${icon("check")}` : ""} ${o.include_dedication ? `• الإهداء ${icon("check")}` : ""} ${o.include_arabic_abstract ? `• المستخلص ${icon("check")}` : ""} ${o.include_english_abstract ? `• Abstract ${icon("check")}` : ""}<br/>
-                ${o.attachment_name ? `مرفق الزبون: <strong>${esc(o.attachment_name)}</strong><br/>` : ""}
-                ملاحظات الزبون: ${esc(o.notes || "لا توجد ملاحظات إضافية")} • واتساب: <span class="ltr">${esc(o.whatsapp_phone || o.student?.phone || "—")}</span>
+                ${o.application_place ? `مكان التطبيق: ${esc(o.application_place)}<br/>` : ""}
+                ${introPages.length ? `الصفحات التمهيدية: ${introPages.join("، ")}<br/>` : ""}
+                ${o.attachment_name ? `مرفق الطالب: <strong>${esc(o.attachment_name)}</strong><br/>` : ""}
+                ${esc(o.notes || "ماكو ملاحظات إضافية.")}${phone ? ` • واتساب: <bdi>${esc(phone)}</bdi>` : ""}
               </div>
             </div>
           </div>
 
-          <div style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
-            <div style="font-weight:700;font-size:12.5px;margin-bottom:8px;">ملخص المعاينة النصي للزبون (اختياري — يظهر مع صفحات PDF المحمية)</div>
-            <div class="field"><input id="ps-ch1" class="input" value="${esc(ps.ch1 || "")}" placeholder="مقتطف المبحث الأول (المنهجية — بدون مصادر)..." /></div>
-            <div class="field"><input id="ps-ch2" class="input" value="${esc(ps.ch2 || "")}" placeholder="مقتطف المبحث الثاني (الإطار النظري مع التوثيق)..." /></div>
-            <div class="field"><input id="ps-ch3" class="input" value="${esc(ps.ch3 || "")}" placeholder="مقتطف المبحث الثالث (التطبيقي والنتائج)..." /></div>
-          </div>
+
         </div>
       </div>
 
@@ -678,10 +620,10 @@ function renderDetailScreen() {
       <div>
         <div class="card">
           <div class="row-between" style="margin-bottom:6px;">
-            <h2 class="h2" style="font-size:16px;">رفع ملف البحث بالصيغتين</h2>
-            <span class="badge ${uploadedCount === 2 ? "badge-emerald" : "badge-amber"}">صيغتان • ${uploadedCount}/2</span>
+            <h2 class="h2" style="font-size:16px;">ملفات التسليم</h2>
+            <span class="badge ${uploadedCount === 2 ? "badge-emerald" : "badge-amber"}">${uploadedCount} من 2</span>
           </div>
-          <p class="sub" style="margin-bottom:14px;">ارفع ملفي Word و PDF لتفعيل المعاينة المحمية للزبون وفتح التنزيل بعد الدفع.</p>
+          ${!hasWord || !hasPdf ? `<p class="sub" style="margin-bottom:12px;">كمّل رفع الملفّين حتى تكدر تدزّ الإشعار.</p>` : ""}
 
           <div class="upload-slot word">
             <div class="row-between">
@@ -690,11 +632,11 @@ function renderDetailScreen() {
                 <div>
                   <div style="font-weight:800;font-size:13px;">1. ملف Word النهائي (.docx)</div>
                   <div class="sub" style="color:${hasWord ? "var(--emerald)" : "var(--muted)"};">
-                    ${hasWord ? `${icon("check")} ${esc(o.word_file_name)} (${fmtBytes(o.word_file_size)})` : "لم يُرفع ملف Word بعد"}
+                    ${hasWord ? `${icon("check")} ${esc(o.word_file_name)} (${fmtBytes(o.word_file_size)})` : "بعد ما مرفوع Word"}
                   </div>
                 </div>
               </div>
-              <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "استبدال Word" : "رفع Word"} ${icon("upload")}</label>
+              <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "بدّل Word" : "ارفع Word"} ${icon("upload")}</label>
               <input id="upload-word-input" type="file" accept=".doc,.docx" class="hidden" />
             </div>
           </div>
@@ -706,33 +648,36 @@ function renderDetailScreen() {
                 <div>
                   <div style="font-weight:800;font-size:13px;">2. نسخة PDF للطباعة (.pdf)</div>
                   <div class="sub" style="color:${hasPdf ? "var(--emerald)" : "var(--muted)"};">
-                    ${hasPdf ? `${icon("check")} ${esc(o.pdf_file_name)} (${fmtBytes(o.pdf_file_size)})` : "لم تُرفع نسخة PDF بعد"}
+                    ${hasPdf ? `${icon("check")} ${esc(o.pdf_file_name)} (${fmtBytes(o.pdf_file_size)})` : "بعد ما مرفوع PDF"}
                   </div>
                 </div>
               </div>
-              <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "استبدال PDF" : "رفع PDF"} ${icon("upload")}</label>
+              <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "بدّل PDF" : "ارفع PDF"} ${icon("upload")}</label>
               <input id="upload-pdf-input" type="file" accept=".pdf" class="hidden" />
             </div>
           </div>
 
-          <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">
-            ${icon("lock")} تُقفل الصيغتان تلقائياً في Supabase Storage وتُعرض للزبون «معاينة محمية» حتى تأكيد الدفع.
-          </div>
+          ${hasPdf && !o.preview_pdf_path ? `<p class="sub" style="margin-top:8px;">بعد ما مرفوعة نسخة المعاينة. بدّل PDF حتى ترفعها.</p>` : ""}
         </div>
 
         <div class="dark-panel">
-          <span class="badge badge-emerald">الخطوة النهائية بعد رفع الصيغتين ${icon("check")}</span>
-          <h2 class="h2" style="color:#fff;margin-top:10px;">إعلام الزبون بأن بحثه قد كمل</h2>
+          <h2 class="h2" style="color:#fff;">معاينة الطالب</h2>
           <p class="sub" style="color:#A1A1A6;margin:4px 0 14px;">
-            يرسل إشعاراً فورياً للزبون في تطبيق الطالب ويفتح له شاشة «المعاينة المحمية» ثم الدفع بالباركود.
+            من تدزّ الإشعار، تنفتح المعاينة بحساب الطالب.
           </p>
+          <details class="preview-fields" ${state.previewDrafts.has(o.id) ? "open" : ""}>
+            <summary>أضف ملخّص للمعاينة (اختياري)</summary>
+            ${["المنهجية", "الإطار النظري", "التطبيق والنتائج"].map((label, index) => {
+              const key = `ch${index + 1}`;
+              return `<div class="field">
+                <label for="ps-${key}">${label}</label>
+                <input id="ps-${key}" class="input" data-preview-chapter="${key}" value="${esc(ps[key] || "")}" />
+              </div>`;
+            }).join("")}
+          </details>
           <button class="btn btn-emerald btn-block" id="notify-ready-btn" ${uploadedCount < 2 ? "disabled" : ""}>
-            ${notified ? "تحديث وإعادة إعلام الزبون بالاكتمال" : "إعلام الزبون بأن بحثه قد كمل"} ${icon("check")}
+            ${notified ? "حدّث المعاينة ودزّ الإشعار" : "دزّ إشعار الجاهزية"} ${icon("check")}
           </button>
-          <div class="row-between" style="margin-top:12px;font-size:11.5px;color:#A1A1A6;">
-            <span>${icon(hasWord ? "check" : "circle")} ${hasWord ? "Word (.docx) مرفوع" : "بانتظار Word"}</span>
-            <span>${icon(hasPdf ? "check" : "circle")} ${hasPdf ? "PDF (.pdf) مرفوع" : "بانتظار PDF"}</span>
-          </div>
         </div>
       </div>
     </div>
@@ -740,8 +685,8 @@ function renderDetailScreen() {
 
   return renderShell(
     html,
-    `<button data-screen="orders">الطلبات النشطة</button> ${icon("chevron-next")} <span class="mono">${esc(o.order_code)}</span> ${icon("chevron-next")} <span class="current">تفاصيل الطلب ورفع البحث</span>`,
-    `${o.pages_count} صفحة • 2–5 أيام • ${fmtIQD(o.price_iqd)}`
+    `<button data-screen="orders">الطلبات</button> ${icon("chevron-next")} <span class="mono">${esc(o.order_code)}</span> ${icon("chevron-next")} <span class="current">تفاصيل الطلب</span>`,
+    o.due_date ? `موعد التسليم ${o.due_date}` : ""
   );
 }
 
@@ -750,32 +695,38 @@ function renderDetailScreen() {
 // ============================================================================
 function renderPaymentsScreen() {
   const ps = state.paymentSettings;
+  const pending = state.receipts.filter((receipt) => receipt.status === "pending");
+  const receipts = state.receiptFilter === "pending" ? pending : [
+    ...pending,
+    ...state.receipts.filter((receipt) => receipt.status !== "pending"),
+  ];
 
   const html = `
-    <div class="page-head">
-      <div>
-        <h1 class="h1">الدفع والباركود.</h1>
-        <p class="sub">تأكيد صورة وصل الدفع يفتح تنزيل Word و PDF تلقائياً للزبون ويُضيف عمولة 20% (د.ع) لحساب صاحب الكود.</p>
-      </div>
-    </div>
+    <div class="page-head"><h1 class="h1">الدفع والباركود</h1></div>
 
     <div class="split-detail payment-layout">
       <!-- RECEIPTS TABLE -->
       <div class="card">
-        <h2 class="h2" style="font-size:16px;margin-bottom:12px;">وصولات الدفع المرفوعة من الطلبة</h2>
+        <div class="page-head" style="margin-bottom:12px;">
+          <h2 class="h2" style="font-size:16px;">وصولات الدفع</h2>
+          <div class="filter-pills" role="group" aria-label="تصفية الوصولات">
+            <button class="fpill ${state.receiptFilter === "all" ? "active" : ""}" data-receipt-filter="all" aria-pressed="${state.receiptFilter === "all"}">الكل (${state.receipts.length})</button>
+            <button class="fpill ${state.receiptFilter === "pending" ? "active" : ""}" data-receipt-filter="pending" aria-pressed="${state.receiptFilter === "pending"}">تحتاج مراجعة (${pending.length})</button>
+          </div>
+        </div>
         ${
-          state.receipts.length === 0
-            ? `<div style="text-align:center;padding:30px 14px;color:var(--muted);">لا توجد وصولات دفع مرفوعة بعد.</div>`
+          receipts.length === 0
+            ? `<div style="text-align:center;padding:30px 14px;color:var(--muted);">${state.receiptFilter === "pending" ? "ماكو وصولات تحتاج مراجعة هسّه." : "بعد ماكو وصولات مرفوعة."}</div>`
             : `<div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>الطالب والوصل والعمولة</th>
-                      <th>الإجراء والتحقق</th>
+                      <th>الطالب ومبلغ الوصل</th>
+                      <th>المراجعة</th>
                     </tr>
                   </thead>
                   <tbody>
-                    ${state.receipts
+                    ${receipts
                       .map((r) => {
                         const comm = r.order?.referrer_id ? Math.round(r.amount_iqd * 0.2) : 0;
                         return `
@@ -786,27 +737,25 @@ function renderPaymentsScreen() {
                                 <div>
                                   <div style="font-weight:800;">
                                     ${fmtIQD(r.amount_iqd)} • <span class="mono">${esc(r.order?.order_code || "")}</span>
-                                    ${r.status === "pending" ? `<span class="badge badge-amber">وصل مرفوع ${icon("check")}</span>` : r.status === "confirmed" ? `<span class="badge badge-emerald">تم التأكيد ${icon("check")}</span>` : `<span class="badge badge-red">مرفوض</span>`}
+                                    ${r.status === "pending" ? `<span class="badge badge-amber">يحتاج مراجعة ${icon("check")}</span>` : r.status === "confirmed" ? `<span class="badge badge-emerald">مؤكّد ${icon("check")}</span>` : `<span class="badge badge-red">مرفوض</span>`}
                                   </div>
                                   <div class="sub">${esc(r.student?.full_name || "")} • ${esc(r.order?.university || r.student?.university || "")}</div>
                                   <div class="sub">
                                     ${esc(PAYOUT_LABELS[r.payment_method] || r.payment_method)}
                                     ${r.transfer_reference ? ` • ${esc(r.transfer_reference)}` : ""}
-                                    ${comm ? ` • كود <span class="mono">${esc(r.order?.referral_code_used)}</span> ${icon("arrow-next")} <strong style="color:var(--emerald);">عمولة +${fmtIQD(comm)}</strong>` : " • تسجيل مباشر"}
+                                    ${comm ? ` • كود <span class="mono">${esc(r.order?.referral_code_used)}</span> ${icon("arrow-next")} <strong style="color:var(--emerald);">عمولة +${fmtIQD(comm)}</strong>` : ""}
                                   </div>
                                 </div>
                               </div>
                             </td>
                             <td>
                               <div class="row" style="flex-wrap:wrap;">
-                                <button class="btn btn-outline" data-result-receipt="${esc(r.id)}" data-view-receipt="${esc(r.receipt_path)}" data-rec-code="${esc(r.order?.order_code || "")}">عرض الوصل</button>
+                                <button class="btn btn-outline" data-result-receipt="${esc(r.id)}" data-view-receipt="${esc(r.receipt_path)}" data-rec-code="${esc(r.order?.order_code || "")}">شوف الوصل</button>
                                 ${
                                   r.status === "pending"
-                                    ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">تأكيد وفتح التنزيل ${icon("check")}</button>
-                                       <button class="btn btn-soft-red" data-reject-receipt="${r.id}">رفض</button>`
-                                    : r.status === "confirmed"
-                                    ? `<span class="badge badge-emerald">تم التأكيد وفتح التنزيل ${icon("check")}</span>`
-                                    : `<span class="badge badge-red">تم طلب إعادة الرفع</span>`
+                                    ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">أكّد الدفع ${icon("check")}</button>
+                                       <button class="btn btn-soft-red" data-reject-receipt="${r.id}">ارفض الوصل</button>`
+                                    : ""
                                 }
                               </div>
                             </td>
@@ -821,40 +770,40 @@ function renderPaymentsScreen() {
 
       <!-- ACTIVE PAYMENT QR PANEL -->
       <div class="dark-panel">
-        <h2 class="h2" style="color:#fff;text-align:center;">باركود الدفع الفعّال</h2>
-        <p class="sub" style="color:#A1A1A6;text-align:center;">يظهر للطالب فور معاينة بحثه في تطبيق الهاتف</p>
+        <h2 class="h2" style="color:#fff;text-align:center;">إعدادات باركود الدفع</h2>
+        <p class="sub" style="color:#A1A1A6;text-align:center;">هذا الباركود يطلع للطالب بشاشة الدفع.</p>
 
         <div class="qr-preview-box">
-          ${ps.qr_image_url ? `<img src="${esc(ps.qr_image_url)}" alt="باركود الدفع" />` : fallbackQrSvg()}
+          ${ps.qr_image_url ? `<img src="${esc(ps.qr_image_url)}" alt="باركود الدفع" />` : `<p class="sub">بعد ما مرفوع باركود للدفع.</p>`}
         </div>
 
         <label class="btn btn-blue btn-block" for="upload-qr-input" style="cursor:pointer;margin-bottom:14px;">
-          تغيير صورة الباركود ${icon("upload")}
+          ارفع صورة الباركود ${icon("upload")}
         </label>
         <input id="upload-qr-input" type="file" accept="image/*" class="hidden" />
 
         <form id="qr-settings-form">
           <div class="field">
-            <label style="color:#D1D1D6;">اسم الحساب</label>
+            <label for="qs-name" style="color:#D1D1D6;">اسم الحساب</label>
             <input id="qs-name" class="input" value="${esc(ps.account_name)}" />
           </div>
           <div class="field">
-            <label style="color:#D1D1D6;">طرق الدفع الظاهرة</label>
+            <label for="qs-methods" style="color:#D1D1D6;">طرق الدفع اللي تطلع للطالب</label>
             <input id="qs-methods" class="input" value="${esc(ps.payment_methods_label)}" />
           </div>
           <div class="field">
-            <label style="color:#D1D1D6;">رقم المحفظة / البطاقة</label>
+            <label for="qs-wallet" style="color:#D1D1D6;">رقم المحفظة / البطاقة</label>
             <input id="qs-wallet" class="input ltr" value="${esc(ps.wallet_number)}" />
           </div>
           <div class="field">
-            <label style="color:#D1D1D6;">رقم واتساب الدعم (دولي)</label>
+            <label for="qs-wa" style="color:#D1D1D6;">رقم واتساب الدعم (دولي)</label>
             <input id="qs-wa" class="input ltr" value="${esc(ps.whatsapp_support)}" />
           </div>
           <div class="row-between" style="margin:10px 0 12px;font-size:12px;color:#34D399;font-weight:700;">
-            <span>قفل Word & PDF قبل الدفع مفعّل ${icon("check")}</span>
+            <label for="qs-lock">خلّي التنزيل مقفول قبل الدفع</label>
             <input type="checkbox" id="qs-lock" ${ps.lock_download_before_payment ? "checked" : ""} />
           </div>
-          <button type="submit" class="btn btn-emerald btn-block">حفظ ومزامنة إعدادات الدفع ${icon("check")}</button>
+          <button type="submit" class="btn btn-emerald btn-block">احفظ إعدادات الدفع ${icon("check")}</button>
         </form>
       </div>
     </div>
@@ -862,8 +811,7 @@ function renderPaymentsScreen() {
 
   return renderShell(
     html,
-    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">الدفع والباركود</span>`,
-    "قفل تنزيل Word & PDF قبل الدفع", "check"
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">الدفع والباركود</span>`
   );
 }
 
@@ -871,37 +819,42 @@ function renderPaymentsScreen() {
 // 11. SCREEN 04 — EARN 20% REFERRALS & PAYOUTS
 // ============================================================================
 function renderPartnersScreen() {
-  const partners = state.partners;
+  const partners = [...state.partners].sort((a, b) => Number(Boolean(b.has_pending_payout)) - Number(Boolean(a.has_pending_payout)));
   const active = partners.find((p) => p.id === state.selectedPartnerId) || partners[0] || null;
+  const partnerCards = partners.slice(0, 8);
+  if (active && !partnerCards.includes(active)) partnerCards[partnerCards.length - 1] = active;
+  const minPayout = state.paymentSettings.min_payout_iqd ?? 10000;
 
   const html = `
     <div class="page-head">
       <div>
-        <h1 class="h1">أصحاب أكواد الإحالة 20%</h1>
-        <p class="sub">اختر أي صاحب كود لترى المسجّلين عبر كوده وطريقة السحب المطلوبة بالدينار العراقي</p>
+        <h1 class="h1">الدعوات والسحب</h1>
       </div>
     </div>
 
     ${
       partners.length === 0
-        ? `<div class="card" style="text-align:center;padding:34px;color:var(--muted);">
-            لا يوجد طلبة مسجلون بعد. فور إنشاء أي طالب لحسابه سيحصل تلقائياً على كود <span class="mono">BHT-XXXXXX</span> ويظهر هنا.
-           </div>`
+        ? `<div class="card" style="text-align:center;padding:34px;color:var(--muted);">بعد ماكو طلاب مسجّلين عندهم أكواد دعوة.</div>`
         : `
+      ${partners.length > partnerCards.length ? `<div class="field partner-picker">
+        <label for="partner-picker">اختار من كل أصحاب الدعوات (${partners.length})</label>
+        <select id="partner-picker" class="select">
+          ${partners.map((partner) => `<option value="${esc(partner.id)}" ${partner.id === active?.id ? "selected" : ""}>${esc(partner.full_name)} · ${esc(partner.referral_code)}</option>`).join("")}
+        </select>
+      </div>` : ""}
       <div class="partner-grid">
-        ${partners
-          .slice(0, 8)
+        ${partnerCards
           .map(
             (p) => `
-          <div class="partner-card ${active?.id === p.id ? "selected" : ""}" data-select-partner="${p.id}">
-            <div class="row-between" style="margin-bottom:6px;">
+          <button type="button" class="partner-card ${active?.id === p.id ? "selected" : ""}" data-select-partner="${esc(p.id)}" aria-pressed="${active?.id === p.id}">
+            <span class="row-between" style="margin-bottom:6px;">
               <span class="mono" style="font-size:11px;font-weight:700;color:${active?.id === p.id ? "#34D399" : "var(--blue)"};">${esc(p.referral_code)}</span>
-              <span class="badge ${p.has_pending_payout ? "badge-amber" : "badge-emerald"}">${esc(PAYOUT_LABELS[p.payout_method] || "زين كاش")}</span>
-            </div>
-            <div style="font-weight:800;font-size:14.5px;">${esc(p.full_name)}</div>
-            <div class="sub">${esc(TIER_LABELS[p.partner_tier] || "طالب")} • ${p.total_referrals} مسجّلين (${p.paid_referrals} مدفوع)</div>
-            <div style="font-size:18px;font-weight:800;margin-top:8px;color:${active?.id === p.id ? "#34D399" : "var(--emerald)"};">${fmtIQD(p.available_iqd)}</div>
-          </div>`
+              <span class="badge ${p.has_pending_payout ? "badge-amber" : "badge-emerald"}">${p.has_pending_payout ? "طلب سحب" : esc(PAYOUT_LABELS[p.payout_method] || "زين كاش")}</span>
+            </span>
+            <span style="display:block;font-weight:800;font-size:14.5px;">${esc(p.full_name)}</span>
+            <span class="sub" style="display:block;">${esc(TIER_LABELS[p.partner_tier] || "طالب")} • ${p.total_referrals} مسجّلين (${p.paid_referrals} مدفوع)</span>
+            <span style="display:block;font-size:18px;font-weight:800;margin-top:8px;color:${active?.id === p.id ? "#34D399" : "var(--emerald)"};">${fmtIQD(p.available_iqd)}</span>
+          </button>`
           )
           .join("")}
       </div>
@@ -912,27 +865,27 @@ function renderPartnersScreen() {
               <div class="page-head" style="margin-bottom:14px;">
                 <div>
                   <h2 class="h2" style="font-size:16px;">
-                    المسجّلون عن طريق كود <span class="mono">${esc(active.referral_code)}</span> — ${esc(active.full_name)} (${esc(TIER_LABELS[active.partner_tier] || "طالب")})
+                    الطلاب اللي سجّلوا بكود <span class="mono">${esc(active.referral_code)}</span> — ${esc(active.full_name)} (${esc(TIER_LABELS[active.partner_tier] || "طالب")})
                   </h2>
                   <p class="sub">
-                    طريقة السحب المختارة: <strong>${esc(PAYOUT_LABELS[active.payout_method] || "زين كاش")}</strong>
+                    طريقة السحب: <strong>${esc(PAYOUT_LABELS[active.payout_method] || "زين كاش")}</strong>
                     <span class="ltr">${esc(active.payout_account || "غير محدد")}</span> •
-                    الحد الأدنى للسحب 10,000 د.ع ${Number(active.available_iqd) >= 10000 ? `(مؤهّل للسحب ${icon("check")})` : ""}
+                    أقل مبلغ للسحب ${fmtIQD(minPayout)} ${Number(active.available_iqd) >= Number(minPayout) ? `· يكدر يسحب ${icon("check")}` : ""}
                   </p>
                 </div>
                 <button class="btn btn-emerald" id="pay-partner-btn" data-partner-id="${active.id}" ${Number(active.available_iqd) <= 0 ? "disabled" : ""}>
-                  تحويل ${fmtIQD(active.available_iqd)} ${icon("check")}
+                  سجّل تحويل ${fmtIQD(active.available_iqd)} ${icon("check")}
                 </button>
               </div>
 
               ${
                 (active.referrals || []).length === 0
-                  ? `<div style="text-align:center;padding:24px;color:var(--muted);">لم يسجّل أي زميل عبر هذا الكود بعد.</div>`
+                  ? `<div style="text-align:center;padding:24px;color:var(--muted);">بعد ماكو طلاب سجّلوا بهالكود.</div>`
                   : `<div class="table-wrap">
                       <table>
                         <thead>
                           <tr>
-                            <th>اسم المسجّل</th>
+                            <th>اسم الطالب</th>
                             <th>الجامعة والواتساب والبريد</th>
                             <th>رقم الطلب</th>
                             <th>العمولة 20% (د.ع)</th>
@@ -976,8 +929,8 @@ function renderPartnersScreen() {
 
   return renderShell(
     html,
-    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">اربح معنا 20%</span>`,
-    "عمولة 20% (د.ع) • حد السحب 10,000 د.ع • 5 زملاء = مجاناً"
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">الدعوات والسحب</span>`,
+    "عمولة الدعوة 20%"
   );
 }
 
@@ -985,71 +938,51 @@ function renderPartnersScreen() {
 // 12. SCREEN 05 — FREE REVISIONS & FOLLOWUPS
 // ============================================================================
 function renderFollowupsScreen() {
-  const openItems = state.followups.filter((f) => f.status !== "resolved");
-  const recCount = openItems.filter((f) => f.category === "receipt_reupload").length;
-  const quickCount = openItems.filter((f) => f.category === "quick_titles").length;
-  const revCount = openItems.filter((f) => f.category === "free_revision").length;
-
-  const catMeta = {
-    receipt_reupload: { label: "وصل دفع", cls: "badge-red" },
-    quick_titles: { label: "سريع", cls: "badge-amber" },
-    free_revision: { label: "تعديل مجاني", cls: "badge-blue" },
-  };
+  const openItems = state.followups.filter((item) => item.status !== "resolved");
+  const visibleItems = state.followupFilter === "all" ? openItems : openItems.filter((item) => item.category === state.followupFilter);
 
   const html = `
     <div class="page-head">
       <div>
         <h1 class="h1">التعديلات والمتابعة</h1>
-        <p class="sub">مرتبطة مباشرة بالتعديل المجاني، وصولات الدفع، والتقديم السريع في منصة الزبون</p>
+        <p class="sub">اختار نوع المتابعة حتى توصل للطلب الصح.</p>
       </div>
     </div>
 
-    <div class="folder-grid three">
-      <div class="folder-card">
-        <div class="folder-icon-wrap folder-red">
-          <div class="folder-back"></div>
-          <div class="folder-body">وصل • ${recCount}</div>
-        </div>
-        <div class="folder-title">إعادة رفع وصل الدفع</div>
-        <div class="folder-sub">${recCount} طلب • وصل غير واضح (شاشة الدفع)</div>
-      </div>
-      <div class="folder-card">
-        <div class="folder-icon-wrap folder-gold">
-          <div class="folder-back"></div>
-          <div class="folder-body">سريع • ${quickCount}</div>
-        </div>
-        <div class="folder-title">تقديم سريع (بدون عنوان) • 2–5 أيام</div>
-        <div class="folder-sub">${quickCount} طلب • اقتراح 3 عناوين عبر الواتساب</div>
-      </div>
-      <div class="folder-card">
-        <div class="folder-icon-wrap folder-blue">
-          <div class="folder-back"></div>
-          <div class="folder-body">W • تعديل ${revCount}</div>
-        </div>
-        <div class="folder-title">طلبات التعديل المجاني</div>
-        <div class="folder-sub">${revCount} طلب • تعديل وإعادة رفع Word & PDF</div>
-      </div>
+    <div class="folder-grid three" role="group" aria-label="تصفية المتابعات">
+      ${Object.entries(FOLLOWUP_CATEGORIES).map(([key, category]) => {
+        const active = state.followupFilter === key;
+        const count = openItems.filter((item) => item.category === key).length;
+        return `
+          <button type="button" class="folder-card ${active ? "selected" : ""}" data-followup="${active ? "all" : key}" aria-pressed="${active}" aria-label="${category.label} (${count})">
+            <span class="folder-icon-wrap folder-${category.color}" aria-hidden="true">
+              <span class="folder-back"></span>
+              <span class="folder-body">${count}</span>
+            </span>
+            <span class="folder-title">${category.label}</span>
+          </button>`;
+      }).join("")}
     </div>
 
     <div class="card">
-      <h2 class="h2" style="font-size:16px;margin-bottom:12px;">الطلبات النشطة للمتابعة</h2>
+      <h2 class="h2" style="font-size:16px;margin-bottom:12px;">${FOLLOWUP_CATEGORIES[state.followupFilter]?.label || "كل المتابعات المفتوحة"}</h2>
       ${
-        openItems.length === 0
-          ? `<div style="text-align:center;padding:28px;color:var(--muted);">${icon("check")} لا توجد طلبات متابعة أو تعديلات مفتوحة حالياً!</div>`
+        visibleItems.length === 0
+          ? `<div style="text-align:center;padding:28px;color:var(--muted);">${icon("check")} ماكو متابعات مفتوحة بهالقائمة.</div>`
           : `<div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>تفاصيل الطلب من منصة الزبون</th>
+                    <th>تفاصيل المتابعة</th>
                     <th>رقم الطلب</th>
                     <th>التصنيف</th>
-                    <th>الحل السريع</th>
+                    <th>الإجراء</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${openItems
+                  ${visibleItems
                     .map((f) => {
-                      const cm = catMeta[f.category] || { label: f.category, cls: "badge-blue" };
+                      const cm = FOLLOWUP_CATEGORIES[f.category] || { label: f.category, cls: "badge-blue" };
                       const phone = f.order?.whatsapp_phone || f.student?.phone || "";
                       return `
                         <tr>
@@ -1061,9 +994,9 @@ function renderFollowupsScreen() {
                           <td><span class="badge ${cm.cls}">${esc(cm.label)}</span></td>
                           <td>
                             <div class="row" style="flex-wrap:wrap;">
-                              <button class="btn btn-blue" data-open-order="${f.order_id}">فتح الطلب</button>
-                              <a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(phone, `مرحباً ${f.student?.full_name || ""}، بخصوص طلبك ${f.order?.order_code || ""}: ${f.title}`)}">واتساب</a>
-                              <button class="btn btn-outline" data-resolve-followup="${f.id}">تم الحل ${icon("check")}</button>
+                              <button class="btn btn-blue" data-open-order="${f.order_id}">افتح الطلب</button>
+                              <a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(phone, `هلا ${f.student?.full_name || ""}، بخصوص طلبك ${f.order?.order_code || ""}: ${f.title}`)}">واتساب</a>
+                              <button class="btn btn-outline" data-resolve-followup="${f.id}">سكّر المتابعة ${icon("check")}</button>
                             </div>
                           </td>
                         </tr>`;
@@ -1075,15 +1008,11 @@ function renderFollowupsScreen() {
       }
     </div>
 
-    <div class="dark-panel" style="padding:14px 18px;font-size:12.5px;text-align:center;">
-      ${icon("check")} مربوط بالكامل مع منصة الزبون: تقديم كامل وسريع (2–5 أيام) • رفع Word & PDF وإعلام بالاكتمال • معاينة محمية ودفع باركود • تعديل مجاني
-    </div>
   `;
 
   return renderShell(
     html,
-    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">التعديلات والمتابعة</span>`,
-    "تعديل مجاني مفعّل • متابعة واتساب 2–5 أيام"
+    `<span>منصة بحثي</span> ${icon("chevron-next")} <span class="current">التعديلات والمتابعة</span>`
   );
 }
 
@@ -1140,9 +1069,9 @@ function bindAuthEvents() {
       const { error } = await supabase.rpc("claim_researcher_access", { p_code: code });
       if (error) {
         if (feedback.isServiceError(error)) {
-          feedback.error(btn, error.message, () => actForm.requestSubmit(btn));
+          feedback.error(btn, "ما كدرنا نتّصل حتى نفعّل الحساب. جرّب مرة ثانية.", () => actForm.requestSubmit(btn));
         } else {
-          feedback.fields([[document.getElementById("staff-code"), error.message]]);
+          feedback.fields([[document.getElementById("staff-code"), "ما كدرنا نفعّل الحساب. تأكّد من رمز التفعيل."]]);
         }
         btn.disabled = false;
         return;
@@ -1151,7 +1080,7 @@ function bindAuthEvents() {
       await loadWorkspaceData();
       setupRealtime();
       render();
-      feedback.success(document.querySelector("#app-root .topbar"), "تم تفعيل صلاحية لوحة الباحث بنجاح!");
+      feedback.success(document.querySelector("#app-root .topbar"), "تفعّل دخولك للوحة الباحث.");
     };
   }
 
@@ -1173,7 +1102,7 @@ function bindAuthEvents() {
           options: { data: { full_name } },
         });
         if (error) {
-          feedback.error(btn, error.message, () => authForm.requestSubmit(btn));
+          feedback.error(btn, "ما كدرنا نسوّي الحساب. راجع بياناتك وجرّب مرة ثانية.", () => authForm.requestSubmit(btn));
           btn.disabled = false;
           return;
         }
@@ -1187,23 +1116,23 @@ function bindAuthEvents() {
           if (claimErr) {
             const activation = document.getElementById("activate-staff-form");
             if (feedback.isServiceError(claimErr)) {
-              feedback.error(activation?.querySelector("#activate-btn"), claimErr.message, () => activation?.requestSubmit());
+              feedback.error(activation?.querySelector("#activate-btn"), "ما كدرنا نتّصل حتى نفعّل الحساب.", () => activation?.requestSubmit());
             } else {
-              feedback.fields([[document.getElementById("staff-code"), claimErr.message]]);
+              feedback.fields([[document.getElementById("staff-code"), "تأكّد من رمز التفعيل."]]);
             }
           } else {
-            feedback.success(document.querySelector("#app-root .topbar"), "تم إنشاء وتفعيل حساب الباحث بنجاح!");
+            feedback.success(document.querySelector("#app-root .topbar"), "حساب الباحث جاهز.");
           }
         } else {
           state.authTab = "login";
           render();
-          feedback.info(document.getElementById("desk-auth-btn"), "تم إنشاء الحساب! يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول وتفعيل اللوحة.");
+          feedback.info(document.getElementById("desk-auth-btn"), "سوّينا حسابك. أكّد البريد من الرابط، وبعدين ادخل وفعّل اللوحة.");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (feedback.isServiceError(error)) {
-            feedback.error(btn, "تعذّر الاتصال. حاول تسجيل الدخول مرة أخرى.", () => authForm.requestSubmit(btn));
+            feedback.error(btn, "ما كدرنا نتّصل. جرّب تدخل مرة ثانية.", () => authForm.requestSubmit(btn));
           } else {
             feedback.fields([[document.getElementById("d-email"), "تأكد من البريد الإلكتروني"],
               [document.getElementById("d-pass"), "تأكد من كلمة المرور"]]);
@@ -1218,7 +1147,7 @@ function bindAuthEvents() {
           setupRealtime();
         }
         render();
-        if (isStaff()) feedback.success(document.querySelector("#app-root .topbar"), "أهلاً بك في لوحة الباحث (Apple Workspace)");
+        if (isStaff()) feedback.success(document.querySelector("#app-root .topbar"), "هلا بيك بلوحة الباحث.");
       }
     };
   }
@@ -1233,6 +1162,8 @@ function bindWorkspaceEvents() {
   document.querySelectorAll("[data-screen]").forEach((el) => {
     el.onclick = () => {
       state.screen = el.dataset.screen;
+      if (state.screen === "payments") state.receiptFilter = el.dataset.receiptView || "all";
+      if (state.screen === "followups") state.followupFilter = "all";
       render();
     };
   });
@@ -1243,6 +1174,13 @@ function bindWorkspaceEvents() {
       state.screen = "orders";
       render();
     };
+  });
+
+  document.querySelectorAll("[data-receipt-filter]").forEach((el) => {
+    el.onclick = () => { state.receiptFilter = el.dataset.receiptFilter; render(); };
+  });
+  document.querySelectorAll("[data-followup]").forEach((el) => {
+    el.onclick = () => { state.followupFilter = el.dataset.followup; render(); };
   });
 
   document.querySelectorAll("[data-open-order]").forEach((el) => {
@@ -1256,6 +1194,7 @@ function bindWorkspaceEvents() {
   const search = document.getElementById("global-search");
   if (search) {
     search.oninput = () => {
+      if (!state.searchQuery.trim() || state.screen !== "orders") state.folderFilter = "all";
       state.searchQuery = search.value;
       if (state.screen !== "orders") state.screen = "orders";
       render();
@@ -1269,7 +1208,7 @@ function bindWorkspaceEvents() {
     refreshBtn.onclick = async () => {
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("refresh-data-btn"), "تم تحديث البيانات");
+      feedback.success(document.getElementById("refresh-data-btn"), "تحدّثت البيانات.");
     };
   }
 
@@ -1280,21 +1219,32 @@ function bindWorkspaceEvents() {
       if (state.realtimeChannel) supabase.removeChannel(state.realtimeChannel);
       state.user = null;
       state.profile = null;
+      state.previewDrafts.clear();
       render();
     };
   }
 
   // SCREEN 02 EVENTS
+  const draftOrder = state.orders.find((order) => order.id === state.selectedOrderId);
+  if (draftOrder) {
+    document.querySelectorAll("[data-preview-chapter]").forEach((input) => {
+      input.oninput = () => {
+        const draft = state.previewDrafts.get(draftOrder.id) || { ...draftOrder.preview_summary };
+        draft[input.dataset.previewChapter] = input.value;
+        state.previewDrafts.set(draftOrder.id, draft);
+      };
+    });
+  }
   const statusSel = document.getElementById("detail-status-sel");
   if (statusSel) {
     statusSel.onchange = async () => {
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!o) return;
       const { error } = await supabase.from("research_orders").update({ status: statusSel.value }).eq("id", o.id);
-      if (error) return feedback.error(statusSel, error.message, () => statusSel.dispatchEvent(new Event("change")));
+      if (error) return feedback.error(statusSel, "ما كدرنا نحفظ حالة الطلب.", () => statusSel.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("detail-status-sel"), "تم تحديث حالة الطلب ومزامنتها للطالب");
+      feedback.success(document.getElementById("detail-status-sel"), "حفظنا الحالة وتحدّثت بحساب الطالب.");
     };
   }
 
@@ -1303,7 +1253,7 @@ function bindWorkspaceEvents() {
     dlStudentAtt.onclick = async () => {
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!o?.attachment_path) return;
-      if (!feedback.busy(dlStudentAtt, "جاري التنزيل", true)) return;
+      if (!feedback.busy(dlStudentAtt, "دا ننزّل الملف", true)) return;
       try {
         const { data, error } = await supabase.storage.from("student-attachments").createSignedUrl(o.attachment_path, 120);
         if (error || !data?.signedUrl) throw error || new Error("Missing attachment URL");
@@ -1317,7 +1267,7 @@ function bindWorkspaceEvents() {
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
         feedback.downloaded(dlStudentAtt);
       } catch {
-        feedback.error(dlStudentAtt, "تعذّر تنزيل المرفق.", () => dlStudentAtt.click());
+        feedback.error(dlStudentAtt, "ما كدرنا ننزّل المرفق.", () => dlStudentAtt.click());
       }
     };
   }
@@ -1328,10 +1278,10 @@ function bindWorkspaceEvents() {
       const f = upWord.files?.[0];
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!f || !o) return;
-      feedback.busy(upWord, "جاري رفع ملف Word (.docx)...");
+      feedback.busy(upWord, "دا نرفع ملف Word…");
       const path = `${o.id}/word-${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
       const { error: uErr } = await supabase.storage.from("deliverables").upload(path, f, { upsert: true });
-      if (uErr) return feedback.error(upWord, uErr.message, () => upWord.dispatchEvent(new Event("change")));
+      if (uErr) return feedback.error(upWord, "ما كدرنا نرفع ملف Word.", () => upWord.dispatchEvent(new Event("change")));
       const { error: dErr } = await supabase
         .from("research_orders")
         .update({
@@ -1341,10 +1291,10 @@ function bindWorkspaceEvents() {
           status: o.status === "new" ? "in_progress" : o.status,
         })
         .eq("id", o.id);
-      if (dErr) return feedback.error(upWord, dErr.message, () => upWord.dispatchEvent(new Event("change")));
+      if (dErr) return feedback.error(upWord, "الملف انرفع، بس ما كدرنا نربطه بالطلب.", () => upWord.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("upload-word-input"), "تم رفع ملف Word بنجاح");
+      feedback.success(document.getElementById("upload-word-input"), "انرفع ملف Word.");
     };
   }
 
@@ -1354,7 +1304,7 @@ function bindWorkspaceEvents() {
       const f = upPdf.files?.[0];
       const o = state.orders.find((x) => x.id === state.selectedOrderId);
       if (!f || !o) return;
-      feedback.busy(upPdf, "جاري رفع نسخة PDF للطباعة والمعاينة المحمية...");
+      feedback.busy(upPdf, "دا نارفع PDF للتسليم والمعاينة…");
       const cleanName = f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const delivPath = `${o.id}/pdf-${Date.now()}-${cleanName}`;
       const prevPath = `${o.id}/preview-${Date.now()}-${cleanName}`;
@@ -1362,7 +1312,7 @@ function bindWorkspaceEvents() {
         supabase.storage.from("deliverables").upload(delivPath, f, { upsert: true }),
         supabase.storage.from("previews").upload(prevPath, f, { upsert: true }),
       ]);
-      if (r1.error) return feedback.error(upPdf, r1.error.message, () => upPdf.dispatchEvent(new Event("change")));
+      if (r1.error) return feedback.error(upPdf, "ما كدرنا نرفع نسخة PDF للتسليم.", () => upPdf.dispatchEvent(new Event("change")));
       const { error: dErr } = await supabase
         .from("research_orders")
         .update({
@@ -1373,12 +1323,12 @@ function bindWorkspaceEvents() {
           status: o.status === "new" ? "in_progress" : o.status,
         })
         .eq("id", o.id);
-      if (dErr) return feedback.error(upPdf, dErr.message, () => upPdf.dispatchEvent(new Event("change")));
+      if (dErr) return feedback.error(upPdf, "انرفع PDF، بس ما كدرنا نربطه بالطلب.", () => upPdf.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
       render();
       const upload = document.getElementById("upload-pdf-input");
-      if (r2.error) feedback.error(upload, "تم رفع نسخة PDF وتعذّر تجهيز المعاينة المحمية.", () => upload?.click());
-      else feedback.success(upload, "تم رفع نسخة PDF وتجهيز المعاينة المحمية بنجاح");
+      if (r2.error) feedback.error(upload, "انارفع PDF، بس المعاينة ما انرفعت.", () => upload?.click());
+      else feedback.success(upload, "انارفع PDF وجهزت المعاينة.");
     };
   }
 
@@ -1399,13 +1349,14 @@ function bindWorkspaceEvents() {
         p_preview_summary: hasAnySummary ? summary : null,
       });
       if (error) {
-        feedback.error(notifyBtn, error.message, () => notifyBtn.click());
+        feedback.error(notifyBtn, "ما كدرنا ندزّ إشعار الجاهزية. تأكّد من رفع الملفّين.", () => notifyBtn.click());
         notifyBtn.disabled = false;
         return;
       }
+      state.previewDrafts.delete(o.id);
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("notify-ready-btn"), `تم إعلام الزبون باكتمال ${o.order_code} وفتح المعاينة المحمية فوراً!`);
+      feedback.success(document.getElementById("notify-ready-btn"), `دزّينا للطالب إشعار الطلب ${o.order_code} وفتحنا المعاينة.`);
     };
   }
 
@@ -1414,7 +1365,7 @@ function bindWorkspaceEvents() {
     btn.onclick = async () => {
       const path = btn.dataset.viewReceipt;
       const code = btn.dataset.recCode;
-      if (!feedback.busy(btn, "جاري فتح الوصل", true)) return;
+      if (!feedback.busy(btn, "دا نفتح الوصل", true)) return;
       try {
         const { data, error } = await supabase.storage.from("payment-receipts").createSignedUrl(path, 180);
         if (error || !data?.signedUrl) throw error || new Error("Missing receipt URL");
@@ -1422,19 +1373,19 @@ function bindWorkspaceEvents() {
         openModal(`
           <div class="row-between" style="margin-bottom:12px;">
             <h3 class="h2" style="font-size:16px;">صورة وصل الدفع — ${esc(code)}</h3>
-            <button class="btn btn-outline" id="close-rec-modal">إغلاق</button>
+            <button class="btn btn-outline" id="close-rec-modal">اغلق</button>
           </div>
           <img id="receipt-modal-image" alt="وصل الدفع" style="width:100%;max-height:68vh;object-fit:contain;border-radius:12px;background:#000;" />
         `);
         document.getElementById("close-rec-modal").onclick = closeModal;
         const image = document.getElementById("receipt-modal-image");
-        image.onerror = () => feedback.error(image, "تعذّر عرض صورة الوصل.", () => {
+        image.onerror = () => feedback.error(image, "ما كدرنا نعرض صورة الوصل.", () => {
           closeModal();
           btn.click();
         });
         image.src = data.signedUrl;
       } catch {
-        feedback.error(btn, "تعذّر عرض صورة الوصل.", () => btn.click());
+        feedback.error(btn, "ما كدرنا نعرض صورة الوصل.", () => btn.click());
       }
     };
   });
@@ -1447,20 +1398,20 @@ function bindWorkspaceEvents() {
         p_decision: "confirmed",
       });
       if (error) {
-        feedback.error(btn, error.message, () => btn.click());
+        feedback.error(btn, "ما كدرنا نأكّد الدفع. حدّث الوصولات حتى تشوف آخر حالة.", () => btn.click());
         btn.disabled = false;
         return;
       }
       await loadWorkspaceData();
       const commNote = data?.commission_iqd ? ` + إضافة عمولة ${fmtIQD(data.commission_iqd)}` : "";
       render();
-      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.approveReceipt)}"]`) || document.querySelector("#app-root .topbar"), `تم تأكيد الدفع وفتح تنزيل Word و PDF للزبون${commNote}!`);
+      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.approveReceipt)}"]`) || document.querySelector("#app-root .topbar"), `تأكّد الدفع وانفتح تنزيل Word وPDF للطالب${commNote}.`);
     };
   });
 
   document.querySelectorAll("[data-reject-receipt]").forEach((btn) => {
     btn.onclick = async () => {
-      const reason = prompt("سبب رفض الوصل (سيصل للطالب):", "صورة الوصل غير واضحة — يرجى إعادة الرفع");
+      const reason = prompt("ليش رفضت الوصل؟ راح توصل الملاحظة للطالب.", "صورة الوصل مو واضحة. ارفعها مرة ثانية.");
       if (reason === null) return;
       btn.disabled = true;
       const { error } = await supabase.rpc("review_payment_receipt", {
@@ -1469,13 +1420,13 @@ function bindWorkspaceEvents() {
         p_reason: reason,
       });
       if (error) {
-        feedback.error(btn, error.message, () => btn.click());
+        feedback.error(btn, "ما كدرنا نحفظ رفض الوصل. حدّث الوصولات وجرّب مرة ثانية.", () => btn.click());
         btn.disabled = false;
         return;
       }
       await loadWorkspaceData();
       render();
-      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.rejectReceipt)}"]`) || document.querySelector("#app-root .topbar"), "تم رفض الوصل وإرسال إشعار إعادة رفع للزبون");
+      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.rejectReceipt)}"]`) || document.querySelector("#app-root .topbar"), "انرفض الوصل ودزّينا للطالب طلب إعادة الرفع.");
     };
   });
 
@@ -1484,19 +1435,19 @@ function bindWorkspaceEvents() {
     upQr.onchange = async () => {
       const f = upQr.files?.[0];
       if (!f) return;
-      feedback.busy(upQr, "جاري رفع صورة الباركود ومزامنتها لتطبيق الطالب...");
+      feedback.busy(upQr, "دا نرفع صورة الباركود…");
       const path = `active-qr-${Date.now()}.${f.name.split(".").pop() || "png"}`;
       const { error: uErr } = await supabase.storage.from("payment-qr").upload(path, f, { upsert: true });
-      if (uErr) return feedback.error(upQr, uErr.message, () => upQr.dispatchEvent(new Event("change")));
+      if (uErr) return feedback.error(upQr, "ما كدرنا نرفع صورة الباركود.", () => upQr.dispatchEvent(new Event("change")));
       const { data: pub } = supabase.storage.from("payment-qr").getPublicUrl(path);
       const { error: sErr } = await supabase
         .from("payment_settings")
         .update({ qr_storage_path: path, qr_image_url: pub.publicUrl })
         .eq("id", 1);
-      if (sErr) return feedback.error(upQr, sErr.message, () => upQr.dispatchEvent(new Event("change")));
+      if (sErr) return feedback.error(upQr, "انرفعت الصورة، بس ما كدرنا نحفظها كباركود الدفع.", () => upQr.dispatchEvent(new Event("change")));
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("upload-qr-input"), "تم تحديث باركود الدفع الفعّال في تطبيق الطالب فوراً!");
+      feedback.success(document.getElementById("upload-qr-input"), "تحدّث الباركود عند الطالب.");
     };
   }
 
@@ -1514,14 +1465,20 @@ function bindWorkspaceEvents() {
           lock_download_before_payment: document.getElementById("qs-lock").checked,
         })
         .eq("id", 1);
-      if (error) return feedback.error(qrForm.querySelector("button[type=submit]"), error.message, () => qrForm.requestSubmit());
+      if (error) return feedback.error(qrForm.querySelector("button[type=submit]"), "ما كدرنا نحفظ إعدادات الدفع.", () => qrForm.requestSubmit());
       await loadWorkspaceData();
       render();
-      feedback.success(document.querySelector("#qr-settings-form button[type=submit]"), "تم حفظ ومزامنة إعدادات الدفع مع تطبيق الطالب");
+      feedback.success(document.querySelector("#qr-settings-form button[type=submit]"), "حفظنا إعدادات الدفع وتحدّثت عند الطالب.");
     };
   }
 
   // SCREEN 04 EVENTS (PARTNERS)
+  const partnerPicker = document.getElementById("partner-picker");
+  if (partnerPicker) partnerPicker.onchange = () => {
+    state.selectedPartnerId = partnerPicker.value;
+    render();
+    document.getElementById("partner-picker")?.focus();
+  };
   document.querySelectorAll("[data-select-partner]").forEach((card) => {
     card.onclick = () => {
       state.selectedPartnerId = card.dataset.selectPartner;
@@ -1533,17 +1490,17 @@ function bindWorkspaceEvents() {
   if (payPartnerBtn) {
     payPartnerBtn.onclick = async () => {
       const pid = payPartnerBtn.dataset.partnerId;
-      if (!confirm("هل قمت بتحويل المبلغ للشريك وتريد تسجيله كـ «تم التحويل»؟")) return;
+      if (!confirm("حوّلت المبلغ للشريك وتريد تسجّله كتحويل مكتمل؟")) return;
       payPartnerBtn.disabled = true;
       const { data, error } = await supabase.rpc("process_partner_payout", { p_partner_id: pid });
       if (error) {
-        feedback.error(payPartnerBtn, error.message, () => payPartnerBtn.click());
+        feedback.error(payPartnerBtn, "ما كدرنا نسجّل التحويل. حدّث بيانات الشريك وراجع رصيده.", () => payPartnerBtn.click());
         payPartnerBtn.disabled = false;
         return;
       }
       await loadWorkspaceData();
       render();
-      feedback.success(document.getElementById("pay-partner-btn") || document.querySelector(".partner-card.selected") || document.querySelector("#app-root .topbar"), `تم توثيق تحويل ${fmtIQD(data?.paid_iqd)} وإشعار الشريك فوراً!`);
+      feedback.success(document.getElementById("pay-partner-btn") || document.querySelector(".partner-card.selected") || document.querySelector("#app-root .topbar"), `سجّلنا تحويل ${fmtIQD(data?.paid_iqd)} ودزّينا إشعار للشريك.`);
     };
   }
 
@@ -1554,10 +1511,10 @@ function bindWorkspaceEvents() {
         .from("followups_and_revisions")
         .update({ status: "resolved", resolved_at: new Date().toISOString() })
         .eq("id", btn.dataset.resolveFollowup);
-      if (error) return feedback.error(btn, error.message, () => btn.click());
+      if (error) return feedback.error(btn, "ما كدرنا نسكّر المتابعة.", () => btn.click());
       await loadWorkspaceData();
       render();
-      feedback.success(document.querySelector(`[data-resolve-followup="${CSS.escape(btn.dataset.resolveFollowup)}"]`) || document.querySelector("#app-root .topbar"), "تم إغلاق المتابعة");
+      feedback.success(document.querySelector(`[data-resolve-followup="${CSS.escape(btn.dataset.resolveFollowup)}"]`) || document.querySelector("#app-root .topbar"), "انسكرت المتابعة.");
     };
   });
 }
