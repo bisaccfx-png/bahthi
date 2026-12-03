@@ -7,6 +7,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 // ============================================================================
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
+const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
 const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "story"]);
 const WELCOME_BURST_KEY = "bahthi_welcome_burst";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mtWhVwDIRo478dy0RXdlUg_y0jgqx6S";
@@ -61,23 +62,23 @@ const PAYOUT_METHODS = [
 const FAQS = [
   {
     q: "هل يُكتب البحث بالذكاء الاصطناعي؟",
-    a: "لا نهائياً. كل بحث يُعدّ بواسطة فريق أكاديمي بشري مختص بتخصصك مع مصادر ومراجع علمية حقيقية وتوثيق دقيق بعيداً عن أدوات الذكاء الاصطناعي.",
+    a: "لا. يعدّ البحث فريق أكاديمي بشري مختص بتخصصك، بمراجع علمية موثّقة.",
   },
   {
     q: "هل أدفع أي مبلغ قبل أن أرى بحثي؟",
-    a: "أبداً! تعاين كامل صفحات بحثك (100%) بوضع المعاينة المحمية داخل حسابك قبل أن تدفع ديناراً واحداً، وبعد التأكد من الجودة تدفع بالباركود ليُفتح التنزيل فوراً.",
+    a: "تقرأ البحث كاملاً في المعاينة المحمية داخل «بحوثي». بعد الدفع ورفع الوصل، ينفتح تنزيل الملفات.",
   },
   {
     q: "ما عندي عنوان حالياً، هل أقدر أطلب؟",
-    a: "نعم بالتأكيد! اختر «تقديم سريع (بدون عنوان)» وأرسل تخصصك ورقم الواتساب فقط، وسيتواصل معك فريقنا لاقتراح 3 عناوين مميزة وتجهيز الخطة والمنهج بالكامل.",
+    a: "اختر «تقديم سريع (بدون عنوان)». يرسل لك الفريق ثلاثة عناوين مقترحة ويتابع معك تجهيز الخطة والمنهج.",
   },
   {
     q: "كيف أستفيد من برنامج اربح معنا 20%؟",
-    a: "فور إنشاء حسابك تحصل على كود ورابط دعوة فريد (BHT-XXXXXX). كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون 100% من قيمة بحثك مع سحب كاش عبر زين كاش أو كي كارد أو ماستر كارد أو آسيا.",
+    a: "تجد كود الدعوة ورابط المشاركة في «اربح معنا» بعد الدخول. تضاف عمولتك بالدينار العراقي عند دفع الطلب المحال.",
   },
   {
     q: "هل التعديل بعد ملاحظات المشرف مجاني؟",
-    a: "نعم، التعديل مجاني تماماً قبل الاستلام وبعده ولحين إكمال بحثك واعتماده بالكامل من الأستاذ المشرف.",
+    a: "نعم، اطلب التعديل قبل الاستلام أو بعده حتى يعتمد الأستاذ المشرف البحث.",
   },
 ];
 
@@ -207,7 +208,7 @@ const state = {
   selectedOrderId: null,
   lastSubmittedOrder: null,
   authTab: "signup",
-  openFaq: 0,
+  openFaq: -1,
   busy: false,
   realtimeChannel: null,
   wizard: defaultWizard(),
@@ -739,295 +740,139 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
     </header>`;
 }
 
-// SCREEN 00: FULL LANDING PAGE (PagerIQ — Apple Style)
+// SCREEN 00: STUDENT LANDING PAGE
 function renderLanding() {
-  const pkgs = state.packages;
-  const featured = pkgs.find((p) => p.is_popular) || pkgs[2] || pkgs[0];
+  const packages = state.packages;
+  const startingPrice = Math.min(...packages.map((pkg) => pkg.price_iqd));
   return `
     <header class="topbar topbar-dark landing-nav">
-      <div class="brand-wrap" data-go="landing">
-        <img src="./assets/logo-mobile.png" alt="منصة بحثي" />
-        <span class="brand-title" style="color:#fff;">منصة بحثي</span>
+      <div class="brand-wrap">
+        <img src="./assets/logo-mobile.png" alt="" />
+        <span class="brand-title">منصة بحثي</span>
       </div>
-      <div class="topbar-actions">
+      <nav class="topbar-actions" aria-label="تنقل صفحة الهبوط">
         <button class="guide-pill" data-guide="landing"><img src="./assets/mascot.png" alt="" />شرح</button>
-        ${
-          state.user
-            ? `<button class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
-            : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">دخول</button>
-               <button class="pill-btn pill-btn-blue" id="land-start-btn">اطلب الآن</button>`
-        }
-      </div>
+        ${state.user
+          ? `<button class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
+          : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">دخول</button>`}
+        <a class="pill-btn pill-btn-blue landing-nav-prices" href="#landing-prices">الأسعار</a>
+      </nav>
     </header>
 
-    <section class="landing-hero">
-      <div class="landing-hero-tag">${icon("sparkle")} إعداد بحوث التخرج للبكالوريوس في العراق</div>
-      <h1>بحث تخرجك يمّنا.<span>بشغل مرتّب وجودة عالية.</span></h1>
-      <svg class="hero-accent" viewBox="0 0 306 12" fill="none" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="hero-accent-color"><stop stop-color="#7d7aff"/><stop offset="1" stop-color="#0071e3"/></linearGradient>
-        </defs>
-        <path class="hero-accent-line" d="M301 6H5" stroke="url(#hero-accent-color)" stroke-width="5" stroke-linecap="round"/>
-        <circle class="hero-accent-spark" r="3.5" fill="#fff"/>
-      </svg>
-      <p>فريق أكاديمي مختص يكتب بحثك من الصفر — بعيداً عن الذكاء الاصطناعي. تعاين كامل البحث قبل الدفع، وتستلم Word و PDF مع تعديل مجاني حتى الإكمال.</p>
-      <div class="landing-actions">
-        <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك الآن</button>
-        <button class="btn landing-secondary" id="hero-scroll-how">شوف كيف نشتغل ${icon("arrow-down")}</button>
-      </div>
-      <div class="landing-trust">
-        ${icon("check")} معاينة كاملة مجانية قبل الدفع • الأسعار من 35,000 د.ع
+    <section class="landing-hero" aria-labelledby="landing-title">
+      <div class="landing-hero-content">
+        <p class="landing-hero-tag">إعداد بحوث التخرج للبكالوريوس في العراق</p>
+        <h1 id="landing-title">بحث تخرجك يمّنا.<span>تعاينه كاملاً قبل الدفع.</span></h1>
+        <p class="landing-hero-intro">فريق أكاديمي مختص يعدّ بحثك، وتستلمه بصيغتي Word وPDF مع تعديلات مجانية حتى الإكمال.</p>
+        <div class="landing-actions">
+          <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك</button>
+          <button class="btn landing-secondary" id="hero-scroll-how">كيف نشتغل؟ ${icon("arrow-down")}</button>
+        </div>
+        <p class="landing-trust">${state.user ? "" : "تبدأ بحساب طالب · "}الأسعار من <bdi>${fmtIQD(startingPrice)}</bdi></p>
       </div>
 
       <div class="hero-preview-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <div class="row">
-            <img src="./assets/logo-mobile.png" alt="" style="width:22px;height:22px;border-radius:6px;"/>
-            <span style="font-size:11.5px;color:#A1A1A6;">نموذج بحث جاهز • البكالوريوس</span>
-          </div>
-          <span class="badge badge-emerald">جاهز للمعاينة ${icon("check")}</span>
+        <div class="landing-preview-header">
+          <img src="./assets/logo-mobile.png" alt="" />
+          <span>مثال على معاينة البحث</span>
         </div>
-        <div class="mono hero-preview-code" aria-hidden="true">RES-2026-0042</div>
-        <div style="font-weight:800;font-size:15px;color:#fff;">أثر التحول الرقمي على جودة الخدمات المصرفية</div>
-        <div style="font-size:11.5px;color:#8E8E93;margin-top:3px;">جامعة تكريت • كلية الإدارة والاقتصاد • 35 صفحة</div>
-        <div class="grid-2" style="margin-top:10px;">
-          <div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px;">
-            <div style="font-size:11px;font-weight:700;color:#fff;">المبحث الأول</div>
-            <div style="font-size:10.5px;color:#A1A1A6;">المنهجية — بدون مصادر</div>
-          </div>
-          <div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:8px;">
-            <div style="font-size:11px;font-weight:700;color:#fff;">المبحث الثاني والثالث</div>
-            <div style="font-size:10.5px;color:#A1A1A6;">الإطار النظري والتطبيقي</div>
-          </div>
-        </div>
-        <div class="grid-3" style="margin-top:10px;text-align:center;">
-          <div style="background:rgba(0,200,150,0.12);border-radius:10px;padding:6px;">
-            <div style="font-size:11.5px;font-weight:800;color:#34D399;">100% بشري</div>
-            <div style="font-size:10px;color:#A1A1A6;">بدون AI</div>
-          </div>
-          <div style="background:rgba(0,113,227,0.16);border-radius:10px;padding:6px;">
-            <div style="font-size:11.5px;font-weight:800;color:#58A6FF;">2–5 أيام</div>
-            <div style="font-size:10px;color:#A1A1A6;">التسليم السريع</div>
-          </div>
-          <div style="background:rgba(255,255,255,0.08);border-radius:10px;padding:6px;">
-            <div class="hero-format" style="font-size:11.5px;font-weight:800;color:#fff;" aria-label="Word وPDF">Word+PDF</div>
-            <div style="font-size:10px;color:#A1A1A6;">جاهز للطباعة</div>
-          </div>
-        </div>
-        <div class="hero-preview-note">
-          تعاين 35 من 35 صفحة قبل الدفع • تعديل مجاني مستمر
-        </div>
+        <h2>أثر التحول الرقمي على جودة الخدمات المصرفية</h2>
+        <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
+        <ul class="landing-preview-chapters">
+          <li>${icon("check")} المنهجية</li>
+          <li>${icon("check")} الإطار النظري والتطبيقي</li>
+          <li>${icon("check")} النتائج والمصادر</li>
+        </ul>
+        <div class="hero-preview-note">35 من 35 صفحة متاحة للمعاينة في هذا المثال</div>
       </div>
     </section>
 
-    <div class="stat-strip">
-      <div class="stat-tile">
-        <div class="stat-tile-num">100%</div>
-        <div class="stat-tile-title">فريق بشري مختص</div>
-        <div class="stat-tile-sub">بعيداً عن الذكاء الاصطناعي وبمصادر موثّقة</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-num" style="color:var(--emerald-dark);">35/35</div>
-        <div class="stat-tile-title">معاينة قبل الدفع</div>
-        <div class="stat-tile-sub">تقرأ كامل صفحات بحثك قبل أن تدفع ديناراً</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-num" style="color:var(--indigo);">${icon("check-double")}</div>
-        <div class="stat-tile-title">تعديل مجاني مستمر</div>
-        <div class="stat-tile-sub">حتى بعد الاستلام ولحين إكمال بحثك بالكامل</div>
-      </div>
-      <div class="stat-tile">
-        <div class="stat-tile-num" style="color:#D97706;">20%</div>
-        <div class="stat-tile-title">اربح معنا (د.ع)</div>
-        <div class="stat-tile-sub">5 زملاء = بحثك مجاناً 100% + كاش زين كاش</div>
-      </div>
-    </div>
-
-    <ol class="landing-process" aria-label="مراحل تقديم البحث">
-      <li>قدّم تفاصيل بحثك أو اطلب المساعدة في اختيار العنوان</li>
-      <li>تابع إعداد بحثك خلال 2–5 أيام عبر واتساب</li>
-      <li>عاين البحث قبل الدفع ثم حمّل Word و PDF</li>
-    </ol>
-
-    <section id="how-section" class="landing-section">
-      <div class="section-kicker">• كيف نشتغل •</div>
-      <h2 class="h2">ثلاث خطوات، وبدون أي تعقيد.</h2>
-      <p class="sub" style="margin-bottom:14px;">من تقديم الطلب وحتى استلام بحثك جاهزاً للمناقشة والطباعة</p>
-
-      <div class="step-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-blue">لدي عنوان أو تقديم سريع بلا عنوان ${icon("check")}</span>
-          <span class="step-num-pill">01</span>
-        </div>
-        <h3 class="h3">قدّم طلبك بالطريقة اللي تناسبك</h3>
-        <p class="sub">سجّل بيانات الغلاف ومواصفات البحث في 4 خطوات سهلة، أو اختر التقديم السريع إن لم يكن لديك عنوان بعد لنقترح عليك 3 عناوين مميزة.</p>
-      </div>
-
-      <div class="step-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-emerald">2–5 أيام • متابعة واتساب</span>
-          <span class="step-num-pill">02</span>
-        </div>
-        <h3 class="h3">إعداد بشري 100% ومتابعة واتساب</h3>
-        <p class="sub">باحث أكاديمي مختص بقسمك يكتب البحث بمصادر موثّقة وتنضيد تلقائي للغلاف والهوامش على Word، مع إشعارات مستمرة عبر الواتساب.</p>
-      </div>
-
-      <div class="step-card">
-        <div class="row-between" style="margin-bottom:8px;">
-          <span class="badge badge-indigo">QR زين كاش / كي • Word + PDF</span>
-          <span class="step-num-pill">03</span>
-        </div>
-        <h3 class="h3">عاين البحث كاملاً ثم ادفع وحمّل</h3>
-        <p class="sub">تقرأ جميع صفحات بحثك قبل الدفع. بعد التأكد تمسح الباركود وترفع الوصل ليُفتح لك تنزيل Word و PDF فوراً.</p>
-      </div>
+    <section id="how-section" class="landing-section" aria-labelledby="landing-how-title">
+      <h2 class="h2" id="landing-how-title">من الطلب إلى الاستلام</h2>
+      <ol class="landing-steps" role="list">
+        <li class="step-card">
+          <span class="step-num-pill" aria-hidden="true">١</span>
+          <h3 class="h3">قدّم طلبك</h3>
+          <p class="sub">أدخل العنوان ومواصفات البحث، أو اختر التقديم السريع وأرسل تخصصك ورقم واتساب لنقترح عليك ثلاثة عناوين.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-num-pill" aria-hidden="true">٢</span>
+          <h3 class="h3">تابع إعداد بحثك</h3>
+          <p class="sub">يعدّه فريق بشري مختص بمصادر موثّقة خلال <bdi>2–5</bdi> أيام، مع متابعة عبر واتساب. تتوفر البحوث العملية والنظرية.</p>
+        </li>
+        <li class="step-card">
+          <span class="step-num-pill" aria-hidden="true">٣</span>
+          <h3 class="h3">عاين، ثم ادفع وحمّل</h3>
+          <p class="sub">اقرأ جميع الصفحات داخل حسابك. بعد الدفع بالباركود ورفع الوصل، ينفتح تنزيل Word وPDF. تعديلات المشرف مجانية حتى الإكمال.</p>
+        </li>
+      </ol>
     </section>
 
-    <section class="landing-section white landing-services">
-      <div class="section-kicker">• خدمات منصة بحثي</div>
-      <h2 class="h2" style="margin-bottom:12px;">كل ما تحتاجه من الفكرة حتى التخرج.</h2>
-      <div class="grid-2">
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-blue">عملي ونظري</span><div class="stat-tile-title" style="margin-top:6px;">إعداد بحوث التخرج</div><div class="stat-tile-sub">ميداني وتطبيقي، أو نظري ومكتبي، أو يحدده الباحث.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-indigo">3 عناوين</span><div class="stat-tile-title" style="margin-top:6px;">تقديم سريع بلا عنوان</div><div class="stat-tile-sub">أرسل تخصصك فقط ونقترح عليك 3 عناوين مميزة.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">قبل الدفع</span><div class="stat-tile-title" style="margin-top:6px;">معاينة محمية 100%</div><div class="stat-tile-sub">استعرض جميع المباحث والنتائج والمصادر كاملة.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-blue">Word+PDF</span><div class="stat-tile-title" style="margin-top:6px;">تنضيد جاهز للطباعة</div><div class="stat-tile-sub">ضبط تلقائي للغلاف الجامعي والخطوط والهوامش.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-emerald">مجاني ${icon("check")}</span><div class="stat-tile-title" style="margin-top:6px;">تعديل حتى الإكمال</div><div class="stat-tile-sub">تعديلات مجانية مستمرة وفق ملاحظات مشرفك.</div></div>
-        <div class="card" style="margin-bottom:0;"><span class="badge badge-indigo">شرح حي</span><div class="stat-tile-title" style="margin-top:6px;">شرح تفاعلي مدمج</div><div class="stat-tile-sub">دليل تفاعلي يوضح لك كل شاشة بضغطة زر.</div></div>
-      </div>
-    </section>
-
-    <section class="landing-section landing-referral">
-      <div class="section-kicker">• اربح معنا 20% (د.ع)</div>
-      <h2 class="h2">زميل ورا زميل… وبحثك يصير مجاناً.</h2>
-      <p class="sub" style="margin:6px 0 12px;">شارك كودك في كروب مرحلتك. كل زميل يدفع عبر رابطك ينزل لك 20% أوتوماتيكياً بالدينار العراقي، و5 زملاء يغطون بحثك بالكامل.</p>
-      <ul class="landing-referral-benefits">
-        <li>${icon("check")} 5 زملاء × 20% = 100% (استرداد كامل لقيمة بحثك)</li>
-        <li>${icon("check")} سحب كاش عبر زين كاش، كي كارد، ماستر كارد، آسيا</li>
-      </ul>
-
-      <div class="card-dark landing-referral-card">
-        <div style="font-size:11px;color:#34D399;font-weight:700;">تحدي الـ 5 زملاء • تحويل أوتوماتيكي للدينار العراقي</div>
-        <div style="font-size:26px;font-weight:800;margin-top:4px;">22,000 د.ع <span style="font-size:12px;color:#A1A1A6;font-weight:500;">(مثال: زميلان)</span></div>
-        <div class="progress-track" style="margin:10px 0 8px;"><div class="progress-fill" style="width:40%;"></div></div>
-        <div class="referral-slots" aria-hidden="true"><span>${icon("check")}</span><span>${icon("check")}</span><span>٣</span><span>٤</span><span>٥</span></div>
-        <div style="font-size:11.5px;color:#A1A1A6;margin-bottom:12px;">2 من 5 زملاء (40%) • باقي 3 زملاء ويصير بحثك مجاناً!</div>
-        <button class="btn btn-emerald" id="land-go-earn">افتح كودك في اربح معنا 20%</button>
-      </div>
-    </section>
-
-    <section class="landing-section white">
-      <div class="section-kicker">• قوالب ستوري التخرج الرسمي</div>
-      <h2 class="h2">ستوري تخرجك الرسمي… بلمسة واحدة.</h2>
-      <p class="sub" style="margin-bottom:14px;">ارفع صورتك بزي التخرج واختر بين القالب الكريمي الرسمي أو الكحلي الملكي، خصّص ألوان الخلفية وأضف اسم بحثك ورابط حساب الخريج.</p>
-      <div class="grid-2" style="margin-bottom:12px;">
-        <div style="background:#EFECE3;border-radius:16px;padding:14px;text-align:center;border:1px solid #E5E5EA;">
-          <div style="font-size:10px;font-weight:800;color:#78716C;">GRADUATION EDITION ${icon("sparkle")}</div>
-          <img src="./assets/grad-cap.png" alt="" style="width:46px;margin:6px auto;display:block;"/>
-          <div style="font-weight:800;font-size:12.5px;">كريمي رسمي ${icon("check")}</div>
-          <div style="font-size:11px;color:#6E6E73;">دفعة 2027</div>
-        </div>
-        <div style="background:#122347;color:#fff;border-radius:16px;padding:14px;text-align:center;">
-          <div style="font-size:10px;font-weight:800;color:#34D399;">ROYAL NAVY • 2027</div>
-          <img src="./assets/grad-diploma.png" alt="" style="width:54px;margin:6px auto;display:block;"/>
-          <div style="font-weight:800;font-size:12.5px;">كحلي ملكي مائل</div>
-          <div style="font-size:11px;color:#A1A1A6;">حفظ HD • مشاركة فورية</div>
-        </div>
-      </div>
-      <button class="btn btn-dark" id="land-go-story">جرّب قوالب التخرج الآن ${icon("sparkle")}</button>
-    </section>
-
-    <section class="landing-section">
-      <div class="section-kicker">• المقارنة •</div>
-      <h2 class="h2" style="margin-bottom:12px;">منصة بحثي مقابل الطرق التقليدية</h2>
-      <div class="compare-card">
-      ${[
-        ["أسلوب الكتابة والمصادر", "فريق بشري مختص ومصادر أكاديمية موثّقة", "نصوص ذكاء اصطناعي مكررة ومكشوفة للمشرف"],
-        ["الدفع والضمان", "تعاين كامل البحث (35/35 صفحة) قبل أن تدفع", "دفع عربون مسبق قبل رؤية أي صفحة من البحث"],
-        ["ملاحظات المشرف والتعديل", "تعديل مجاني مستمر حتى بعد الاستلام والإكمال", "رسوم إضافية أو تجاهل بعد تسليم الملف"],
-        ["اختيار العنوان والخطة", "تقديم سريع بدون عنوان + اقتراح 3 عناوين مجاناً", "تضطر لتجهيز العنوان والخطة والمصادر بنفسك"],
-        ["المكافآت والعائد المالي للطالب", "اربح 20% كاش (5 زملاء = بحثك مجاناً 100%)", "لا يوجد أي مكافآت أو نظام استرداد للطلبة"],
-      ]
-        .map(
-          ([t, g, b]) => `
-        <div class="compare-row">
-          <div class="compare-row-title">${t}</div>
-          <div class="compare-good">${icon("check")} ${g}</div>
-          <div class="compare-bad">${icon("close")} ${b}</div>
-        </div>`
-        )
-        .join("")}
-      </div>
-    </section>
-
-    <section class="landing-section white landing-prices">
-      <div class="section-kicker">• الأسعار الواضحة •</div>
-      <h2 class="h2">ادفع فقط بعد المعاينة الكاملة.</h2>
-      <p class="sub" style="margin-bottom:14px;">كل باقة تشمل Word و PDF والتنضيد التلقائي والتعديل المجاني</p>
+    <section class="landing-section white landing-prices" id="landing-prices" aria-labelledby="landing-price-title">
+      <h2 class="h2" id="landing-price-title">باقات البحث وأسعارها</h2>
+      <p class="sub landing-section-intro">كل باقة تشمل غلافاً جامعياً وتنسيقاً للطباعة وتسليم Word وPDF. الدفع بعد المعاينة.</p>
       <div class="landing-price-grid">
-      ${pkgs
-        .map(
-          (p) => `
-        <div class="price-card ${p.is_popular ? "featured" : ""}" data-pick-pkg="${p.pages}">
-          <div class="row-between">
-            <div>
-              ${p.is_popular ? `<span class="badge badge-blue" style="margin-bottom:6px;">الأكثر طلباً ${icon("star")}</span>` : ""}
-              <div style="font-weight:800;font-size:15px;">${esc(p.label_ar)}</div>
-              <div class="sub">${esc(p.subtitle_ar)}</div>
-            </div>
-            <div style="text-align:left;">
-              <div class="landing-price">${fmtIQD(p.price_iqd)}</div>
-            </div>
-          </div>
-          ${
-            p.is_popular
-              ? `<div class="price-inclusions">
-                  <div>${icon("check")} إعداد أكاديمي بشري 100% (عملي أو نظري)</div>
-                  <div>${icon("check")} 4 مباحث قياسية + غلاف جامعي رسمي ومصادر موثّقة</div>
-                  <div>${icon("check")} معاينة كاملة قبل الدفع + Word و PDF + تعديل مجاني</div>
-                 </div>
-                 <button class="btn btn-blue" style="margin-top:12px;">ابدأ طلبك الآن — بدون دفع مسبق</button>`
-              : ""
-          }
-        </div>`
-        )
-        .join("")}
+        ${packages.map((pkg) => `
+          <article class="price-card${pkg.is_popular ? " featured" : ""}">
+            ${pkg.is_popular ? `<span class="landing-popular">الأكثر طلباً</span>` : ""}
+            <h3 class="h3">${esc(pkg.label_ar)}</h3>
+            <p class="landing-price"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
+            <p class="sub">${pkg.is_popular ? "4 مباحث قياسية" : esc((pkg.subtitle_ar || "").replace(/\s*•\s*Word\+PDF\s*$/i, ""))}</p>
+            <button class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختر الباقة: ${esc(pkg.label_ar)}">اختر الباقة</button>
+          </article>`).join("")}
       </div>
     </section>
 
-    <section class="landing-section">
-      <div class="section-kicker">• الأسئلة الشائعة</div>
-      <h2 class="h2" style="margin-bottom:12px;">أسئلة تتكرر علينا.</h2>
-      <div class="faq-list">
-      ${FAQS.map(
-        (f, i) => `
-        <div class="faq-item" data-flip-id="faq-${i}">
-          <button class="faq-q" data-faq="${i}" aria-expanded="${state.openFaq === i}">
-            <span>${esc(f.q)}</span>
-            <svg class="faq-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
-              <path d="${state.openFaq === i ? "M4 9H14 M9 9V9" : "M4 9H14 M9 4V14"}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-          </button>
-          ${state.openFaq === i ? `<div class="faq-a">${esc(f.a)}</div>` : ""}
-        </div>`
-      ).join("")}
+    <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
+      <h2 class="h2" id="landing-extras-title">خدمات إضافية للطالب</h2>
+      <div class="landing-extras-grid">
+        <article class="landing-extra">
+          <span class="landing-extra-icon">20%</span>
+          <h3 class="h3">اربح معنا</h3>
+          <p class="sub">تحصل على 20% من قيمة كل طلب مدفوع عبر رابطك. إذا اشترى خمسة زملاء باقةً بسعر باقتك، تغطي العمولة قيمتها بالكامل.</p>
+          <p class="sub">السحب عبر زين كاش، كي كارد، ماستر كارد أو آسيا.</p>
+          <button class="btn landing-outline" id="land-go-earn">${state.user ? "افتح كود الإحالة" : "ادخل بحسابك للحصول على كود الإحالة"}</button>
+        </article>
+        <article class="landing-extra">
+          <div class="landing-story-images" aria-hidden="true">
+            <span><img src="./assets/grad-cap.png" alt="" /></span>
+            <span><img src="./assets/grad-diploma.png" alt="" /></span>
+          </div>
+          <h3 class="h3">قوالب ستوري التخرج</h3>
+          <p class="sub">اختر القالب الكريمي أو الكحلي، وأضف صورتك واسم بحثك ورابط حسابك. خصّص الخلفية واحفظ الستوري بجودة عالية للمشاركة.</p>
+          <button class="btn landing-outline" id="land-go-story">${state.user ? "افتح قوالب الستوري" : "ادخل بحسابك لفتح القوالب"}</button>
+        </article>
       </div>
-      <a class="btn btn-dark landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">
-        عندك سؤال آخر؟ راسلنا عبر واتساب الآن
-      </a>
+    </section>
+
+    <section class="landing-section white" aria-labelledby="landing-faq-title">
+      <h2 class="h2" id="landing-faq-title">أسئلة شائعة</h2>
+      <div class="faq-list">
+        ${FAQS.map((faq, i) => `
+          <div class="faq-item" data-flip-id="faq-${i}">
+            <button class="faq-q" id="landing-faq-q-${i}" data-faq="${i}" aria-controls="landing-faq-a-${i}" aria-expanded="${state.openFaq === i}">
+              <span>${esc(faq.q)}</span>
+              <svg class="faq-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
+                <path d="${state.openFaq === i ? "M4 9H14 M9 9V9" : "M4 9H14 M9 4V14"}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
+          </div>`).join("")}
+      </div>
+      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">راسلنا عبر واتساب</a>
     </section>
 
     <footer class="landing-footer">
-      <div style="text-align:center;margin-bottom:18px;">
-        <img src="./assets/logo-mobile.png" alt="منصة بحثي" style="width:40px;height:40px;border-radius:10px;margin-bottom:8px;" />
-        <h2 class="h2" style="color:#fff;">بحث تخرجك يمّنا. ابدأ اليوم وارتاح.</h2>
-        <p class="sub" style="color:#A1A1A6;">سجّل طلبك خلال دقيقتين — بدون دفع مسبق، ومعاينة كاملة قبل التحميل.</p>
-        <div class="grid-2" style="margin-top:14px;">
-          <button class="btn btn-blue" id="foot-order-btn">ابدأ طلب بحثك الآن</button>
-          <button class="btn" style="background:rgba(255,255,255,0.12);color:#fff;" id="foot-login-btn">حساب الطالب</button>
+      <div class="landing-footer-main">
+        <h2 class="h2">جاهز تبدأ بحثك؟</h2>
+        <div class="landing-actions">
+          <button class="btn btn-blue" id="foot-order-btn">ابدأ طلب بحثك</button>
+          <button class="btn landing-secondary" id="foot-login-btn">حساب الطالب</button>
         </div>
       </div>
-      <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:14px;text-align:center;font-size:11.5px;">
-        <div style="color:#fff;font-weight:700;margin-bottom:4px;">الدفع والسحب: زين كاش • ماستر كارد • كي كارد • آسيا</div>
-        <div>© 2026 منصة بحثي • الدراسات الأولية (البكالوريوس). جميع الحقوق محفوظة.</div>
+      <div class="landing-footer-meta">
+        <span>© 2026 منصة بحثي</span>
+        <span>الدفع والسحب عبر زين كاش، ماستر كارد، كي كارد وآسيا</span>
         <a class="privacy-link" href="./privacy.html">سياسة الخصوصية</a>
       </div>
     </footer>
@@ -2245,9 +2090,11 @@ function bindEvents() {
 
   // LANDING
   const landLogin = document.getElementById("land-login-btn");
-  if (landLogin) landLogin.onclick = () => { state.authTab = "login"; navigate("auth"); };
-  const landStart = document.getElementById("land-start-btn");
-  if (landStart) landStart.onclick = () => navigate("wizard-1");
+  if (landLogin) landLogin.onclick = () => {
+    state.pendingScreen = null;
+    state.authTab = "login";
+    navigate("auth");
+  };
   const heroOrder = document.getElementById("hero-cta-order");
   if (heroOrder) heroOrder.onclick = () => navigate("wizard-1");
   const heroHow = document.getElementById("hero-scroll-how");
@@ -2263,16 +2110,14 @@ function bindEvents() {
   const footOrder = document.getElementById("foot-order-btn");
   if (footOrder) footOrder.onclick = () => navigate("wizard-1");
   const footLogin = document.getElementById("foot-login-btn");
-  if (footLogin) footLogin.onclick = () => { state.authTab = "login"; navigate(state.user ? "home" : "auth"); };
+  if (footLogin) footLogin.onclick = () => {
+    if (state.user) navigate("home");
+    else landLogin.click();
+  };
 
-  document.querySelectorAll("[data-pick-pkg]").forEach((card) => {
-    card.onclick = () => {
-      const pages = Number(card.dataset.pickPkg);
-      const pkg = state.packages.find((p) => Number(p.pages) === pages);
-      if (pkg) {
-        state.wizard.pages_count = pkg.pages;
-        state.wizard.price_iqd = pkg.price_iqd;
-      }
+  document.querySelectorAll("[data-pick-pkg]").forEach((button) => {
+    button.onclick = () => {
+      selectLandingPackage(Number(button.dataset.pickPkg));
       navigate("wizard-1");
     };
   });
@@ -2300,6 +2145,9 @@ function bindEvents() {
       const intendedScreen = GOOGLE_RETURN_SCREENS.has(state.pendingScreen) ? state.pendingScreen : "home";
       try {
         sessionStorage.setItem(GOOGLE_RETURN_SCREEN_KEY, intendedScreen);
+        if (intendedScreen === "wizard-1") {
+          sessionStorage.setItem(GOOGLE_RETURN_PACKAGE_KEY, String(state.wizard.pages_count));
+        }
       } catch {
         // Authentication still works when session storage is unavailable.
       }
@@ -2310,7 +2158,7 @@ function bindEvents() {
         });
         if (error) throw error;
       } catch {
-        takeGoogleReturnScreen();
+        takeGoogleReturn();
         googleButton.disabled = false;
         feedback.error(googleButton, "تعذّر فتح تسجيل Google. حاول مرة أخرى أو استخدم بريدك الإلكتروني.", () => googleButton.click());
       }
@@ -2889,18 +2737,28 @@ function navigateAfterAuth() {
   navigate(destination);
 }
 
-function takeGoogleReturnScreen() {
+function selectLandingPackage(pages) {
+  const pkg = state.packages.find((item) => Number(item.pages) === pages);
+  if (pkg) {
+    state.wizard.pages_count = pkg.pages;
+    state.wizard.price_iqd = pkg.price_iqd;
+  }
+}
+
+function takeGoogleReturn() {
   try {
     const screen = sessionStorage.getItem(GOOGLE_RETURN_SCREEN_KEY);
+    const pages = Number(sessionStorage.getItem(GOOGLE_RETURN_PACKAGE_KEY));
     sessionStorage.removeItem(GOOGLE_RETURN_SCREEN_KEY);
-    return GOOGLE_RETURN_SCREENS.has(screen) ? screen : null;
+    sessionStorage.removeItem(GOOGLE_RETURN_PACKAGE_KEY);
+    return { screen: GOOGLE_RETURN_SCREENS.has(screen) ? screen : null, pages };
   } catch {
-    return null;
+    return { screen: null, pages: 0 };
   }
 }
 
 async function init() {
-  const returnScreen = takeGoogleReturnScreen();
+  const { screen: returnScreen, pages } = takeGoogleReturn();
   const callbackUrl = authCallbackUrl;
   const callbackHash = new URLSearchParams(callbackUrl.hash.slice(1));
   const oauthError = callbackUrl.searchParams.has("error") ||
@@ -2909,6 +2767,7 @@ async function init() {
     (callbackHash.has("access_token") || callbackUrl.searchParams.has("code"));
   const isSignupCallback = callbackHash.get("type") === "signup" && callbackHash.has("access_token");
   await loadPublicConfig();
+  if (returnScreen === "wizard-1" && pages > 0) selectLandingPackage(pages);
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.user) {
     state.user = session.user;
