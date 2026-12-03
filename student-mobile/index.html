@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./feedback.css" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./status-island.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
 <body>
@@ -53,6 +54,14 @@
         <p>خبّينا صفحات البحث مؤقتاً للحماية. ارجع لهاي النافذة حتى تكمّل القراءة.</p>
       </div>
     </div>
+    <aside id="status-island" class="status-island" aria-label="حالة العمليات" hidden>
+      <ul id="status-island-tasks" class="island-panel" aria-label="العمليات الأخيرة" hidden></ul>
+      <button id="status-island-toggle" class="island-toggle" type="button" aria-expanded="false" aria-controls="status-island-tasks">
+        <span class="island-summary"></span>
+        <svg class="island-chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+    </aside>
+    <output class="island-live" id="status-island-live" aria-live="polite" aria-atomic="true"></output>
   </div>
 
   <script defer src="./gsap-vendor.js"></script>
