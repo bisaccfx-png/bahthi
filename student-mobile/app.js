@@ -1,5 +1,6 @@
 import { feedback } from "./feedback.js";
 import { drawIcon, icon, mountStaticIcons } from "./icons.js";
+import { mountFlickCards, renderFlickCard } from "./flick-card.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
@@ -992,11 +993,17 @@ function renderHome() {
         </div>
       </div>` : ""}
 
-      <div class="card-dark">
-        <h1 class="h1" style="color:#fff;font-size:24px;">قدّم طلب بحث</h1>
+      ${renderFlickCard("request-card", "تقديم البحث", `
+        <h1 id="request-card-title" class="h1" style="color:#fff;font-size:24px;">قدّم طلب بحث</h1>
         <p class="sub" style="margin:6px 0 14px;">عندك عنوان؟ اكتب تفاصيل بحثك. بعدك ما عندك؟ اختار التقديم السريع حتى نقترح عليك عناوين.</p>
         <button class="btn btn-blue" data-go="wizard-1">${icon("plus")} قدّم طلبك</button>
-      </div>
+      `, `
+        <div class="flick-request-options">
+          <div><strong>عندي عنوان</strong><span class="sub">اكتب تفاصيل بحثك.</span></div>
+          <div><strong>ما عندي عنوان</strong><span class="sub">اختار التقديم السريع حتى نقترح عليك عناوين.</span></div>
+        </div>
+        <button class="btn btn-blue" data-go="wizard-1">${icon("plus")} قدّم طلبك</button>
+      `)}
 
       <div class="grid-2" style="margin-bottom:12px;">
         <div class="card" style="margin-bottom:0;cursor:pointer;" data-go="my-orders">
@@ -1675,12 +1682,17 @@ function renderEarn() {
   const pct = Math.min(100, Math.round((pt.paid_referrals_count / target) * 100));
   const refUrl = getReferralLink();
   const shareText = `استخدم كودي (${pt.referral_code}) ببحثي. فريق مختص يجهّز بحث تخرّجك وتشوفه قبل لا تدفع: ${refUrl}`;
+  const shareButtons = `
+    <div class="grid-2">
+      <a class="btn btn-sm" style="background:#25D366;color:#052e22;text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">شارك عالواتساب</a>
+      <a class="btn btn-sm" style="background:#2AABEE;color:#fff;text-decoration:none;" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(refUrl)}&text=${encodeURIComponent(shareText)}">شارك بالتليجرام</a>
+    </div>`;
 
   return `
     ${renderTopbar({ title: "اربح ويّانا 20%", backScreen: "home", backLabel: "الرئيسية", guideKey: "earn" })}
     <div class="page-pad">
-      <div class="card-dark">
-        <span class="badge badge-emerald">اربح ويّانا 20% بالدينار العراقي</span>
+      ${renderFlickCard("earn-card", "رصيد الدعوات", `
+        <span class="badge badge-emerald" id="earn-card-title">اربح ويّانا 20% بالدينار العراقي</span>
         <div style="font-size:12px;color:#A1A1A6;margin-top:10px;">رصيدك المتاح للسحب (د.ع)</div>
         <div style="font-size:32px;font-weight:800;color:#fff;margin-top:2px;">${fmtIQD(pt.available_iqd)}</div>
         ${pt.pending_payout_iqd > 0 ? `<div style="font-size:11.5px;color:#FBBF24;">دا يتحوّل: ${fmtIQD(pt.pending_payout_iqd)}</div>` : ""}
@@ -1694,14 +1706,19 @@ function renderEarn() {
             <div style="font-size:11px;color:#A1A1A6;">كود دعوتك</div>
             <div class="mono" style="font-size:16px;font-weight:800;color:#34D399;">${esc(pt.referral_code)}</div>
           </div>
-          <button class="pill-btn pill-btn-emerald" id="copy-ref-btn">انسخ الرابط</button>
+          <button class="pill-btn pill-btn-emerald" id="copy-ref-btn" data-copy-ref>انسخ الرابط</button>
         </div>
 
-        <div class="grid-2">
-          <a class="btn btn-sm" style="background:#25D366;color:#052e22;text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">شارك عالواتساب</a>
-          <a class="btn btn-sm" style="background:#2AABEE;color:#fff;text-decoration:none;" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(refUrl)}&text=${encodeURIComponent(shareText)}">شارك بالتليجرام</a>
+        ${shareButtons}
+      `, `
+        <div class="flick-referral-code">
+          <span class="sub">كود دعوتك</span>
+          <strong class="mono" dir="ltr">${esc(pt.referral_code)}</strong>
+          <span class="sub">${pt.paid_referrals_count} من ${target} زملاء دفعوا طلباتهم من رابطك (${pct}%)</span>
         </div>
-      </div>
+        <button type="button" class="pill-btn pill-btn-emerald flick-copy-back" data-copy-ref>انسخ الرابط</button>
+        ${shareButtons}
+      `)}
 
       <form id="payout-form" class="card">
         <h3 class="h3" style="margin-bottom:10px;">اسحب أرباحك</h3>
@@ -1882,6 +1899,7 @@ function render() {
   };
   window.bahthiMotion?.clearScreen();
   root.innerHTML = (views[state.screen] || renderLanding)();
+  mountFlickCards(root);
   updateBottomNav();
   updatePreviewSecurity();
   bindEvents();
@@ -2507,10 +2525,9 @@ function bindEvents() {
   if (unlockedRev) unlockedRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o, unlockedRev); };
 
   // EARN 20%
-  const copyRef = document.getElementById("copy-ref-btn");
-  if (copyRef) {
+  document.querySelectorAll("[data-copy-ref]").forEach((copyRef) => {
     copyRef.onclick = () => feedback.copy(copyRef, getReferralLink());
-  }
+  });
   document.querySelectorAll("[data-tier]").forEach((b) => {
     b.onclick = async () => {
       const tier = b.dataset.tier;
