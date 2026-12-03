@@ -205,7 +205,7 @@
       }
       document.body.append(layer);
 
-      const hero = root.querySelector(".page-pad > .card-dark");
+      const hero = root.querySelector('[data-flick-card="request-card"]');
       const context = gsap.context(() => {
         const burst = gsap.timeline({
           onComplete: () => {
@@ -679,7 +679,7 @@
   function revealHome(root, welcomeBurst) {
     const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
     const eyebrow = root.querySelector(".page-pad > .eyebrow");
-    const darkHero = root.querySelector(".page-pad > .card-dark");
+    const darkHero = root.querySelector('[data-flick-card="request-card"]');
     const readyBanner = root.querySelector("#home-ready-banner");
     const kpiCards = root.querySelectorAll(".grid-2 > .card");
     const otherCards = root.querySelectorAll(".page-pad > .card:not(#home-ready-banner)");
@@ -697,7 +697,7 @@
         0
       );
       tl.from(
-        darkHero.querySelectorAll(".h1, .sub, .btn"),
+        darkHero.querySelectorAll(".flick-front .h1, .flick-front .sub, .flick-front .btn"),
         { y: 4, opacity: 0.75, duration: 0.18, clearProps: "transform,opacity" },
         0.04
       );
@@ -1061,7 +1061,7 @@
       return;
     }
 
-    const darkCard = root.querySelector(".page-pad > .card-dark");
+    const darkCard = root.querySelector('[data-flick-card="earn-card"]');
     const otherCards = root.querySelectorAll(".page-pad > .card");
     const fill = darkCard?.querySelector(".progress-fill");
     const balanceEl = darkCard?.querySelector("div[style*='font-size:32px']");
