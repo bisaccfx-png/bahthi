@@ -1,5 +1,6 @@
 import { feedback } from "./feedback.js";
 import { drawIcon, icon, mountStaticIcons } from "./icons.js";
+import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -1859,6 +1860,7 @@ function renderStory() {
 // 9. RENDER & EVENT WIRING
 // ============================================================================
 function render() {
+  if (!state.user) clearIslandTasks();
   const root = document.getElementById("screen-root");
   const welcomeBurst = state.screen === "home" && !!state.user && takeWelcomeBurst();
   const views = {
@@ -2471,23 +2473,30 @@ function bindEvents() {
   const downloadDeliverable = async (btn, path, fallbackName) => {
     if (!path) return feedback.warning(btn, "الملف بعده ما مرفوع");
     if (!feedback.busy(btn, "دا ننزّل الملف", true)) return;
+    const retry = () => btn.click();
+    const task = startIslandTask("دا ننزّل الملف", fallbackName, btn, retry);
+    const fail = (message) => {
+      task.error(message);
+      feedback.error(btn, message, retry);
+    };
     try {
       const { data, error } = await supabase.storage.from("deliverables").createSignedUrl(path, 120, { download: fallbackName || true });
       if (error || !data?.signedUrl) {
         const message = feedback.isServiceError(error) ? "انقطع الاتصال أثناء التنزيل. جرّب مرة ثانية." : "تكدر تنزّل الملف من يتأكّد الدفع.";
-        return feedback.error(btn, message, () => btn.click());
+        return fail(message);
       }
       const response = await fetch(data.signedUrl);
       if (!response.ok) throw new Error("Download failed");
-      const url = URL.createObjectURL(await response.blob());
+      const url = URL.createObjectURL(await readIslandDownload(response, task));
       const a = document.createElement("a");
       a.href = url;
       a.download = fallbackName || "bahth-file";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       feedback.downloaded(btn);
+      task.done("تم تنزيل الملف");
     } catch {
-      feedback.error(btn, "ما كدرنا ننزّل الملف.", () => btn.click());
+      fail("ما كدرنا ننزّل الملف.");
     }
   };
   const dlWord = document.getElementById("dl-word-btn");
@@ -2634,6 +2643,8 @@ function bindEvents() {
   if (dlHd) {
     dlHd.onclick = async () => {
       if (!feedback.busy(dlHd, "دا ننزّل الملف", true)) return;
+      const retry = () => dlHd.click();
+      const task = startIslandTask("دا نجهّز صورة الستوري", "PNG · HD", dlHd, retry);
       try {
         const canvas = await exportStoryCanvasHD();
         const a = document.createElement("a");
@@ -2641,8 +2652,11 @@ function bindEvents() {
         a.href = canvas.toDataURL("image/png");
         a.click();
         feedback.downloaded(dlHd);
+        task.done("تم تنزيل صورة الستوري");
       } catch {
-        feedback.error(dlHd, "ما كدرنا ننزّل صورة الستوري.", () => dlHd.click());
+        const message = "ما كدرنا ننزّل صورة الستوري.";
+        task.error(message);
+        feedback.error(dlHd, message, retry);
       }
     };
   }
