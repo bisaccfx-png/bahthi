@@ -118,36 +118,6 @@
     });
   }
 
-  function animateFirstTextNodeNumber(el, options = {}) {
-    if (!el) return;
-    const textNode = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /\d/.test(n.textContent));
-    if (!textNode) return;
-    const original = textNode.textContent;
-    const match = original.match(/^(\s*)([\d,]+)(.*)$/);
-    if (!match) return;
-    const [, lead, numStr, tail] = match;
-    const target = Number(numStr.replace(/,/g, ""));
-    if (!Number.isFinite(target) || target === 0) return;
-
-    const useCommas = numStr.includes(",");
-    const counter = { val: 0 };
-    gsap.to(counter, {
-      val: target,
-      duration: options.duration || 1.0,
-      ease: options.ease || "power2.out",
-      delay: options.delay || 0,
-      scrollTrigger: options.scrollTrigger,
-      onUpdate: () => {
-        const rounded = Math.round(counter.val);
-        const formatted = useCommas ? rounded.toLocaleString("en-US") : String(rounded);
-        textNode.textContent = `${lead}${formatted}${tail}`;
-      },
-      onComplete: () => {
-        textNode.textContent = original;
-      },
-    });
-  }
-
   function addScrollProgressLine(root, theme = "blue") {
     const bar = document.createElement("div");
     bar.className = `gsap-scroll-progress gsap-scroll-progress-${theme}`;
@@ -429,14 +399,10 @@
     const hero = root.querySelector(".landing-hero");
     const heroTag = root.querySelector(".landing-hero-tag");
     const heroH1 = root.querySelector(".landing-hero h1");
-    const accent = root.querySelector(".hero-accent-line");
-    const spark = root.querySelector(".hero-accent-spark");
-    const heroP = root.querySelector(".landing-hero > p");
-    const heroBtns = root.querySelectorAll(".landing-actions .btn");
+    const heroP = root.querySelector(".landing-hero-intro");
+    const heroBtns = root.querySelectorAll(".landing-hero .landing-actions .btn");
     const heroTrust = root.querySelector(".landing-trust");
     const previewCard = root.querySelector(".hero-preview-card");
-    const code = root.querySelector(".hero-preview-code");
-    const formats = root.querySelector(".hero-format");
 
     // Ambient living aurora glow inside hero
     if (hero) {
@@ -497,23 +463,6 @@
         0.1
       );
     }
-    if (accent) {
-      intro.fromTo(accent, { drawSVG: "0%" }, { drawSVG: "100%", duration: 0.72, ease: "power2.inOut" }, 0.24);
-    }
-    if (spark && accent) {
-      intro.fromTo(
-        spark,
-        { opacity: 1, scale: 1.3 },
-        {
-          opacity: 0,
-          scale: 0.5,
-          motionPath: { path: accent, align: accent, alignOrigin: [0.5, 0.5] },
-          duration: 0.68,
-          ease: "power2.inOut",
-        },
-        0.24
-      );
-    }
     if (heroP) {
       intro.from(heroP, { y: 14, opacity: 0, duration: 0.48, clearProps: "transform,opacity" }, 0.3);
     }
@@ -550,7 +499,7 @@
         0.42
       );
 
-      const innerBlocks = previewCard.querySelectorAll(".grid-2 > div, .grid-3 > div, .hero-preview-note");
+      const innerBlocks = previewCard.querySelectorAll(".landing-preview-chapters li, .hero-preview-note");
       if (innerBlocks.length) {
         intro.from(
           innerBlocks,
@@ -563,20 +512,6 @@
           },
           0.62
         );
-      }
-
-      if (code) {
-        intro.to(
-          code,
-          {
-            scrambleText: { text: code.textContent.trim(), chars: "0123456789RES-", revealDelay: 0.1 },
-            duration: 0.58,
-          },
-          0.56
-        );
-      }
-      if (formats) {
-        intro.from(formats, { text: "", duration: 0.36, ease: "none" }, 0.72);
       }
 
       // Gentle scroll parallax on preview card
@@ -592,68 +527,9 @@
       });
     }
 
-    // 4. Stat Strip + Animated Counters
-    const statStrip = root.querySelector(".stat-strip");
-    if (statStrip) {
-      const tiles = statStrip.querySelectorAll(".stat-tile");
-      gsap.from(statStrip, {
-        y: 26,
-        opacity: 0,
-        scale: 0.97,
-        duration: 0.58,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: statStrip, start: "top 92%", once: true },
-      });
-      gsap.from(tiles, {
-        y: 14,
-        opacity: 0,
-        duration: 0.44,
-        stagger: 0.07,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: statStrip, start: "top 90%", once: true },
-      });
-
-      statStrip.querySelectorAll(".stat-tile-num").forEach((numEl, idx) => {
-        const txt = numEl.textContent.trim();
-        if (/\d/.test(txt)) {
-          animateCounterText(numEl, {
-            duration: 0.95,
-            delay: idx * 0.08,
-            scrollTrigger: { trigger: statStrip, start: "top 90%", once: true },
-          });
-        } else {
-          gsap.from(numEl, {
-            scale: 0.55,
-            rotation: -10,
-            duration: 0.52,
-            delay: 0.18,
-            ease: "bahthiSnap",
-            clearProps: "transform",
-            scrollTrigger: { trigger: statStrip, start: "top 90%", once: true },
-          });
-        }
-      });
-    }
-
-    // 5. Process Strip (1 → 2 → 3)
-    const processItems = root.querySelectorAll(".landing-process li");
-    if (processItems.length) {
-      gsap.from(processItems, {
-        x: 24,
-        opacity: 0,
-        duration: 0.48,
-        stagger: 0.11,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".landing-process", start: "top 90%", once: true },
-      });
-    }
-
-    // 6. Section Headers (Kicker + H2 + Sub)
+    // Section headings and introductions
     root.querySelectorAll(".landing-section").forEach((sec) => {
-      const headerEls = sec.querySelectorAll(":scope > .section-kicker, :scope > .h2, :scope > .sub");
+      const headerEls = sec.querySelectorAll(":scope > .h2, :scope > .sub");
       if (headerEls.length) {
         gsap.from(headerEls, {
           y: 18,
@@ -667,7 +543,7 @@
       }
     });
 
-    // 7. How We Work Step Cards (01, 02, 03)
+    // Order steps
     root.querySelectorAll("#how-section .step-card").forEach((card, i) => {
       const pill = card.querySelector(".step-num-pill");
       const tl = gsap.timeline({
@@ -691,135 +567,7 @@
       }
     });
 
-    // 8. Services 6-Card Wave
-    const serviceCards = root.querySelectorAll(".landing-services .card");
-    if (serviceCards.length) {
-      gsap.from(serviceCards, {
-        y: 24,
-        opacity: 0,
-        scale: 0.95,
-        duration: 0.5,
-        stagger: { amount: 0.32, from: "start" },
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".landing-services .grid-2", start: "top 88%", once: true },
-      });
-    }
-
-    // 9. Referral 20% Section — Benefits + Dark Card + Progress + 5 Slots + IQD Counter
-    const refBenefits = root.querySelectorAll(".landing-referral-benefits li");
-    if (refBenefits.length) {
-      gsap.from(refBenefits, {
-        x: 18,
-        opacity: 0,
-        duration: 0.42,
-        stagger: 0.09,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".landing-referral-benefits", start: "top 90%", once: true },
-      });
-    }
-
-    const refCard = root.querySelector(".landing-referral-card");
-    if (refCard) {
-      const fill = refCard.querySelector(".progress-fill");
-      const slots = refCard.querySelectorAll(".referral-slots span");
-      const amountDiv = refCard.querySelector("div[style*='font-size:26px']");
-
-      const refTl = gsap.timeline({
-        scrollTrigger: { trigger: refCard, start: "top 86%", once: true },
-      });
-      refTl.from(refCard, {
-        y: 28,
-        opacity: 0,
-        scale: 0.96,
-        duration: 0.58,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-      });
-      if (fill) {
-        refTl.from(
-          fill,
-          { scaleX: 0, transformOrigin: "right center", duration: 0.85, ease: "power3.out", clearProps: "transform" },
-          0.2
-        );
-      }
-      if (slots.length) {
-        refTl.from(
-          slots,
-          {
-            scale: 0.55,
-            y: 12,
-            opacity: 0,
-            duration: 0.42,
-            stagger: 0.07,
-            ease: "bahthiSnap",
-            clearProps: "transform,opacity",
-          },
-          0.26
-        );
-      }
-      if (amountDiv) {
-        animateFirstTextNodeNumber(amountDiv, {
-          duration: 1.0,
-          delay: 0.15,
-          scrollTrigger: { trigger: refCard, start: "top 86%", once: true },
-        });
-      }
-    }
-
-    // 10. Graduation Story Preview Cards + Floating Assets
-    const storyPreviewBtn = root.querySelector("#land-go-story");
-    const storyPreviewSection = storyPreviewBtn?.closest(".landing-section");
-    if (storyPreviewSection) {
-      const cards = storyPreviewSection.querySelectorAll(".grid-2 > div");
-      if (cards.length === 2) {
-        gsap.from(cards[0], {
-          x: 24,
-          rotation: 4,
-          opacity: 0,
-          duration: 0.62,
-          ease: "bahthiEnter",
-          clearProps: "transform,opacity",
-          scrollTrigger: { trigger: cards[0], start: "top 88%", once: true },
-        });
-        gsap.from(cards[1], {
-          x: -24,
-          rotation: -4,
-          opacity: 0,
-          duration: 0.62,
-          delay: 0.08,
-          ease: "bahthiEnter",
-          clearProps: "transform,opacity",
-          scrollTrigger: { trigger: cards[1], start: "top 88%", once: true },
-        });
-      }
-
-      const capImg = storyPreviewSection.querySelector("img[src*='grad-cap']");
-      const dipImg = storyPreviewSection.querySelector("img[src*='grad-diploma']");
-      if (capImg) {
-        gsap.to(capImg, { y: -5, rotation: -4, duration: 2.6, repeat: -1, yoyo: true, ease: "sine.inOut" });
-      }
-      if (dipImg) {
-        gsap.to(dipImg, { y: -5, rotation: 3.5, duration: 3.0, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 0.4 });
-      }
-    }
-
-    // 11. Comparison Rows
-    const compareRows = root.querySelectorAll(".compare-row");
-    if (compareRows.length) {
-      gsap.from(compareRows, {
-        y: 18,
-        opacity: 0,
-        duration: 0.46,
-        stagger: 0.08,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".compare-card", start: "top 88%", once: true },
-      });
-    }
-
-    // 12. Pricing Cards + Featured Card Emphasis
+    // Pricing cards
     const priceCards = root.querySelectorAll(".landing-prices .price-card");
     if (priceCards.length) {
       gsap.from(priceCards, {
@@ -833,23 +581,9 @@
         scrollTrigger: { trigger: ".landing-price-grid", start: "top 88%", once: true },
       });
 
-      const featured = root.querySelector(".price-card.featured");
-      const inclusions = featured?.querySelectorAll(".price-inclusions > div");
-      if (inclusions?.length) {
-        gsap.from(inclusions, {
-          x: 14,
-          opacity: 0,
-          duration: 0.36,
-          stagger: 0.07,
-          delay: 0.2,
-          ease: "bahthiEnter",
-          clearProps: "transform,opacity",
-          scrollTrigger: { trigger: featured, start: "top 86%", once: true },
-        });
-      }
     }
 
-    // 13. FAQ List Entrance
+    // Frequently asked questions
     const faqItems = root.querySelectorAll(".faq-item");
     if (faqItems.length) {
       gsap.from(faqItems, {
@@ -863,10 +597,10 @@
       });
     }
 
-    // 14. Footer Finale
+    // Footer
     const footer = root.querySelector(".landing-footer");
     if (footer) {
-      const footItems = footer.querySelectorAll("img, .h2, .sub, .grid-2 .btn");
+      const footItems = footer.querySelectorAll(".h2, .landing-actions .btn");
       gsap.from(footItems, {
         y: 20,
         opacity: 0,
@@ -1527,7 +1261,7 @@
           { morphSVG: open ? MINUS_PATH : PLUS_PATH, duration: 0.24, ease: "power2.inOut" }
         );
       }
-      const answer = root.querySelector(".faq-a");
+      const answer = root.querySelector(".faq-a:not([hidden])");
       if (answer) {
         gsap.from(answer, {
           y: -8,
