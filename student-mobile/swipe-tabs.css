@@ -1,0 +1,30 @@
+.swipe-tabs {
+  position: relative;
+  isolation: isolate;
+}
+
+.swipe-tabs, .swipe-tabs-panel { touch-action: pan-y pinch-zoom; }
+[data-swipe-tabs="mode"] { margin-block-start: 10px; }
+
+.swipe-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.11);
+  pointer-events: none;
+}
+
+.swipe-tabs .seg-btn {
+  min-block-size: 44px;
+  transition: color 150ms ease;
+}
+
+.swipe-tabs:has(.swipe-indicator[style]) .seg-btn.active {
+  background: transparent;
+  color: var(--blue);
+  box-shadow: none;
+}
+
+.swipe-tabs .seg-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }

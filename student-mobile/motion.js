@@ -306,7 +306,7 @@
       "click",
       (e) => {
         const target = e.target.closest(
-          "[data-disc], [data-rtype], [data-pages], [data-qassist], [data-tog], [data-auth-tab], [data-tier], [data-pmethod], [data-stpl], [data-swatch], #story-mode-ready, #story-back-edit, [data-faq]"
+          "[data-disc], [data-rtype], [data-pages], [data-qassist], [data-tog], [data-tier], [data-pmethod], [data-stpl], [data-swatch], #story-mode-ready, #story-back-edit, [data-faq]"
         );
         if (!target) return;
 
@@ -324,8 +324,6 @@
           lastInteraction = { type: "chip", selector: `[data-qassist="${CSS.escape(target.dataset.qassist)}"]`, time: Date.now() };
         } else if (target.hasAttribute("data-tog")) {
           lastInteraction = { type: "chip", selector: `[data-tog="${CSS.escape(target.dataset.tog)}"]`, time: Date.now() };
-        } else if (target.hasAttribute("data-auth-tab")) {
-          lastInteraction = { type: "auth-tab", selector: `[data-auth-tab="${CSS.escape(target.dataset.authTab)}"]`, time: Date.now() };
         } else if (target.hasAttribute("data-tier")) {
           lastInteraction = { type: "chip", selector: `[data-tier="${CSS.escape(target.dataset.tier)}"]`, time: Date.now() };
         } else if (target.hasAttribute("data-pmethod")) {
@@ -629,24 +627,7 @@
   // SCREEN 02: AUTH SCREEN
   // =========================================================================
   function revealAuth(root, isEntered) {
-    if (!isEntered && lastInteraction?.type === "auth-tab") {
-      const activeTab = root.querySelector(lastInteraction.selector);
-      if (activeTab) {
-        gsap.fromTo(activeTab, { scale: 0.94 }, { scale: 1, duration: 0.3, ease: "bahthiSnap", clearProps: "transform" });
-      }
-      const fields = root.querySelectorAll("#auth-form .field, #auth-submit-btn");
-      gsap.from(fields, {
-        y: 12,
-        opacity: 0,
-        duration: 0.34,
-        stagger: 0.04,
-        ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-      });
-      const h1 = root.querySelector(".h1");
-      if (h1) gsap.from(h1, { y: 8, opacity: 0.4, duration: 0.28, ease: "bahthiEnter", clearProps: "transform,opacity" });
-      return;
-    }
+    if (!isEntered) return;
 
     const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
     tl.from(root.querySelectorAll(".page-pad > .eyebrow, .page-pad > .h1, .page-pad > .sub"), {
@@ -736,6 +717,7 @@
   // SCREENS 04–07: ORDER WIZARD
   // =========================================================================
   function revealWizard(root, screen, isEntered, prevScreen) {
+    if (isEntered && screen.startsWith("wizard-2") && prevScreen?.startsWith("wizard-2")) return;
     if (!isEntered) {
       // Micro-interaction on same-screen state update (chip / package / toggle click)
       if (lastInteraction?.selector) {
@@ -782,7 +764,7 @@
     const pagePad = root.querySelector(".page-pad");
     const headerEls = root.querySelectorAll(".page-pad > .h1, .page-pad > .sub, .page-pad > .segmented");
     const chips = root.querySelectorAll(".chip-grid .choice-chip");
-    const cards = root.querySelectorAll(".page-pad > .card, .page-pad > .card-dark, .page-pad > .stack-8, .page-pad > .btn");
+    const cards = root.querySelectorAll(".page-pad > .card, .page-pad > .card-dark, .page-pad > .stack-8, .page-pad > .btn, .page-pad > .swipe-tabs-panel");
 
     const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
     if (pagePad && slideX) {
