@@ -49,6 +49,7 @@ const ORDER_FOLDERS = {
   in_progress: { label: "دا تنجهّز", count: "inProgress", color: "#0071E3" },
   awaiting_payment: { label: "بانتظار الدفع", count: "awaitingPayment", color: "#D97706" },
   completed: { label: "طلبات مكتملة", count: "completed", color: "#00C896" },
+  trash: { label: "المحذوفات", count: "trashCount", color: "#8E8E93" },
   full: { label: "عندهم عنوان", count: "fullCount" },
   quick: { label: "بدون عنوان", count: "quickCount" },
 };
@@ -65,7 +66,7 @@ const state = {
   profile: null,
   authTab: "login",
   screen: "orders", // orders | detail | payments | partners | followups
-  folderFilter: "all", // all | new | full | quick | in_progress | awaiting_payment | completed | revision
+  folderFilter: "all",
   followupFilter: "all",
   receiptFilter: "all",
   searchQuery: "",
@@ -127,6 +128,10 @@ function isStaff() {
   return state.profile && ["researcher", "admin"].includes(state.profile.role);
 }
 
+function isInTrash(order) {
+  return order.researcher_trash?.in_trash === true;
+}
+
 function openModal(html) {
   const root = document.getElementById("modal-root");
   root.innerHTML = `<div class="modal-card">${html}</div>`;
@@ -155,7 +160,7 @@ async function loadWorkspaceData() {
   const [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes] = await Promise.all([
     supabase
       .from("research_orders")
-      .select("*, student:profiles!research_orders_student_id_fkey(full_name, email, phone, university)")
+      .select("*, student:profiles!research_orders_student_id_fkey(full_name, email, phone, university), researcher_trash:researcher_order_trash(in_trash)")
       .order("created_at", { ascending: false }),
     supabase
       .from("payment_receipts")
@@ -234,9 +239,10 @@ function setupRealtime() {
 // 5. COMPUTED COUNTS & FILTERS
 // ============================================================================
 function getCounts() {
-  const orders = state.orders;
+  const orders = state.orders.filter((order) => !isInTrash(order));
   return {
     all: orders.length,
+    trashCount: state.orders.length - orders.length,
     newCount: orders.filter((o) => o.status === "new").length,
     fullCount: orders.filter((o) => o.submission_mode === "full").length,
     quickCount: orders.filter((o) => o.submission_mode === "quick").length,
@@ -251,7 +257,9 @@ function getCounts() {
 
 function getFilteredOrders() {
   const q = state.searchQuery.trim().toLowerCase();
+  const showTrash = state.folderFilter === "trash";
   return state.orders.filter((o) => {
+    if (isInTrash(o) !== showTrash) return false;
     if (state.folderFilter === "new" && o.status !== "new") return false;
     if (state.folderFilter === "full" && o.submission_mode !== "full") return false;
     if (state.folderFilter === "quick" && o.submission_mode !== "quick") return false;
@@ -417,6 +425,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
 function renderOrdersScreen() {
   const c = getCounts();
   const list = getFilteredOrders();
+  const showTrash = state.folderFilter === "trash";
 
   const html = `
     <div class="page-head">
@@ -442,19 +451,19 @@ function renderOrdersScreen() {
     <div class="card orders-card">
       <div class="page-head" style="margin-bottom:12px;">
         <div><h2 class="h2">${ORDER_FOLDERS[state.folderFilter]?.label || "الطلبات"}</h2></div>
-        <div class="filter-pills" role="group" aria-label="نوع تقديم الطلب">
+        ${showTrash ? `<p class="sub">تكدر ترجع أي طلب للقائمة من هنانا.</p>` : `<div class="filter-pills" role="group" aria-label="نوع تقديم الطلب">
           ${["full", "quick"].map((key) => {
             const active = state.folderFilter === key;
             return `<button class="fpill ${active ? "active" : ""}" data-folder="${active ? "all" : key}" aria-pressed="${active}">${ORDER_FOLDERS[key].label} (${c[ORDER_FOLDERS[key].count]})</button>`;
           }).join("")}
-        </div>
+        </div>`}
       </div>
 
       ${
         list.length === 0
           ? `<div style="text-align:center;padding:34px 16px;color:var(--muted);">
               <div style="font-size:28px;margin-bottom:6px;">${icon("folder-open")}</div>
-              <div style="font-weight:700;color:var(--ink);">ماكو طلبات بهالقائمة</div>
+              <div style="font-weight:700;color:var(--ink);">${showTrash && !state.searchQuery.trim() ? "المحذوفات فارغة" : "ماكو طلبات بهالقائمة"}</div>
               ${state.searchQuery.trim() ? `<div class="sub">جرّب رقم الطلب أو اسم الطالب.</div>` : ""}
              </div>`
           : `<div class="table-wrap">
@@ -492,7 +501,10 @@ function renderOrdersScreen() {
                             </div>
                           </td>
                           <td><span class="badge ${sm.cls}">${esc(sm.label)}${sm.icon ? icon(sm.icon) : ""}</span></td>
-                          <td><button class="btn btn-blue" data-open-order="${o.id}">افتح الطلب ${icon("chevron-next")}</button></td>
+                          <td><div class="row" style="flex-wrap:wrap;">
+                            ${showTrash ? "" : `<button class="btn btn-blue" data-open-order="${esc(o.id)}">افتح الطلب ${icon("chevron-next")}</button>`}
+                            ${renderOrderTrashButton(o)}
+                          </div></td>
                         </tr>`;
                     })
                     .join("")}
@@ -509,12 +521,28 @@ function renderOrdersScreen() {
   );
 }
 
+function renderOrderTrashButton(order) {
+  const inTrash = isInTrash(order);
+  const label = inTrash ? "استرجع الطلب" : "احذف الطلب";
+  return `<button type="button" class="btn ${inTrash ? "btn-outline" : "btn-soft-red"}" data-order-trash="${esc(order.id)}"
+    aria-label="${label} ${esc(order.order_code)}">${label}</button>`;
+}
+
 // ============================================================================
 // 9. SCREEN 02 — ORDER DETAIL & DUAL FORMAT UPLOAD (WORD + PDF)
 // ============================================================================
 function renderDetailScreen() {
-  const o = state.orders.find((x) => x.id === state.selectedOrderId) || state.orders[0];
+  const o = state.orders.find((x) => x.id === state.selectedOrderId);
   if (!o) return renderOrdersScreen();
+  if (isInTrash(o)) {
+    return renderShell(`
+      <div class="page-head"><h1 class="h1">${esc(o.title)}</h1></div>
+      <div class="card">
+        <p class="sub" style="margin-bottom:12px;">الطلب <bdi>${esc(o.order_code)}</bdi> بالمحذوفات. استرجعه حتى تكمّل الشغل عليه.</p>
+        ${renderOrderTrashButton(o)}
+      </div>`,
+      `<button data-folder="trash">المحذوفات</button> ${icon("chevron-next")} <span class="mono">${esc(o.order_code)}</span>`);
+  }
 
   const hasWord = Boolean(o.word_file_path);
   const hasPdf = Boolean(o.pdf_file_path);
@@ -541,13 +569,14 @@ function renderDetailScreen() {
           ${o.submission_mode === "quick" ? "تقديم سريع" : "بعنوان جاهز"}
         </p>
       </div>
-      <div class="row">
+      <div class="row" style="flex-wrap:wrap;">
         <select id="detail-status-sel" class="select" style="width:auto;" aria-label="حالة الطلب">
           ${Object.entries(STATUS_META)
             .map(([k, m]) => `<option value="${k}" ${o.status === k ? "selected" : ""}>${m.label}</option>`)
             .join("")}
         </select>
         ${phone ? `<a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(phone, waMsg)}">راسل الطالب عالواتساب</a>` : ""}
+        ${renderOrderTrashButton(o)}
       </div>
     </div>
 
@@ -1162,6 +1191,10 @@ function bindWorkspaceEvents() {
   document.querySelectorAll("[data-screen]").forEach((el) => {
     el.onclick = () => {
       state.screen = el.dataset.screen;
+      if (state.screen === "orders" && state.folderFilter === "trash") {
+        state.folderFilter = "all";
+        state.searchQuery = "";
+      }
       if (state.screen === "payments") state.receiptFilter = el.dataset.receiptView || "all";
       if (state.screen === "followups") state.followupFilter = "all";
       render();
@@ -1170,6 +1203,7 @@ function bindWorkspaceEvents() {
 
   document.querySelectorAll("[data-folder]").forEach((el) => {
     el.onclick = () => {
+      if ((state.folderFilter === "trash") !== (el.dataset.folder === "trash")) state.searchQuery = "";
       state.folderFilter = el.dataset.folder;
       state.screen = "orders";
       render();
@@ -1191,10 +1225,33 @@ function bindWorkspaceEvents() {
     };
   });
 
+  document.querySelectorAll("[data-order-trash]").forEach((button) => {
+    button.onclick = async () => {
+      const order = state.orders.find((item) => item.id === button.dataset.orderTrash);
+      if (!order || !isStaff()) return;
+      const inTrash = !isInTrash(order);
+      if (inTrash && !confirm(`تنقل الطلب ${order.order_code} للمحذوفات؟ تكدر تسترجعه بعدين. الطلب وملفاته يبقن بحساب الطالب.`)) return;
+      button.disabled = true;
+      const { data, error } = await supabase.from("researcher_order_trash")
+        .upsert({ order_id: order.id, in_trash: inTrash }, { onConflict: "order_id" })
+        .select("in_trash")
+        .single();
+      if (error || data?.in_trash !== inTrash) {
+        button.disabled = false;
+        feedback.error(button, inTrash ? "ما كدرنا ننقل الطلب للمحذوفات." : "ما كدرنا نسترجع الطلب.", () => button.click());
+        return;
+      }
+      const currentOrder = state.orders.find((item) => item.id === order.id);
+      if (currentOrder) currentOrder.researcher_trash = data;
+      render();
+      feedback.success(document.getElementById("refresh-data-btn"), inTrash ? "نقلنا الطلب للمحذوفات." : "رجّعنا الطلب لقائمة الطلبات.");
+    };
+  });
+
   const search = document.getElementById("global-search");
   if (search) {
     search.oninput = () => {
-      if (!state.searchQuery.trim() || state.screen !== "orders") state.folderFilter = "all";
+      if (state.screen !== "orders" || (state.folderFilter !== "trash" && !state.searchQuery.trim())) state.folderFilter = "all";
       state.searchQuery = search.value;
       if (state.screen !== "orders") state.screen = "orders";
       render();
