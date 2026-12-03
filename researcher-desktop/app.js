@@ -76,6 +76,10 @@ const state = {
   previewDrafts: new Map(),
   deliverableUploads: new Set(),
   notifyingOrders: new Set(),
+  receiptDecisions: new Set(),
+  resolvingFollowups: new Set(),
+  dismissedFollowupPreviews: new Set(),
+  qrUploadPending: false,
   syncStatus: "connecting",
   refreshStatus: "idle",
   refreshTimer: 0,
@@ -791,7 +795,7 @@ function renderPaymentsScreen() {
                                 ${
                                   r.status === "pending"
                                     ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">أكّد الدفع ${icon("check")}</button>
-                                       <button class="btn btn-soft-red" data-reject-receipt="${r.id}">ارفض الوصل</button>`
+                                       <div data-reject-receipt="${esc(r.id)}"></div>`
                                     : ""
                                 }
                               </div>
@@ -814,14 +818,11 @@ function renderPaymentsScreen() {
         <h2 class="h2" style="color:#fff;text-align:center;">إعدادات باركود الدفع</h2>
         <p class="sub" style="color:#A1A1A6;text-align:center;">هذا الباركود يطلع للطالب بشاشة الدفع.</p>
 
-        <div class="qr-preview-box">
+        <div class="qr-preview-box" id="researcher-qr-preview">
           ${ps.qr_image_url ? `<img src="${esc(ps.qr_image_url)}" alt="باركود الدفع" />` : `<p class="sub">بعد ما مرفوع باركود للدفع.</p>`}
         </div>
 
-        <label class="btn btn-blue btn-block" for="upload-qr-input" style="cursor:pointer;margin-bottom:14px;">
-          ارفع صورة الباركود ${icon("upload")}
-        </label>
-        <input id="upload-qr-input" type="file" accept="image/*" class="hidden" />
+        <div id="researcher-qr-upload"></div>
 
         <form id="qr-settings-form">
           <div class="field">
@@ -911,7 +912,8 @@ function renderPartnersScreen() {
                   <p class="sub">
                     طريقة السحب: <strong>${esc(PAYOUT_LABELS[active.payout_method] || "زين كاش")}</strong>
                     <span class="ltr">${esc(active.payout_account || "غير محدد")}</span> •
-                    أقل مبلغ للسحب ${fmtIQD(minPayout)} ${Number(active.available_iqd) >= Number(minPayout) ? `· يكدر يسحب ${icon("check")}` : ""}
+                    أقل مبلغ للسحب <span data-payout-minimum="${esc(fmtIQD(minPayout))}">${fmtIQD(minPayout)}</span>
+                    ${Number(active.available_iqd) >= Number(minPayout) ? `· يكدر يسحب ${icon("check")}` : ""}
                   </p>
                 </div>
                 <button class="btn btn-emerald" id="pay-partner-btn" data-partner-id="${active.id}" ${Number(active.available_iqd) <= 0 ? "disabled" : ""}>
@@ -990,6 +992,8 @@ function renderFollowupsScreen() {
       </div>
     </div>
 
+    ${state.followupFilter === "all" && openItems.length ? '<section class="card" id="researcher-followup-previews" aria-label="معاينات آخر المتابعات"></section>' : ""}
+
     <div class="folder-grid three" role="group" aria-label="تصفية المتابعات">
       ${Object.entries(FOLLOWUP_CATEGORIES).map(([key, category]) => {
         const active = state.followupFilter === key;
@@ -1026,7 +1030,7 @@ function renderFollowupsScreen() {
                       const cm = FOLLOWUP_CATEGORIES[f.category] || { label: f.category, cls: "badge-blue" };
                       const phone = f.order?.whatsapp_phone || f.student?.phone || "";
                       return `
-                        <tr>
+                        <tr id="followup-${esc(f.id)}" tabindex="-1">
                           <td>
                             <div style="font-weight:800;">${esc(f.title)}</div>
                             <div class="sub">${esc(f.details || "")}</div>
@@ -1037,7 +1041,7 @@ function renderFollowupsScreen() {
                             <div class="row" style="flex-wrap:wrap;">
                               <button class="btn btn-blue" data-open-order="${f.order_id}">افتح الطلب</button>
                               <a class="btn btn-soft-emerald" target="_blank" rel="noopener" href="${waUrl(phone, `هلا ${f.student?.full_name || ""}، بخصوص طلبك ${f.order?.order_code || ""}: ${f.title}`)}">واتساب</a>
-                              <button class="btn btn-outline" data-resolve-followup="${f.id}">سكّر المتابعة ${icon("check")}</button>
+                              <div data-resolve-followup="${esc(f.id)}"></div>
                             </div>
                           </td>
                         </tr>`;
@@ -1094,6 +1098,13 @@ function render(restoreRefreshFocus = false) {
       copyCode: (button, code) => feedback.copy(button, code),
       notify: notifyOrderReady,
       receipts: { value: state.receiptFilter, show: showReceipts },
+    },
+    review: {
+      uploadQr: uploadPaymentQr,
+      rejectReceipt,
+      resolveFollowup,
+      followups: document.getElementById("researcher-followup-previews") ? recentFollowups() : [],
+      hideFollowupPreview: (id) => state.dismissedFollowupPreviews.add(id),
     },
   });
   workspaceWidgets.updateStatus(state.syncStatus, state.refreshStatus, restoreRefreshFocus);
@@ -1286,6 +1297,120 @@ function bindReceiptFilter() {
   return show;
 }
 
+function recentFollowups() {
+  const formatTime = new Intl.DateTimeFormat("ar-IQ", { month: "short", day: "numeric" });
+  return state.followups.filter(
+    (item) => item.status !== "resolved" && !state.dismissedFollowupPreviews.has(item.id),
+  ).slice(0, 3).map((item) => {
+    const time = item.created_at ? new Date(item.created_at) : null;
+    return {
+      id: item.id,
+      title: item.title,
+      category: FOLLOWUP_CATEGORIES[item.category]?.label || item.category,
+      orderCode: item.order?.order_code,
+      time: time && Number.isFinite(time.getTime()) ? formatTime.format(time) : "",
+    };
+  });
+}
+
+async function uploadPaymentQr(file) {
+  if (!isStaff() || state.screen !== "payments") throw new Error("افتح إعدادات الدفع حتى ترفع الباركود.");
+  if (state.qrUploadPending) throw new Error("انتظر حتى يكتمل رفع الصورة الأولى.");
+  const user = state.user;
+  state.qrUploadPending = true;
+  const ext = file.name.match(/\.([a-z0-9]{1,12})$/i)?.[1] || "png";
+  const path = `active-qr-${Date.now()}.${ext}`;
+  try {
+    const bucket = supabase.storage.from("payment-qr");
+    const { error: uploadError } = await bucket.upload(path, file, { upsert: true });
+    if (uploadError) throw new Error("ما كدرنا نرفع صورة الباركود.");
+    if (state.user !== user) return;
+    const { data: url } = bucket.getPublicUrl(path);
+    const settings = { qr_storage_path: path, qr_image_url: url.publicUrl };
+    const { error } = await supabase.from("payment_settings").update(settings).eq("id", 1);
+    if (error) throw new Error("انرفعت الصورة، بس ما كدرنا نحفظها كباركود الدفع.");
+    if (state.user !== user) return;
+    Object.assign(state.paymentSettings, settings);
+    const preview = document.getElementById("researcher-qr-preview");
+    if (preview) {
+      const image = new Image();
+      image.alt = "باركود الدفع";
+      image.src = settings.qr_image_url;
+      preview.replaceChildren(image);
+    }
+  } finally {
+    if (state.user === user) state.qrUploadPending = false;
+  }
+}
+
+async function rejectReceipt(id, reason) {
+  if (!isStaff() || state.screen !== "payments" || !state.receipts.some((r) => r.id === id && r.status === "pending")) {
+    throw new Error("هذا الوصل ما عاد بانتظار المراجعة.");
+  }
+  if (state.receiptDecisions.has(id)) throw new Error("هذا الوصل دا ينراجع. انتظر لحظة.");
+  const user = state.user;
+  state.receiptDecisions.add(id);
+  try {
+    const { error } = await supabase.rpc("review_payment_receipt", {
+      p_receipt_id: id,
+      p_decision: "rejected",
+      p_reason: reason,
+    });
+    if (error) throw new Error("ما كدرنا نحفظ الرفض. تأكّد من حالة الوصل وجرّب مرة ثانية.");
+    if (state.user !== user) return;
+    const receipt = state.receipts.find((r) => r.id === id);
+    if (receipt) receipt.status = "rejected";
+    try {
+      await loadWorkspaceData();
+    } catch (error) {
+      console.error("Receipt review refresh failed", error);
+    }
+    if (state.user !== user || state.screen !== "payments") return;
+    const restoreFocus = document.activeElement?.closest("[data-reject-receipt]");
+    render();
+    if (restoreFocus) document.getElementById("researcher-receipt-results")?.focus({ preventScroll: true });
+    receiptReviewFeedback(id, "انرفض الوصل ودزّينا للطالب طلب إعادة الرفع.");
+  } finally {
+    if (state.user === user) state.receiptDecisions.delete(id);
+  }
+}
+
+function receiptReviewFeedback(id, message) {
+  const target = document.querySelector(`[data-result-receipt="${CSS.escape(id)}"]`) || document.querySelector("#app-root .topbar");
+  feedback.success(target, message);
+}
+
+async function resolveFollowup(id) {
+  const followup = state.followups.find((item) => item.id === id && item.status !== "resolved");
+  if (!isStaff() || !followup || state.resolvingFollowups.has(id)) return;
+  const user = state.user;
+  state.resolvingFollowups.add(id);
+  try {
+    const resolved_at = new Date().toISOString();
+    const { error } = await supabase.from("followups_and_revisions")
+      .update({ status: "resolved", resolved_at }).eq("id", id);
+    if (error) throw error;
+    if (state.user !== user) return;
+    const record = state.followups.find((item) => item.id === id);
+    if (record) Object.assign(record, { status: "resolved", resolved_at });
+    if (state.screen !== "followups") return;
+    const restoreFocus = document.activeElement?.closest("[data-resolve-followup]");
+    render();
+    if (restoreFocus) {
+      const heading = document.querySelector("#app-root .content h2");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    }
+    feedback.success(document.querySelector("#app-root .topbar"), "انسكرت المتابعة.");
+  } catch {
+    if (state.user === user) feedback.error(document.querySelector(`[data-resolve-followup="${CSS.escape(id)}"]`), "ما كدرنا نسكّر المتابعة. جرّب مرة ثانية.");
+  } finally {
+    if (state.user === user) state.resolvingFollowups.delete(id);
+  }
+}
+
 async function uploadDeliverable(format, file) {
   const order = state.orders.find(({ id }) => id === state.selectedOrderId);
   if (!isStaff() || !order || isInTrash(order) || state.screen !== "detail") return;
@@ -1450,6 +1575,10 @@ function bindWorkspaceEvents() {
       state.previewDrafts.clear();
       state.deliverableUploads.clear();
       state.notifyingOrders.clear();
+      state.receiptDecisions.clear();
+      state.resolvingFollowups.clear();
+      state.dismissedFollowupPreviews.clear();
+      state.qrUploadPending = false;
       render();
     };
   }
@@ -1541,66 +1670,35 @@ function bindWorkspaceEvents() {
     };
   });
 
-  document.querySelectorAll("[data-approve-receipt]").forEach((btn) => {
-    btn.onclick = async () => {
-      btn.disabled = true;
-      const { data, error } = await supabase.rpc("review_payment_receipt", {
-        p_receipt_id: btn.dataset.approveReceipt,
-        p_decision: "confirmed",
-      });
-      if (error) {
-        feedback.error(btn, "ما كدرنا نأكّد الدفع. حدّث الوصولات حتى تشوف آخر حالة.", () => btn.click());
-        btn.disabled = false;
-        return;
+  document.querySelectorAll("[data-approve-receipt]").forEach((button) => {
+    button.onclick = async () => {
+      const id = button.dataset.approveReceipt;
+      if (state.receiptDecisions.has(id)) return;
+      const user = state.user;
+      state.receiptDecisions.add(id);
+      button.disabled = true;
+      try {
+        const { data, error } = await supabase.rpc("review_payment_receipt", {
+          p_receipt_id: id,
+          p_decision: "confirmed",
+        });
+        if (error) throw error;
+        if (state.user !== user) return;
+        const receipt = state.receipts.find((r) => r.id === id);
+        if (receipt) receipt.status = "confirmed";
+        await loadWorkspaceData();
+        if (state.user !== user || state.screen !== "payments") return;
+        const commNote = data?.commission_iqd ? " + إضافة عمولة " + fmtIQD(data.commission_iqd) : "";
+        render();
+        receiptReviewFeedback(id, "تأكّد الدفع وانفتح تنزيل Word وPDF للطالب" + commNote + ".");
+      } catch {
+        if (state.user === user) feedback.error(button, "ما كدرنا نأكّد الدفع. حدّث الوصولات حتى تشوف آخر حالة.", () => button.click());
+      } finally {
+        if (state.user === user) state.receiptDecisions.delete(id);
+        button.disabled = false;
       }
-      await loadWorkspaceData();
-      const commNote = data?.commission_iqd ? ` + إضافة عمولة ${fmtIQD(data.commission_iqd)}` : "";
-      render();
-      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.approveReceipt)}"]`) || document.querySelector("#app-root .topbar"), `تأكّد الدفع وانفتح تنزيل Word وPDF للطالب${commNote}.`);
     };
   });
-
-  document.querySelectorAll("[data-reject-receipt]").forEach((btn) => {
-    btn.onclick = async () => {
-      const reason = prompt("ليش رفضت الوصل؟ راح توصل الملاحظة للطالب.", "صورة الوصل مو واضحة. ارفعها مرة ثانية.");
-      if (reason === null) return;
-      btn.disabled = true;
-      const { error } = await supabase.rpc("review_payment_receipt", {
-        p_receipt_id: btn.dataset.rejectReceipt,
-        p_decision: "rejected",
-        p_reason: reason,
-      });
-      if (error) {
-        feedback.error(btn, "ما كدرنا نحفظ رفض الوصل. حدّث الوصولات وجرّب مرة ثانية.", () => btn.click());
-        btn.disabled = false;
-        return;
-      }
-      await loadWorkspaceData();
-      render();
-      feedback.success(document.querySelector(`[data-result-receipt="${CSS.escape(btn.dataset.rejectReceipt)}"]`) || document.querySelector("#app-root .topbar"), "انرفض الوصل ودزّينا للطالب طلب إعادة الرفع.");
-    };
-  });
-
-  const upQr = document.getElementById("upload-qr-input");
-  if (upQr) {
-    upQr.onchange = async () => {
-      const f = upQr.files?.[0];
-      if (!f) return;
-      feedback.busy(upQr, "دا نرفع صورة الباركود…");
-      const path = `active-qr-${Date.now()}.${f.name.split(".").pop() || "png"}`;
-      const { error: uErr } = await supabase.storage.from("payment-qr").upload(path, f, { upsert: true });
-      if (uErr) return feedback.error(upQr, "ما كدرنا نرفع صورة الباركود.", () => upQr.dispatchEvent(new Event("change")));
-      const { data: pub } = supabase.storage.from("payment-qr").getPublicUrl(path);
-      const { error: sErr } = await supabase
-        .from("payment_settings")
-        .update({ qr_storage_path: path, qr_image_url: pub.publicUrl })
-        .eq("id", 1);
-      if (sErr) return feedback.error(upQr, "انرفعت الصورة، بس ما كدرنا نحفظها كباركود الدفع.", () => upQr.dispatchEvent(new Event("change")));
-      await loadWorkspaceData();
-      render();
-      feedback.success(document.getElementById("upload-qr-input"), "تحدّث الباركود عند الطالب.");
-    };
-  }
 
   const qrForm = document.getElementById("qr-settings-form");
   if (qrForm) {
@@ -1655,19 +1753,7 @@ function bindWorkspaceEvents() {
     };
   }
 
-  // SCREEN 05 EVENTS (FOLLOWUPS)
-  document.querySelectorAll("[data-resolve-followup]").forEach((btn) => {
-    btn.onclick = async () => {
-      const { error } = await supabase
-        .from("followups_and_revisions")
-        .update({ status: "resolved", resolved_at: new Date().toISOString() })
-        .eq("id", btn.dataset.resolveFollowup);
-      if (error) return feedback.error(btn, "ما كدرنا نسكّر المتابعة.", () => btn.click());
-      await loadWorkspaceData();
-      render();
-      feedback.success(document.querySelector(`[data-resolve-followup="${CSS.escape(btn.dataset.resolveFollowup)}"]`) || document.querySelector("#app-root .topbar"), "انسكرت المتابعة.");
-    };
-  });
+
 }
 
 // ============================================================================

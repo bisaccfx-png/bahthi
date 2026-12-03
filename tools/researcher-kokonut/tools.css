@@ -5,6 +5,7 @@
 @source "./researcher-tools.tsx";
 @source "./workspace-widgets.tsx";
 @source "./workspace-actions.tsx";
+@source "./research-review.tsx";
 @source "./vendor";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -306,4 +307,133 @@
 
 .receipt-tabs .receipt-active-text {
   color: var(--card-bg);
+}
+
+[data-reject-receipt]:has([data-expanded="true"]) {
+  flex-basis: 100%;
+  width: min(100%, 320px);
+}
+
+.receipt-rejection[data-expanded="true"] {
+  display: block;
+  min-width: 0;
+}
+
+.receipt-rejection button[aria-haspopup] {
+  background: var(--red-tint);
+  color: var(--red);
+  border: 0;
+  cursor: pointer;
+}
+
+.receipt-rejection textarea {
+  border: 0;
+  font: inherit;
+}
+
+.receipt-rejection form button {
+  border: 0;
+  cursor: pointer;
+}
+
+.receipt-rejection .morph-cancel {
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.morph-receipt-note,
+.morph-receipt-error {
+  padding: 0 12px 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.morph-receipt-error {
+  color: var(--red);
+}
+
+#researcher-qr-upload {
+  margin-bottom: 16px;
+}
+
+.researcher-qr-upload li,
+.researcher-followup-stack li {
+  min-width: 0;
+  list-style: none;
+}
+
+.researcher-qr-upload button:not(.group\/zone) {
+  border: 0;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.researcher-qr-upload .qr-upload-in-flight {
+  width: 42%;
+  animation: qr-upload-slide 1s ease-in-out infinite alternate;
+}
+
+@keyframes qr-upload-slide {
+  to { translate: 135% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .researcher-qr-upload .qr-upload-in-flight { animation: none; }
+}
+
+#researcher-followup-previews .researcher-followup-stack {
+  max-width: none;
+}
+
+.researcher-followup-stack button {
+  cursor: pointer;
+}
+
+.researcher-followup-stack button[aria-expanded] {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card-bg);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.researcher-followup-stack article > div p:first-child {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.researcher-followup-stack .followup-preview-icon {
+  color: var(--blue);
+}
+
+.followup-preview-link {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+tr[id^="followup-"] {
+  scroll-margin-block-start: 82px;
+}
+
+tr[id^="followup-"]:target,
+tr[id^="followup-"]:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+[data-resolve-followup] .researcher-followup-hold {
+  min-width: 0;
+  min-height: 35px;
+  padding-inline: 8px;
+  cursor: pointer;
+}
+
+.payout-minimum-marker {
+  display: inline-block;
+  padding-inline: 3px;
+  font-weight: 700;
+  color: var(--ink);
 }

@@ -7,6 +7,7 @@ import StackedEmptyState from "./vendor/stacked-empty-state";
 import { StatusIsland, type IslandTask } from "./vendor/status-island";
 import SwitchButton from "./vendor/switch-button";
 import { mountWorkspaceActions, type WorkspaceActions } from "./workspace-actions";
+import { mountResearchReview, type ReviewOptions } from "./research-review";
 
 type Theme = "light" | "dark";
 type SyncStatus = "connecting" | "connected" | "disconnected";
@@ -17,6 +18,7 @@ type WidgetOptions = {
   counts?: { all: number; completed: number; inProgress: number; awaitingPayment: number };
   refresh?: () => void;
   actions?: WorkspaceActions;
+  review?: ReviewOptions;
 };
 
 const syncTasks: Record<SyncStatus, IslandTask> = {
@@ -96,6 +98,7 @@ export function mountWorkspaceWidgets(container: HTMLElement, options: WidgetOpt
   const syncHost = container.querySelector<HTMLElement>("#researcher-sync");
   const syncRoot = createWidget(syncHost);
   const { updateUpload } = mountWorkspaceActions(container, createWidget, options.actions);
+  mountResearchReview(container, createWidget, options.review);
 
   for (const host of container.querySelectorAll<HTMLElement>("[data-researcher-empty]")) {
     const kind = host.dataset.researcherEmpty as keyof typeof emptyIcons;
