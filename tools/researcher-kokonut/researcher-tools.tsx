@@ -8,6 +8,7 @@ import ActionSearchBar, { type CommandItem } from "./action-search-bar";
 import "./tools.css";
 
 export { normalizeSearch } from "./action-search-bar";
+export { mountWorkspaceWidgets } from "./workspace-widgets";
 
 type Order = {
   id: string;

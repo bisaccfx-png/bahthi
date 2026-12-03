@@ -3,6 +3,8 @@
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./action-search-bar.tsx";
 @source "./researcher-tools.tsx";
+@source "./workspace-widgets.tsx";
+@source "./vendor";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 .bahthi-tools {
@@ -52,4 +54,127 @@
 }
 .bahthi-tools .rtl-direction {
   transform: scaleX(-1);
+}
+
+#researcher-theme {
+  display: flex;
+  flex-shrink: 0;
+}
+
+#researcher-theme button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+#researcher-theme button:focus-visible,
+.researcher-sync-island button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+#researcher-refresh {
+  display: flex;
+  min-height: 34px;
+}
+
+#researcher-refresh .researcher-refresh {
+  padding: 5px 10px;
+  color: var(--ink);
+}
+
+#researcher-refresh .researcher-refresh[data-status="success"] {
+  background: var(--emerald-tint);
+  color: var(--emerald);
+}
+
+#researcher-refresh .researcher-refresh[data-status="error"] {
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.researcher-empty {
+  padding-block: 26px;
+}
+
+#researcher-activity {
+  margin-block-end: 16px;
+  min-height: 160px;
+}
+
+#researcher-activity .researcher-activity-card {
+  max-width: none;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card-bg);
+}
+
+.researcher-activity-card .activity-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.researcher-activity-card .activity-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding-inline-start: 10px;
+  list-style: none;
+}
+
+.researcher-activity-card li > span:first-child {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+@media (max-width: 550px) {
+  .researcher-activity-card .activity-content {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .researcher-activity-card .activity-legend {
+    width: 100%;
+    padding: 0;
+    text-align: center;
+  }
+}
+
+#researcher-sync {
+  min-height: 35px;
+}
+
+.researcher-sync-island button,
+.researcher-sync-island li {
+  min-width: 0;
+}
+
+.researcher-sync-island .island-surface {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+
+.researcher-sync-island button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+[data-connection="connected"] .researcher-sync-island .island-surface {
+  background: var(--emerald-tint);
+}
+
+[data-connection="disconnected"] .researcher-sync-island .island-surface {
+  background: var(--red-tint);
+}
+
+.researcher-sync-island ul {
+  min-width: 0;
+  list-style: none;
 }

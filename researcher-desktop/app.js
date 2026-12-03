@@ -1,6 +1,6 @@
 import { feedback } from "./feedback.js";
 import { icon } from "./icons.js";
-import { mountResearcherTools, normalizeSearch } from "./researcher-tools.js";
+import { mountResearcherTools, mountWorkspaceWidgets, normalizeSearch } from "./researcher-tools.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -74,7 +74,9 @@ const state = {
   selectedOrderId: null,
   selectedPartnerId: null,
   previewDrafts: new Map(),
-  realtimeOnline: false,
+  syncStatus: "connecting",
+  refreshStatus: "idle",
+  refreshTimer: 0,
   realtimeChannel: null,
   orders: [],
   receipts: [],
@@ -157,6 +159,7 @@ async function loadProfile() {
 
 async function loadWorkspaceData() {
   if (!isStaff()) return;
+  const user = state.user;
 
   const [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes] = await Promise.all([
     supabase
@@ -175,6 +178,7 @@ async function loadWorkspaceData() {
     supabase.rpc("get_staff_partners_overview"),
   ]);
 
+  if (user !== state.user) return;
   if (ordersRes.data) state.orders = ordersRes.data;
   if (receiptsRes.data) state.receipts = receiptsRes.data;
   if (followupsRes.data) state.followups = followupsRes.data;
@@ -182,6 +186,7 @@ async function loadWorkspaceData() {
   if (Array.isArray(partnersRes.data)) {
     state.partners = partnersRes.data;
   }
+  return [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes].every((result) => !result.error);
 }
 
 function setupRealtime() {
@@ -190,6 +195,7 @@ function setupRealtime() {
     state.realtimeChannel = null;
   }
   if (!isStaff()) return;
+  state.syncStatus = "connecting";
 
   state.realtimeChannel = supabase
     .channel("researcher-workspace-live")
@@ -226,13 +232,8 @@ function setupRealtime() {
       render();
     })
     .subscribe((status) => {
-      state.realtimeOnline = status === "SUBSCRIBED";
-      const pill = document.getElementById("sync-status-label");
-      if (pill) {
-        pill.textContent = state.realtimeOnline
-          ? "متصل بمنصة الطالب"
-          : "دا نزامن ويّا منصة الطالب…";
-      }
+      state.syncStatus = status === "SUBSCRIBED" ? "connected" : "disconnected";
+      workspaceWidgets?.updateStatus(state.syncStatus, state.refreshStatus);
     });
 }
 
@@ -295,7 +296,7 @@ function renderAuthGate() {
               <div class="brand-sub">دخول فريق بحثي</div>
             </div>
           </div>
-          <button class="theme-btn" id="toggle-theme-btn" title="تبديل الوضع" aria-label="تبديل الوضع">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
+          <div id="researcher-theme"></div>
         </div>
 
         ${
@@ -355,7 +356,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
               <div class="brand-sub">لوحة الباحث</div>
             </div>
           </div>
-          <button class="theme-btn" id="toggle-theme-btn" title="الوضع الفاتح / الداكن" aria-label="الوضع الفاتح / الداكن">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
+          <div id="researcher-theme"></div>
         </div>
 
         <div id="researcher-tools"></div>
@@ -392,10 +393,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
         </div>
 
         <div class="sidebar-footer">
-          <div class="sync-pill">
-            <span class="sync-dot"></span>
-            <span id="sync-status-label">${state.realtimeOnline ? "متصل بمنصة الطالب" : "دا نربط بمنصة الطالب…"}</span>
-          </div>
+          <div id="researcher-sync"></div>
           <div class="row-between" style="padding:0 4px;font-size:11.5px;color:var(--muted);">
             <span>${esc(state.profile?.full_name || "باحث")}</span>
             <button id="desk-signout" style="background:none;border:none;color:var(--red);font:inherit;font-weight:700;cursor:pointer;">خروج</button>
@@ -408,7 +406,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
           <div class="breadcrumb">${breadcrumbHtml}</div>
           <div class="topbar-meta">
             ${topPillText ? `<span class="meta-pill">${esc(topPillText)}</span>` : ""}
-            <button class="btn btn-outline" id="refresh-data-btn" style="padding:5px 10px;">${icon("refresh")} حدّث البيانات</button>
+            <div id="researcher-refresh"></div>
           </div>
         </header>
         <main class="content">${mainHtml}</main>
@@ -420,6 +418,10 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
 // ============================================================================
 // 8. SCREEN 01 — ORDERS & 4 APPLE 3D FOLDERS
 // ============================================================================
+function emptyState(kind, title, description = "") {
+  return `<div data-researcher-empty="${kind}" data-empty-title="${esc(title)}" data-empty-description="${esc(description)}"></div>`;
+}
+
 function renderOrdersScreen() {
   const c = getCounts();
   const list = getFilteredOrders();
@@ -446,6 +448,8 @@ function renderOrdersScreen() {
         </button>`).join("")}
     </div>` : ""}
 
+    ${c.all && state.folderFilter === "all" && !state.searchQuery.trim() ? '<div id="researcher-activity"></div>' : ""}
+
     <div class="card orders-card">
       <div class="page-head" style="margin-bottom:12px;">
         <div><h2 class="h2">${ORDER_FOLDERS[state.folderFilter]?.label || "الطلبات"}</h2></div>
@@ -464,11 +468,11 @@ function renderOrdersScreen() {
 
       ${
         list.length === 0
-          ? `<div style="text-align:center;padding:34px 16px;color:var(--muted);">
-              <div style="font-size:28px;margin-bottom:6px;">${icon("folder-open")}</div>
-              <div style="font-weight:700;color:var(--ink);">${showTrash && !state.searchQuery.trim() ? "المحذوفات فارغة" : "ماكو طلبات بهالقائمة"}</div>
-              ${state.searchQuery.trim() ? `<div class="sub">جرّب رقم الطلب أو اسم الطالب.</div>` : ""}
-             </div>`
+          ? state.searchQuery.trim()
+            ? emptyState("search", "ماكو طلبات بهالقائمة", "جرّب رقم الطلب أو اسم الطالب.")
+            : showTrash
+              ? emptyState("trash", "المحذوفات فارغة")
+              : emptyState("orders", "ماكو طلبات بهالقائمة")
           : `<div class="table-wrap">
               <table>
                 <thead>
@@ -748,7 +752,7 @@ function renderPaymentsScreen() {
         </div>
         ${
           receipts.length === 0
-            ? `<div style="text-align:center;padding:30px 14px;color:var(--muted);">${state.receiptFilter === "pending" ? "ماكو وصولات تحتاج مراجعة هسّه." : "بعد ماكو وصولات مرفوعة."}</div>`
+            ? emptyState("payments", state.receiptFilter === "pending" ? "ماكو وصولات تحتاج مراجعة هسّه." : "بعد ماكو وصولات مرفوعة.")
             : `<div class="table-wrap">
                 <table>
                   <thead>
@@ -1000,7 +1004,7 @@ function renderFollowupsScreen() {
       <h2 class="h2" style="font-size:16px;margin-bottom:12px;">${FOLLOWUP_CATEGORIES[state.followupFilter]?.label || "كل المتابعات المفتوحة"}</h2>
       ${
         visibleItems.length === 0
-          ? `<div style="text-align:center;padding:28px;color:var(--muted);">${icon("check")} ماكو متابعات مفتوحة بهالقائمة.</div>`
+          ? emptyState("followups", "ماكو متابعات مفتوحة بهالقائمة.")
           : `<div class="table-wrap">
               <table>
                 <thead>
@@ -1052,13 +1056,16 @@ function renderFollowupsScreen() {
 // 13. RENDER & EVENT BINDING
 // ============================================================================
 let unmountResearcherTools;
+let workspaceWidgets;
 
-function render() {
+function render(restoreRefreshFocus = false) {
   unmountResearcherTools?.();
   unmountResearcherTools = undefined;
+  workspaceWidgets?.destroy();
   const root = document.getElementById("app-root");
   if (!state.user || !isStaff()) {
     root.innerHTML = renderAuthGate();
+    workspaceWidgets = mountWorkspaceWidgets(root, { theme: state.theme, changeTheme });
     bindAuthEvents();
     return;
   }
@@ -1071,6 +1078,13 @@ function render() {
     followups: renderFollowupsScreen,
   };
   root.innerHTML = (views[state.screen] || renderOrdersScreen)();
+  workspaceWidgets = mountWorkspaceWidgets(root, {
+    theme: state.theme,
+    changeTheme,
+    refresh: refreshWorkspace,
+    counts: document.getElementById("researcher-activity") ? getCounts() : undefined,
+  });
+  workspaceWidgets.updateStatus(state.syncStatus, state.refreshStatus, restoreRefreshFocus);
   bindWorkspaceEvents();
   const trash = state.screen === "orders" && state.folderFilter === "trash";
   unmountResearcherTools = mountResearcherTools(document.getElementById("researcher-tools"), {
@@ -1087,20 +1101,35 @@ function render() {
   });
 }
 
-function bindThemeToggle() {
-  const btn = document.getElementById("toggle-theme-btn");
-  if (btn) {
-    btn.onclick = () => {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      localStorage.setItem("bahth_desk_theme", state.theme);
-      document.documentElement.setAttribute("data-theme", state.theme);
-      render();
-    };
+function changeTheme(theme) {
+  state.theme = theme;
+  localStorage.setItem("bahth_desk_theme", theme);
+  document.documentElement.setAttribute("data-theme", theme);
+}
+
+async function refreshWorkspace() {
+  if (state.refreshStatus === "pending" || !isStaff()) return;
+  const user = state.user;
+  window.clearTimeout(state.refreshTimer);
+  state.refreshStatus = "pending";
+  workspaceWidgets?.updateStatus(state.syncStatus, state.refreshStatus);
+  let refreshed = false;
+  try {
+    refreshed = await loadWorkspaceData();
+  } catch (error) {
+    console.error("Workspace refresh failed", error);
   }
+  if (state.user !== user) return;
+  state.refreshStatus = refreshed ? "success" : "error";
+  const restoreFocus = document.activeElement?.id === "refresh-data-btn";
+  render(restoreFocus);
+  state.refreshTimer = window.setTimeout(() => {
+    state.refreshStatus = "idle";
+    workspaceWidgets?.updateStatus(state.syncStatus, state.refreshStatus);
+  }, refreshed ? 2500 : 5000);
 }
 
 function bindAuthEvents() {
-  bindThemeToggle();
   document.querySelectorAll("[data-atab]").forEach((b) => {
     b.onclick = () => { state.authTab = b.dataset.atab; render(); };
   });
@@ -1220,7 +1249,6 @@ function showOrder(id) {
 }
 
 function bindWorkspaceEvents() {
-  bindThemeToggle();
 
   const clearSearch = document.getElementById("clear-order-search");
   if (clearSearch) clearSearch.onclick = () => {
@@ -1277,18 +1305,9 @@ function bindWorkspaceEvents() {
       const currentOrder = state.orders.find((item) => item.id === order.id);
       if (currentOrder) currentOrder.researcher_trash = data;
       render();
-      feedback.success(document.getElementById("refresh-data-btn"), inTrash ? "نقلنا الطلب للمحذوفات." : "رجّعنا الطلب لقائمة الطلبات.");
+      feedback.success(document.getElementById("researcher-refresh"), inTrash ? "نقلنا الطلب للمحذوفات." : "رجّعنا الطلب لقائمة الطلبات.");
     };
   });
-
-  const refreshBtn = document.getElementById("refresh-data-btn");
-  if (refreshBtn) {
-    refreshBtn.onclick = async () => {
-      await loadWorkspaceData();
-      render();
-      feedback.success(document.getElementById("refresh-data-btn"), "تحدّثت البيانات.");
-    };
-  }
 
   const signout = document.getElementById("desk-signout");
   if (signout) {
@@ -1297,6 +1316,8 @@ function bindWorkspaceEvents() {
       if (state.realtimeChannel) supabase.removeChannel(state.realtimeChannel);
       state.user = null;
       state.profile = null;
+      state.refreshStatus = "idle";
+      window.clearTimeout(state.refreshTimer);
       state.previewDrafts.clear();
       render();
     };
