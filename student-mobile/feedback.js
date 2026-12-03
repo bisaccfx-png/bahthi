@@ -114,7 +114,7 @@ function attach(target, level, text, options = {}) {
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "feedback-retry";
-    retry.textContent = "إعادة المحاولة";
+    retry.textContent = "جرّب مرة ثانية";
     retry.onclick = () => {
       clear(target);
       if (anchor.matches("button, select, input:not(.hidden)")) anchor.focus({ preventScroll: true });
@@ -215,9 +215,9 @@ document.addEventListener("invalid", (event) => {
   if (!event.target.form) return;
   event.preventDefault();
   const input = event.target;
-  const text = input.validity.valueMissing ? input.dataset.feedbackRequired || "يرجى إكمال هذا الحقل."
-    : input.validity.typeMismatch && input.type === "email" ? "أدخل بريدًا إلكترونيًا صالحًا."
-    : input.validity.tooShort ? `أدخل ${input.minLength} أحرف على الأقل.`
+  const text = input.validity.valueMissing ? input.dataset.feedbackRequired || "كمّل هالحقل."
+    : input.validity.typeMismatch && input.type === "email" ? "تأكّد من كتابة بريدك الإلكتروني."
+    : input.validity.tooShort ? `اكتب ${input.minLength} أحرف على الأقل.`
     : input.validationMessage;
   invalidFields.push([input, text]);
   if (invalidFields.length === 1) queueMicrotask(() => {
@@ -235,7 +235,7 @@ function softNotice(text, level = "info") {
   const dismiss = () => { if (notice === state) { notice = null; remove(state); } };
   close.className = "feedback-close";
   close.type = "button";
-  close.setAttribute("aria-label", "إغلاق التنبيه");
+  close.setAttribute("aria-label", "سكّر التنبيه");
   close.innerHTML = graphic("close");
   close.onclick = dismiss;
   node.append(close);
@@ -258,15 +258,15 @@ export const feedback = {
   error: (target, text, retry) => attach(target, "error", text, { retry }),
   success: (target, text = "تم") => attach(target, "success", text, { chip: text === "تم", duration: 3.2 }),
   pulse: (target) => { if (target?.isConnected) animateIn(target, "chip"); },
-  copied: (target) => attach(target, "success", "تم النسخ", { chip: true, duration: 1.6 }),
+  copied: (target) => attach(target, "success", "نسخناه", { chip: true, duration: 1.6 }),
   busy: (target, text, chip = false) => active.get(target)?.level !== "busy" && attach(target, "busy", text, { chip }),
-  downloaded: (target, text = "تم التنزيل") => attach(target, "success", text, { chip: true, duration: 1.6 }),
+  downloaded: (target, text = "نزل الملف") => attach(target, "success", text, { chip: true, duration: 1.6 }),
   async copy(target, text) {
     try {
       await navigator.clipboard.writeText(text);
       feedback.copied(target);
     } catch {
-      feedback.error(target, "تعذّر النسخ.", () => feedback.copy(target, text));
+      feedback.error(target, "ما كدرنا ننسخ. جرّب مرة ثانية.", () => feedback.copy(target, text));
     }
   },
 };
