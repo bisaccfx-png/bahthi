@@ -86,7 +86,6 @@ const SCREEN_GUIDES = {
   landing: {
     title: "شلون تستخدم منصة بحثي؟",
     badge: "شرح ببيانات تجريبية",
-    closeLabel: "سكّر",
     doneLabel: "تمام، كمّل",
     steps: [
       "قدّم طلبك واختار الباقة حسب عدد الصفحات. الأسعار تبدي من 35,000 د.ع وما تدفع شي بالبداية.",
@@ -515,7 +514,7 @@ function openInteractiveGuide(key, trigger) {
           <h3 class="h3" style="margin-top:3px;">${esc(g.title)}</h3>
         </div>
       </div>
-      <button class="pill-btn" id="close-guide-btn">${esc(g.closeLabel || "سكّر")}</button>
+      <button class="pill-btn" id="close-guide-btn">اغلق</button>
     </div>
     <div class="stack-8" style="margin-bottom:14px;">
       ${g.steps
