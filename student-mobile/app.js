@@ -1,6 +1,7 @@
 import { feedback } from "./feedback.js";
 import { drawIcon, icon, mountStaticIcons } from "./icons.js";
 import { mountFlickCards, renderFlickCard } from "./flick-card.js";
+import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
@@ -903,11 +904,8 @@ function renderAuth() {
       <h1 class="h1" style="margin-bottom:6px;">${isSignup ? "سوّي حسابك" : "ادخل لحسابك"}</h1>
       <p class="sub" style="margin-bottom:14px;">${isSignup ? "نسجّل بياناتك حتى نستخدمها بغلاف بحثك وتتابع طلبك من حسابك." : "من حسابك تتابع بحوثك وتوصل لملفاتك."}</p>
 
-      <div class="segmented">
-        <button class="seg-btn ${isSignup ? "active" : ""}" data-auth-tab="signup">حساب جديد</button>
-        <button class="seg-btn ${!isSignup ? "active" : ""}" data-auth-tab="login">عندي حساب</button>
-      </div>
-
+      ${renderSwipeTabs("auth", "حساب الطالب", "data-auth-tab", [["signup", "حساب جديد"], ["login", "عندي حساب"]], state.authTab)}
+      <div class="swipe-tabs-panel" id="auth-panel" role="tabpanel" aria-labelledby="auth-tab-${state.authTab}">
       ${
         savedRef && isSignup
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);padding:10px 12px;">
@@ -965,6 +963,7 @@ function renderAuth() {
       </button>
       <div style="text-align:center;font-size:11.5px;color:var(--ink-3);margin-top:8px;">
         <a class="privacy-link" href="./privacy.html">سياسة الخصوصية</a>
+      </div>
       </div>
     </div>
   `;
@@ -1079,6 +1078,8 @@ function renderWizard1() {
 }
 
 // SCREEN 05A: WIZARD STEP 2 (Full Specs)
+const submissionModes = [["full", "عندي عنوان"], ["quick", "ما عندي عنوان"]];
+
 function renderWizard2A() {
   const w = state.wizard;
   return `
@@ -1087,11 +1088,8 @@ function renderWizard2A() {
       <div class="step-bar"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg"></div><div class="step-seg"></div></div>
       <h1 class="h1" style="font-size:23px;">تفاصيل بحثك</h1>
 
-      <div class="segmented" style="margin-top:10px;">
-        <button class="seg-btn active" data-mode="full">عندي عنوان</button>
-        <button class="seg-btn" data-mode="quick">ما عندي عنوان</button>
-      </div>
-
+      ${renderSwipeTabs("mode", "طريقة تقديم البحث", "data-mode", submissionModes, "full")}
+      <div class="swipe-tabs-panel" id="mode-panel" role="tabpanel" aria-labelledby="mode-tab-full">
       <div class="card">
         <div class="field">
           <label for="w-title">عنوان البحث المعتمد *</label>
@@ -1174,6 +1172,7 @@ function renderWizard2A() {
       </div>
 
       <button class="btn btn-blue" id="w2a-next">كمّل للمرفقات</button>
+      </div>
     </div>
   `;
 }
@@ -1187,11 +1186,8 @@ function renderWizard2B() {
       <div class="step-bar three"><div class="step-seg done"></div><div class="step-seg done"></div><div class="step-seg"></div></div>
       <h1 class="h1" style="font-size:23px;">قدّم بدون عنوان</h1>
 
-      <div class="segmented" style="margin-top:10px;">
-        <button class="seg-btn" data-mode="full">عندي عنوان</button>
-        <button class="seg-btn active" data-mode="quick">ما عندي عنوان</button>
-      </div>
-
+      ${renderSwipeTabs("mode", "طريقة تقديم البحث", "data-mode", submissionModes, "quick")}
+      <div class="swipe-tabs-panel" id="mode-panel" role="tabpanel" aria-labelledby="mode-tab-quick">
       <div class="card" style="background:var(--indigo-tint);border-color:rgba(94,92,230,0.25);">
         <div style="font-weight:800;color:var(--indigo-dark);font-size:13.5px;">خلّينا نساعدك بالعنوان</div>
         <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">دزّ رقم واتساب حتى نتواصل وياك ونقترح 3 عناوين ونرتّب تفاصيل البحث.</div>
@@ -1252,6 +1248,7 @@ function renderWizard2B() {
       </div>
 
       <button class="btn btn-blue" id="w2b-next">راجع طلبك</button>
+      </div>
     </div>
   `;
 }
@@ -1903,6 +1900,7 @@ function render() {
   updateBottomNav();
   updatePreviewSecurity();
   bindEvents();
+  mountSwipeTabs(root);
   window.bahthiMotion?.animateScreen(root, state.screen, welcomeBurst);
   if (state.screen === "preview") {
     hydrateProtectedPdfPreview();
