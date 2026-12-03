@@ -74,6 +74,8 @@ const state = {
   selectedOrderId: null,
   selectedPartnerId: null,
   previewDrafts: new Map(),
+  deliverableUploads: new Set(),
+  notifyingOrders: new Set(),
   syncStatus: "connecting",
   refreshStatus: "idle",
   refreshTimer: 0,
@@ -570,11 +572,10 @@ function renderDetailScreen() {
     <div class="page-head">
       <div>
         <h1 class="h1">${esc(o.title)}</h1>
-        <p class="sub">
-          <button type="button" class="copy-order-code mono" id="copy-order-code" data-order-code="${esc(o.order_code)}"
-            aria-label="انسخ رقم الطلب ${esc(o.order_code)}" title="انسخ رقم الطلب">${esc(o.order_code)} ${icon("copy")}</button> • ${esc(o.student_names)} •
-          ${o.submission_mode === "quick" ? "تقديم سريع" : "بعنوان جاهز"}
-        </p>
+        <div class="order-code-row">
+          <div data-copy-order-code="${esc(o.order_code)}"></div>
+          <p class="sub">${esc(o.student_names)} • ${o.submission_mode === "quick" ? "تقديم سريع" : "بعنوان جاهز"}</p>
+        </div>
       </div>
       <div class="row" style="flex-wrap:wrap;">
         <select id="detail-status-sel" class="select" style="width:auto;" aria-label="حالة الطلب">
@@ -593,7 +594,8 @@ function renderDetailScreen() {
       <div class="step-pill-box ${notified || o.download_unlocked ? "done" : uploadedCount === 2 ? "active" : ""}">${notified || o.download_unlocked ? icon("check") : ""} 3. إشعار المعاينة</div>
     </div>
 
-    <div class="split-detail">
+    <div id="researcher-order-index"></div>
+    <div class="split-detail" id="researcher-order-sections">
       <!-- RIGHT COLUMN: STUDENT DETAILS -->
       <div>
         <div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.28);">
@@ -605,7 +607,7 @@ function renderDetailScreen() {
 
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
-            <h2 class="h2" style="font-size:16px;">تفاصيل الطلب</h2>
+            <h2 class="h2" style="font-size:16px;" data-order-section tabindex="-1">تفاصيل الطلب</h2>
             <span class="badge badge-blue">نموذج (1)</span>
           </div>
 
@@ -656,7 +658,7 @@ function renderDetailScreen() {
       <div>
         <div class="card">
           <div class="row-between" style="margin-bottom:6px;">
-            <h2 class="h2" style="font-size:16px;">ملفات التسليم</h2>
+            <h2 class="h2" style="font-size:16px;" data-order-section tabindex="-1">ملفات التسليم</h2>
             <span class="badge ${uploadedCount === 2 ? "badge-emerald" : "badge-amber"}">${uploadedCount} من 2</span>
           </div>
           ${!hasWord || !hasPdf ? `<p class="sub" style="margin-bottom:12px;">كمّل رفع الملفّين حتى تكدر تدزّ الإشعار.</p>` : ""}
@@ -673,8 +675,9 @@ function renderDetailScreen() {
                 </div>
               </div>
               <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "بدّل Word" : "ارفع Word"} ${icon("upload")}</label>
-              <input id="upload-word-input" type="file" accept=".doc,.docx" class="hidden" />
+              <input id="upload-word-input" type="file" accept=".doc,.docx" class="researcher-file-picker" />
             </div>
+            <div id="researcher-upload-word"></div>
           </div>
 
           <div class="upload-slot pdf">
@@ -689,15 +692,16 @@ function renderDetailScreen() {
                 </div>
               </div>
               <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "بدّل PDF" : "ارفع PDF"} ${icon("upload")}</label>
-              <input id="upload-pdf-input" type="file" accept=".pdf" class="hidden" />
+              <input id="upload-pdf-input" type="file" accept=".pdf" class="researcher-file-picker" />
             </div>
+            <div id="researcher-upload-pdf"></div>
           </div>
 
           ${hasPdf && !o.preview_pdf_path ? `<p class="sub" style="margin-top:8px;">بعد ما مرفوعة نسخة المعاينة. بدّل PDF حتى ترفعها.</p>` : ""}
         </div>
 
         <div class="dark-panel">
-          <h2 class="h2" style="color:#fff;">معاينة الطالب</h2>
+          <h2 class="h2" style="color:#fff;" data-order-section tabindex="-1">معاينة الطالب</h2>
           <p class="sub" style="color:#A1A1A6;margin:4px 0 14px;">
             من تدزّ الإشعار، تنفتح المعاينة بحساب الطالب.
           </p>
@@ -711,9 +715,9 @@ function renderDetailScreen() {
               </div>`;
             }).join("")}
           </details>
-          <button class="btn btn-emerald btn-block" id="notify-ready-btn" ${uploadedCount < 2 ? "disabled" : ""}>
-            ${notified ? "حدّث المعاينة ودزّ الإشعار" : "دزّ إشعار الجاهزية"} ${icon("check")}
-          </button>
+          <div id="researcher-notify"
+            data-disabled="${uploadedCount < 2 || state.notifyingOrders.has(o.id)}"
+            data-notify-label="${notified ? "حدّث المعاينة ودزّ الإشعار" : "دزّ إشعار الجاهزية"}"></div>
         </div>
       </div>
     </div>
@@ -732,7 +736,7 @@ function renderDetailScreen() {
 function renderPaymentsScreen() {
   const ps = state.paymentSettings;
   const pending = state.receipts.filter((receipt) => receipt.status === "pending");
-  const receipts = state.receiptFilter === "pending" ? pending : [
+  const receipts = [
     ...pending,
     ...state.receipts.filter((receipt) => receipt.status !== "pending"),
   ];
@@ -745,15 +749,12 @@ function renderPaymentsScreen() {
       <div class="card">
         <div class="page-head" style="margin-bottom:12px;">
           <h2 class="h2" style="font-size:16px;">وصولات الدفع</h2>
-          <div class="filter-pills" role="group" aria-label="تصفية الوصولات">
-            <button class="fpill ${state.receiptFilter === "all" ? "active" : ""}" data-receipt-filter="all" aria-pressed="${state.receiptFilter === "all"}">الكل (${state.receipts.length})</button>
-            <button class="fpill ${state.receiptFilter === "pending" ? "active" : ""}" data-receipt-filter="pending" aria-pressed="${state.receiptFilter === "pending"}">تحتاج مراجعة (${pending.length})</button>
-          </div>
+          <div id="researcher-receipt-tabs" data-all-count="${receipts.length}" data-pending-count="${pending.length}"></div>
         </div>
+        <div id="researcher-receipt-results" role="tabpanel" tabindex="0">
         ${
-          receipts.length === 0
-            ? emptyState("payments", state.receiptFilter === "pending" ? "ماكو وصولات تحتاج مراجعة هسّه." : "بعد ماكو وصولات مرفوعة.")
-            : `<div class="table-wrap">
+          receipts.length > 0
+            ? `<div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
@@ -766,7 +767,7 @@ function renderPaymentsScreen() {
                       .map((r) => {
                         const comm = r.order?.referrer_id ? Math.round(r.amount_iqd * 0.2) : 0;
                         return `
-                          <tr>
+                          <tr data-receipt-status="${esc(r.status)}">
                             <td>
                               <div class="row">
                                 <span class="avatar">${esc(initialChar(r.student?.full_name))}</span>
@@ -801,7 +802,11 @@ function renderPaymentsScreen() {
                   </tbody>
                 </table>
                </div>`
+            : ""
         }
+          <div data-receipt-empty="all" class="hidden">${emptyState("payments", "بعد ماكو وصولات مرفوعة.")}</div>
+          <div data-receipt-empty="pending" class="hidden">${emptyState("payments", "ماكو وصولات تحتاج مراجعة هسّه.")}</div>
+        </div>
       </div>
 
       <!-- ACTIVE PAYMENT QR PANEL -->
@@ -1078,14 +1083,25 @@ function render(restoreRefreshFocus = false) {
     followups: renderFollowupsScreen,
   };
   root.innerHTML = (views[state.screen] || renderOrdersScreen)();
+  bindWorkspaceEvents();
+  const showReceipts = bindReceiptFilter();
   workspaceWidgets = mountWorkspaceWidgets(root, {
     theme: state.theme,
     changeTheme,
     refresh: refreshWorkspace,
     counts: document.getElementById("researcher-activity") ? getCounts() : undefined,
+    actions: {
+      copyCode: (button, code) => feedback.copy(button, code),
+      notify: notifyOrderReady,
+      receipts: { value: state.receiptFilter, show: showReceipts },
+    },
   });
   workspaceWidgets.updateStatus(state.syncStatus, state.refreshStatus, restoreRefreshFocus);
-  bindWorkspaceEvents();
+  for (const format of ["word", "pdf"]) {
+    if (state.deliverableUploads.has(`${state.selectedOrderId}:${format}`)) {
+      workspaceWidgets.updateUpload(format, true);
+    }
+  }
   const trash = state.screen === "orders" && state.folderFilter === "trash";
   unmountResearcherTools = mountResearcherTools(document.getElementById("researcher-tools"), {
     orders: trash ? [] : state.orders.filter((order) => !isInTrash(order)),
@@ -1248,6 +1264,125 @@ function showOrder(id) {
   render();
 }
 
+function bindReceiptFilter() {
+  const results = document.getElementById("researcher-receipt-results");
+  if (!results) return () => {};
+  const table = results.querySelector(".table-wrap");
+  const body = table?.querySelector("tbody");
+  const all = Array.from(body?.rows ?? []);
+  const pending = all.filter((row) => row.dataset.receiptStatus === "pending");
+  const emptyAll = results.querySelector('[data-receipt-empty="all"]');
+  const emptyPending = results.querySelector('[data-receipt-empty="pending"]');
+
+  function show(filter) {
+    state.receiptFilter = filter;
+    const rows = filter === "pending" ? pending : all;
+    body?.replaceChildren(...rows);
+    table?.classList.toggle("hidden", rows.length === 0);
+    emptyAll.classList.toggle("hidden", rows.length > 0 || filter !== "all");
+    emptyPending.classList.toggle("hidden", rows.length > 0 || filter !== "pending");
+  }
+  show(state.receiptFilter);
+  return show;
+}
+
+async function uploadDeliverable(format, file) {
+  const order = state.orders.find(({ id }) => id === state.selectedOrderId);
+  if (!isStaff() || !order || isInTrash(order) || state.screen !== "detail") return;
+  const user = state.user;
+  const task = `${order.id}:${format}`;
+  if (state.deliverableUploads.has(task)) return;
+  state.deliverableUploads.add(task);
+  workspaceWidgets.updateUpload(format, true);
+
+  const timestamp = Date.now();
+  const name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const path = `${order.id}/${format}-${timestamp}-${name}`;
+  const preview = format === "pdf" ? `${order.id}/preview-${timestamp}-${name}` : null;
+  const label = format === "word" ? "Word" : "PDF";
+  const current = () => state.user === user && state.screen === "detail" && state.selectedOrderId === order.id;
+  const input = () => document.getElementById(`upload-${format}-input`);
+  const retry = () => { if (current()) uploadDeliverable(format, file); };
+  let failure = `ما كدرنا نرفع ملف ${label}.`;
+  try {
+    const [delivery, previewResult] = await Promise.all([
+      supabase.storage.from("deliverables").upload(path, file, { upsert: true }),
+      preview ? supabase.storage.from("previews").upload(preview, file, { upsert: true }) : null,
+    ]);
+    if (delivery.error) throw delivery.error;
+    if (state.user !== user) return;
+    failure = `انرفع ${label}، بس ما كدرنا نربطه بالطلب.`;
+    const { error } = await supabase.from("research_orders").update({
+      [`${format}_file_path`]: path,
+      [`${format}_file_name`]: file.name,
+      [`${format}_file_size`]: file.size,
+      ...(preview ? { preview_pdf_path: previewResult?.error ? null : preview } : {}),
+      status: order.status === "new" ? "in_progress" : order.status,
+    }).eq("id", order.id);
+    if (error) throw error;
+    failure = `انرفع ${label}، بس تعذّر تحديث بيانات الطلب.`;
+    await loadWorkspaceData();
+    if (state.user !== user) return;
+    state.deliverableUploads.delete(task);
+    if (!current()) return;
+    render();
+    if (previewResult?.error) feedback.error(input(), "انرفع PDF، بس المعاينة ما انرفعت.", retry);
+    else feedback.success(input(), preview ? "انرفع PDF وجهزت المعاينة." : "انرفع ملف Word.");
+  } catch {
+    if (current()) feedback.error(input(), failure, retry);
+  } finally {
+    if (state.user === user) state.deliverableUploads.delete(task);
+    if (current()) {
+      workspaceWidgets.updateUpload(format, false);
+      const field = input();
+      if (field) field.value = "";
+    }
+  }
+}
+
+async function notifyOrderReady(button) {
+  const order = state.orders.find(({ id }) => id === state.selectedOrderId);
+  if (!isStaff() || !order?.word_file_path || !order.pdf_file_path || state.notifyingOrders.has(order.id)) return;
+  const user = state.user;
+  state.notifyingOrders.add(order.id);
+  button.disabled = true;
+  const current = () => state.user === user && state.screen === "detail" && state.selectedOrderId === order.id;
+  const target = () => document.getElementById("researcher-notify");
+  const summary = Object.fromEntries(["ch1", "ch2", "ch3"].map(key => [
+    key, document.getElementById(`ps-${key}`)?.value.trim() || undefined,
+  ]));
+  let sent = false;
+  try {
+    const { error } = await supabase.rpc("notify_order_ready", {
+      p_order_id: order.id,
+      p_preview_summary: Object.values(summary).some(Boolean) ? summary : null,
+    });
+    if (error) throw error;
+    sent = true;
+    if (state.user !== user) return;
+    state.previewDrafts.delete(order.id);
+    await loadWorkspaceData();
+    if (state.user !== user) return;
+    state.notifyingOrders.delete(order.id);
+    if (!current()) return;
+    render();
+    feedback.success(target(), `دزّينا للطالب إشعار الطلب ${order.order_code} وفتحنا المعاينة.`);
+  } catch {
+    if (current()) {
+      if (sent) feedback.warning(target(), "اندزّ إشعار الجاهزية، بس تعذّر تحديث بيانات الطلب.");
+      else feedback.error(target(), "ما كدرنا ندزّ إشعار الجاهزية. تأكّد من رفع الملفّين.", () => {
+        if (current()) target()?.querySelector("button")?.click();
+      });
+    }
+  } finally {
+    if (state.user === user) state.notifyingOrders.delete(order.id);
+    if (current()) {
+      const currentButton = target()?.querySelector("button");
+      if (currentButton) currentButton.disabled = false;
+    }
+  }
+}
+
 function bindWorkspaceEvents() {
 
   const clearSearch = document.getElementById("clear-order-search");
@@ -1258,9 +1393,6 @@ function bindWorkspaceEvents() {
     heading.tabIndex = -1;
     heading.focus();
   };
-
-  const copyOrderCode = document.getElementById("copy-order-code");
-  if (copyOrderCode) copyOrderCode.onclick = () => feedback.copy(copyOrderCode, copyOrderCode.dataset.orderCode);
 
   document.querySelectorAll("[data-screen]").forEach((el) => {
     el.onclick = () => showWorkspaceScreen(el.dataset.screen, el.dataset.receiptView);
@@ -1275,9 +1407,6 @@ function bindWorkspaceEvents() {
     };
   });
 
-  document.querySelectorAll("[data-receipt-filter]").forEach((el) => {
-    el.onclick = () => { state.receiptFilter = el.dataset.receiptFilter; render(); };
-  });
   document.querySelectorAll("[data-followup]").forEach((el) => {
     el.onclick = () => { state.followupFilter = el.dataset.followup; render(); };
   });
@@ -1319,6 +1448,8 @@ function bindWorkspaceEvents() {
       state.refreshStatus = "idle";
       window.clearTimeout(state.refreshTimer);
       state.previewDrafts.clear();
+      state.deliverableUploads.clear();
+      state.notifyingOrders.clear();
       render();
     };
   }
@@ -1371,91 +1502,12 @@ function bindWorkspaceEvents() {
     };
   }
 
-  const upWord = document.getElementById("upload-word-input");
-  if (upWord) {
-    upWord.onchange = async () => {
-      const f = upWord.files?.[0];
-      const o = state.orders.find((x) => x.id === state.selectedOrderId);
-      if (!f || !o) return;
-      feedback.busy(upWord, "دا نرفع ملف Word…");
-      const path = `${o.id}/word-${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-      const { error: uErr } = await supabase.storage.from("deliverables").upload(path, f, { upsert: true });
-      if (uErr) return feedback.error(upWord, "ما كدرنا نرفع ملف Word.", () => upWord.dispatchEvent(new Event("change")));
-      const { error: dErr } = await supabase
-        .from("research_orders")
-        .update({
-          word_file_path: path,
-          word_file_name: f.name,
-          word_file_size: f.size,
-          status: o.status === "new" ? "in_progress" : o.status,
-        })
-        .eq("id", o.id);
-      if (dErr) return feedback.error(upWord, "الملف انرفع، بس ما كدرنا نربطه بالطلب.", () => upWord.dispatchEvent(new Event("change")));
-      await loadWorkspaceData();
-      render();
-      feedback.success(document.getElementById("upload-word-input"), "انرفع ملف Word.");
-    };
-  }
-
-  const upPdf = document.getElementById("upload-pdf-input");
-  if (upPdf) {
-    upPdf.onchange = async () => {
-      const f = upPdf.files?.[0];
-      const o = state.orders.find((x) => x.id === state.selectedOrderId);
-      if (!f || !o) return;
-      feedback.busy(upPdf, "دا نارفع PDF للتسليم والمعاينة…");
-      const cleanName = f.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const delivPath = `${o.id}/pdf-${Date.now()}-${cleanName}`;
-      const prevPath = `${o.id}/preview-${Date.now()}-${cleanName}`;
-      const [r1, r2] = await Promise.all([
-        supabase.storage.from("deliverables").upload(delivPath, f, { upsert: true }),
-        supabase.storage.from("previews").upload(prevPath, f, { upsert: true }),
-      ]);
-      if (r1.error) return feedback.error(upPdf, "ما كدرنا نرفع نسخة PDF للتسليم.", () => upPdf.dispatchEvent(new Event("change")));
-      const { error: dErr } = await supabase
-        .from("research_orders")
-        .update({
-          pdf_file_path: delivPath,
-          pdf_file_name: f.name,
-          pdf_file_size: f.size,
-          preview_pdf_path: r2.error ? null : prevPath,
-          status: o.status === "new" ? "in_progress" : o.status,
-        })
-        .eq("id", o.id);
-      if (dErr) return feedback.error(upPdf, "انرفع PDF، بس ما كدرنا نربطه بالطلب.", () => upPdf.dispatchEvent(new Event("change")));
-      await loadWorkspaceData();
-      render();
-      const upload = document.getElementById("upload-pdf-input");
-      if (r2.error) feedback.error(upload, "انارفع PDF، بس المعاينة ما انرفعت.", () => upload?.click());
-      else feedback.success(upload, "انارفع PDF وجهزت المعاينة.");
-    };
-  }
-
-  const notifyBtn = document.getElementById("notify-ready-btn");
-  if (notifyBtn) {
-    notifyBtn.onclick = async () => {
-      const o = state.orders.find((x) => x.id === state.selectedOrderId);
-      if (!o) return;
-      notifyBtn.disabled = true;
-      const summary = {
-        ch1: document.getElementById("ps-ch1")?.value.trim() || undefined,
-        ch2: document.getElementById("ps-ch2")?.value.trim() || undefined,
-        ch3: document.getElementById("ps-ch3")?.value.trim() || undefined,
-      };
-      const hasAnySummary = summary.ch1 || summary.ch2 || summary.ch3;
-      const { error } = await supabase.rpc("notify_order_ready", {
-        p_order_id: o.id,
-        p_preview_summary: hasAnySummary ? summary : null,
-      });
-      if (error) {
-        feedback.error(notifyBtn, "ما كدرنا ندزّ إشعار الجاهزية. تأكّد من رفع الملفّين.", () => notifyBtn.click());
-        notifyBtn.disabled = false;
-        return;
-      }
-      state.previewDrafts.delete(o.id);
-      await loadWorkspaceData();
-      render();
-      feedback.success(document.getElementById("notify-ready-btn"), `دزّينا للطالب إشعار الطلب ${o.order_code} وفتحنا المعاينة.`);
+  for (const format of ["word", "pdf"]) {
+    const input = document.getElementById("upload-" + format + "-input");
+    if (!input) continue;
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (file) uploadDeliverable(format, file);
     };
   }
 

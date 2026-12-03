@@ -4,6 +4,7 @@
 @source "./action-search-bar.tsx";
 @source "./researcher-tools.tsx";
 @source "./workspace-widgets.tsx";
+@source "./workspace-actions.tsx";
 @source "./vendor";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -177,4 +178,132 @@
 .researcher-sync-island ul {
   min-width: 0;
   list-style: none;
+}
+
+.order-code-row,
+.order-section-index {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.order-code-row {
+  margin-top: 6px;
+}
+
+.order-code-row .researcher-copy-command {
+  height: auto;
+  min-height: 36px;
+  padding: 4px 8px;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+}
+
+.order-section-index {
+  margin-bottom: 14px;
+}
+
+.order-section-index button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.order-section-index button span {
+  width: 12px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--muted);
+}
+
+.order-section-index button:hover,
+.order-section-index button[data-state="current"] {
+  background: var(--blue-tint);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.order-section-index button[data-state="current"] span {
+  background: var(--blue);
+}
+
+.order-section-index button:focus-visible,
+[data-order-section]:focus-visible,
+#researcher-receipt-results:focus-visible,
+.upload-slot:has(input:focus-visible) label {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.researcher-file-picker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.upload-slot[aria-busy="true"] label {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.upload-slot .researcher-upload-progress {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px 0 0;
+}
+
+.researcher-upload-progress > div:first-child {
+  width: 28px;
+  height: 28px;
+  color: var(--blue);
+  flex: 0 0 auto;
+}
+
+#researcher-notify .researcher-notify-button {
+  width: 100%;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+#researcher-notify .researcher-notify-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+#researcher-notify button > span:last-child {
+  font-weight: 700;
+}
+
+.receipt-tabs [role="tablist"] {
+  background: var(--surface-soft);
+}
+
+.receipt-tabs [role="tab"] {
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.receipt-tabs .receipt-active-background {
+  background: var(--blue);
+}
+
+.receipt-tabs .receipt-active-text {
+  color: var(--card-bg);
 }
