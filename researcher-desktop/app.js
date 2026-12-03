@@ -1,5 +1,6 @@
 import { feedback } from "./feedback.js";
 import { icon } from "./icons.js";
+import { mountResearcherTools, normalizeSearch } from "./researcher-tools.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -256,7 +257,7 @@ function getCounts() {
 }
 
 function getFilteredOrders() {
-  const q = state.searchQuery.trim().toLowerCase();
+  const q = normalizeSearch(state.searchQuery.trim());
   const showTrash = state.folderFilter === "trash";
   return state.orders.filter((o) => {
     if (isInTrash(o) !== showTrash) return false;
@@ -269,7 +270,7 @@ function getFilteredOrders() {
     if (state.folderFilter === "revision" && o.status !== "revision_requested") return false;
 
     if (q) {
-      const hay = `${o.order_code} ${o.title} ${o.student_names} ${o.university} ${o.whatsapp_phone || ""} ${o.referral_code_used || ""}`.toLowerCase();
+      const hay = normalizeSearch(`${o.order_code} ${o.title} ${o.student_names} ${o.university} ${o.whatsapp_phone || ""} ${o.referral_code_used || ""}`);
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -357,10 +358,7 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
           <button class="theme-btn" id="toggle-theme-btn" title="الوضع الفاتح / الداكن" aria-label="الوضع الفاتح / الداكن">${icon(state.theme === "dark" ? "sun" : "moon")}</button>
         </div>
 
-        <div class="search-box">
-          <input id="global-search" type="search" value="${esc(state.searchQuery)}" placeholder="دوّر على طلب…" aria-label="دوّر على طلب" />
-          <span class="search-kbd">${icon("command")}K</span>
-        </div>
+        <div id="researcher-tools"></div>
 
         <nav class="nav-list">
           <button class="nav-item ${["orders", "detail"].includes(state.screen) ? "active" : ""}" data-screen="orders">
@@ -458,6 +456,11 @@ function renderOrdersScreen() {
           }).join("")}
         </div>`}
       </div>
+
+      ${state.searchQuery ? `<div class="order-search-filter">
+        <span>نتائج البحث عن <bdi>${esc(state.searchQuery)}</bdi></span>
+        <button type="button" class="btn btn-outline" id="clear-order-search">مسح البحث</button>
+      </div>` : ""}
 
       ${
         list.length === 0
@@ -1048,7 +1051,11 @@ function renderFollowupsScreen() {
 // ============================================================================
 // 13. RENDER & EVENT BINDING
 // ============================================================================
+let unmountResearcherTools;
+
 function render() {
+  unmountResearcherTools?.();
+  unmountResearcherTools = undefined;
   const root = document.getElementById("app-root");
   if (!state.user || !isStaff()) {
     root.innerHTML = renderAuthGate();
@@ -1065,6 +1072,19 @@ function render() {
   };
   root.innerHTML = (views[state.screen] || renderOrdersScreen)();
   bindWorkspaceEvents();
+  const trash = state.screen === "orders" && state.folderFilter === "trash";
+  unmountResearcherTools = mountResearcherTools(document.getElementById("researcher-tools"), {
+    orders: trash ? [] : state.orders.filter((order) => !isInTrash(order)),
+    trash,
+    navigate: (screen) => showWorkspaceScreen(screen),
+    openOrder: showOrder,
+    showFolder: (folder, query = "") => {
+      state.folderFilter = folder;
+      state.searchQuery = query;
+      state.screen = "orders";
+      render();
+    },
+  });
 }
 
 function bindThemeToggle() {
@@ -1182,23 +1202,40 @@ function bindAuthEvents() {
   }
 }
 
+function showWorkspaceScreen(screen, receiptFilter = "all") {
+  state.screen = screen;
+  if (screen === "orders" && state.folderFilter === "trash") {
+    state.folderFilter = "all";
+    state.searchQuery = "";
+  }
+  if (screen === "payments") state.receiptFilter = receiptFilter;
+  if (screen === "followups") state.followupFilter = "all";
+  render();
+}
+
+function showOrder(id) {
+  state.selectedOrderId = id;
+  state.screen = "detail";
+  render();
+}
+
 function bindWorkspaceEvents() {
   bindThemeToggle();
+
+  const clearSearch = document.getElementById("clear-order-search");
+  if (clearSearch) clearSearch.onclick = () => {
+    state.searchQuery = "";
+    render();
+    const heading = document.querySelector(".orders-card h2");
+    heading.tabIndex = -1;
+    heading.focus();
+  };
 
   const copyOrderCode = document.getElementById("copy-order-code");
   if (copyOrderCode) copyOrderCode.onclick = () => feedback.copy(copyOrderCode, copyOrderCode.dataset.orderCode);
 
   document.querySelectorAll("[data-screen]").forEach((el) => {
-    el.onclick = () => {
-      state.screen = el.dataset.screen;
-      if (state.screen === "orders" && state.folderFilter === "trash") {
-        state.folderFilter = "all";
-        state.searchQuery = "";
-      }
-      if (state.screen === "payments") state.receiptFilter = el.dataset.receiptView || "all";
-      if (state.screen === "followups") state.followupFilter = "all";
-      render();
-    };
+    el.onclick = () => showWorkspaceScreen(el.dataset.screen, el.dataset.receiptView);
   });
 
   document.querySelectorAll("[data-folder]").forEach((el) => {
@@ -1218,11 +1255,7 @@ function bindWorkspaceEvents() {
   });
 
   document.querySelectorAll("[data-open-order]").forEach((el) => {
-    el.onclick = () => {
-      state.selectedOrderId = el.dataset.openOrder;
-      state.screen = "detail";
-      render();
-    };
+    el.onclick = () => showOrder(el.dataset.openOrder);
   });
 
   document.querySelectorAll("[data-order-trash]").forEach((button) => {
@@ -1247,18 +1280,6 @@ function bindWorkspaceEvents() {
       feedback.success(document.getElementById("refresh-data-btn"), inTrash ? "نقلنا الطلب للمحذوفات." : "رجّعنا الطلب لقائمة الطلبات.");
     };
   });
-
-  const search = document.getElementById("global-search");
-  if (search) {
-    search.oninput = () => {
-      if (state.screen !== "orders" || (state.folderFilter !== "trash" && !state.searchQuery.trim())) state.folderFilter = "all";
-      state.searchQuery = search.value;
-      if (state.screen !== "orders") state.screen = "orders";
-      render();
-      const s2 = document.getElementById("global-search");
-      if (s2) { s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length); }
-    };
-  }
 
   const refreshBtn = document.getElementById("refresh-data-btn");
   if (refreshBtn) {
@@ -1575,14 +1596,6 @@ function bindWorkspaceEvents() {
     };
   });
 }
-
-// Keyboard shortcut Cmd/Ctrl + K for instant search
-window.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-    e.preventDefault();
-    document.getElementById("global-search")?.focus();
-  }
-});
 
 // ============================================================================
 // 14. BOOTSTRAP

@@ -1,0 +1,55 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./action-search-bar.tsx";
+@source "./researcher-tools.tsx";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+.bahthi-tools {
+  direction: rtl;
+  color-scheme: light;
+}
+[data-theme="dark"] .bahthi-tools {
+  color-scheme: dark;
+}
+.bahthi-tools input {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  text-align: start;
+}
+.bahthi-tools [role="option"] {
+  cursor: pointer;
+  min-height: 2.25rem;
+  font-size: 14px;
+}
+.bahthi-tools .search-surface {
+  background: var(--card-bg);
+  border-color: var(--border);
+  border-style: solid;
+  border-width: 1px;
+}
+.bahthi-tools .search-surface:focus-within {
+  border-color: var(--blue);
+}
+.bahthi-tools .search-surface input::placeholder {
+  color: var(--ink-3);
+}
+.bahthi-tools .search-surface input {
+  font-size: 14px;
+}
+.bahthi-tools .palette-arrow-help {
+  display: none;
+}
+@container palette (min-width: 300px) {
+  .bahthi-tools .palette-arrow-help {
+    display: flex;
+  }
+}
+.bahthi-tools kbd {
+  border-style: solid;
+}
+.bahthi-tools .rtl-direction {
+  transform: scaleX(-1);
+}
