@@ -61,34 +61,37 @@ const PAYOUT_METHODS = [
 
 const FAQS = [
   {
-    q: "هل يُكتب البحث بالذكاء الاصطناعي؟",
-    a: "لا. يعدّ البحث فريق أكاديمي بشري مختص بتخصصك، بمراجع علمية موثّقة.",
+    q: "تستخدمون الذكاء الاصطناعي بكتابة البحث؟",
+    a: "لا. فريق أكاديمي مختص بمجالك يكتب البحث ويعتمد على مراجع علمية موثّقة.",
   },
   {
-    q: "هل أدفع أي مبلغ قبل أن أرى بحثي؟",
-    a: "تقرأ البحث كاملاً في المعاينة المحمية داخل «بحوثي». بعد الدفع ورفع الوصل، ينفتح تنزيل الملفات.",
+    q: "أدفع شي قبل لا أشوف بحثي؟",
+    a: "لا، تكدر تشوف بحثك كلّه بمعاينة محمية داخل «بحوثي». من تدفع وترفع الوصل، تكدر تنزّل الملفات.",
   },
   {
-    q: "ما عندي عنوان حالياً، هل أقدر أطلب؟",
-    a: "اختر «تقديم سريع (بدون عنوان)». يرسل لك الفريق ثلاثة عناوين مقترحة ويتابع معك تجهيز الخطة والمنهج.",
+    q: "ما عندي عنوان بعد، أكدر أقدّم؟",
+    a: "إي، اختار «تقديم سريع (بدون عنوان)». ندزّ لك 3 عناوين مقترحة ونتابع وياك تجهيز الخطة والمنهج.",
   },
   {
-    q: "كيف أستفيد من برنامج اربح معنا 20%؟",
-    a: "تجد كود الدعوة ورابط المشاركة في «اربح معنا» بعد الدخول. تضاف عمولتك بالدينار العراقي عند دفع الطلب المحال.",
+    q: "شلون أحصل على الـ20% من الدعوات؟",
+    a: "من تدخل لحسابك، تلكى الكود والرابط بقسم «اربح معنا». من يدفع زميلك على طلب قدّمه برابطك، تنضاف عمولتك بالدينار العراقي.",
   },
   {
-    q: "هل التعديل بعد ملاحظات المشرف مجاني؟",
-    a: "نعم، اطلب التعديل قبل الاستلام أو بعده حتى يعتمد الأستاذ المشرف البحث.",
+    q: "إذا المشرف طلب تعديل، أدفع عليه؟",
+    a: "لا، تكدر تطلب تعديل مجاناً قبل الاستلام أو بعده، لحد ما يعتمد المشرف البحث.",
   },
 ];
 
 const SCREEN_GUIDES = {
   landing: {
-    title: "شرح صفحة الهبوط ومنصة بحثي",
+    title: "شلون تستخدم منصة بحثي؟",
+    badge: "شرح ببيانات تجريبية",
+    closeLabel: "سكّر",
+    doneLabel: "تمام، كمّل",
     steps: [
-      "تبدأ بطلب بحثك مجاناً بدون دفع مسبق، وتختار الباقة حسب عدد الصفحات (من 35,000 د.ع).",
-      "يعمل فريق أكاديمي بشري على البحث خلال 2–5 أيام مع متابعة مباشرة عبر الواتساب.",
-      "بعد الاكتمال تعاين البحث كاملاً داخل «بحوثي»، ثم تدفع بالباركود ليُفتح تنزيل Word و PDF فوراً.",
+      "قدّم طلبك واختار الباقة حسب عدد الصفحات. الأسعار تبدي من 35,000 د.ع وما تدفع شي بالبداية.",
+      "فريقنا الأكاديمي يشتغل على بحثك خلال 2–5 أيام، وتتابع ويّانا عالواتساب.",
+      "من يجهز البحث، شوفه كلّه داخل «بحوثي». بعدها ادفع بالباركود وارفع الوصل حتى تنزّل Word وPDF.",
     ],
   },
   auth: {
@@ -507,11 +510,11 @@ function openInteractiveGuide(key, trigger) {
       <div class="row">
         <img src="./assets/mascot.png" alt="شرح" style="width:28px;height:28px;border-radius:50%;"/>
         <div>
-          <div class="badge badge-indigo">شرح تفاعلي • بيانات تجريبية</div>
+          <div class="badge badge-indigo">${esc(g.badge || "شرح تفاعلي • بيانات تجريبية")}</div>
           <h3 class="h3" style="margin-top:3px;">${esc(g.title)}</h3>
         </div>
       </div>
-      <button class="pill-btn" id="close-guide-btn">إغلاق</button>
+      <button class="pill-btn" id="close-guide-btn">${esc(g.closeLabel || "إغلاق")}</button>
     </div>
     <div class="stack-8" style="margin-bottom:14px;">
       ${g.steps
@@ -526,7 +529,7 @@ function openInteractiveGuide(key, trigger) {
         )
         .join("")}
     </div>
-    <button class="btn btn-indigo" id="close-guide-ok">فهمت، متابعة ${icon("check")}</button>
+    <button class="btn btn-indigo" id="close-guide-ok">${esc(g.doneLabel || "فهمت، متابعة")} ${icon("check")}</button>
   `, trigger);
   document.getElementById("close-guide-btn").onclick = closeModal;
   document.getElementById("close-guide-ok").onclick = closeModal;
@@ -741,6 +744,11 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
 }
 
 // SCREEN 00: STUDENT LANDING PAGE
+const LANDING_PACKAGE_COPY = new Map([
+  ["45 صفحة — بحث موسّع", "45 صفحة — بحث بتفاصيل أكثر"],
+  ["للبحوث الميدانية والتطبيقية الموسّعة", "لبحث ميداني أو تطبيقي بتفاصيل أكثر"],
+]);
+
 function renderLanding() {
   const packages = state.packages;
   const startingPrice = Math.min(...packages.map((pkg) => pkg.price_iqd));
@@ -750,31 +758,31 @@ function renderLanding() {
         <img src="./assets/logo-mobile.png" alt="" />
         <span class="brand-title">منصة بحثي</span>
       </div>
-      <nav class="topbar-actions" aria-label="تنقل صفحة الهبوط">
+      <nav class="topbar-actions" aria-label="روابط الصفحة">
         <button class="guide-pill" data-guide="landing"><img src="./assets/mascot.png" alt="" />شرح</button>
         ${state.user
           ? `<button class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
-          : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">دخول</button>`}
+          : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">ادخل</button>`}
         <a class="pill-btn pill-btn-blue landing-nav-prices" href="#landing-prices">الأسعار</a>
       </nav>
     </header>
 
     <section class="landing-hero" aria-labelledby="landing-title">
       <div class="landing-hero-content">
-        <p class="landing-hero-tag">إعداد بحوث التخرج للبكالوريوس في العراق</p>
-        <h1 id="landing-title">بحث تخرجك يمّنا.<span>تعاينه كاملاً قبل الدفع.</span></h1>
-        <p class="landing-hero-intro">فريق أكاديمي مختص يعدّ بحثك، وتستلمه بصيغتي Word وPDF مع تعديلات مجانية حتى الإكمال.</p>
+        <p class="landing-hero-tag">بحوث تخرّج لطلاب البكالوريوس بالعراق</p>
+        <h1 id="landing-title">بحث تخرّجك يمّنا. <span>تشوفه كلّه قبل لا تدفع.</span></h1>
+        <p class="landing-hero-intro">فريق أكاديمي مختص يجهّز بحثك. تستلمه Word وPDF، ونعدّل عليه مجاناً لحد ما يكتمل.</p>
         <div class="landing-actions">
-          <button class="btn btn-blue" id="hero-cta-order">ابدأ طلب بحثك</button>
-          <button class="btn landing-secondary" id="hero-scroll-how">كيف نشتغل؟ ${icon("arrow-down")}</button>
+          <button class="btn btn-blue" id="hero-cta-order">قدّم طلبك</button>
+          <button class="btn landing-secondary" id="hero-scroll-how">شلون نشتغل؟ ${icon("arrow-down")}</button>
         </div>
-        <p class="landing-trust">${state.user ? "" : "تبدأ بحساب طالب · "}الأسعار من <bdi>${fmtIQD(startingPrice)}</bdi></p>
+        <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}الأسعار تبدي من <bdi>${fmtIQD(startingPrice)}</bdi></p>
       </div>
 
       <div class="hero-preview-card">
         <div class="landing-preview-header">
           <img src="./assets/logo-mobile.png" alt="" />
-          <span>مثال على معاينة البحث</span>
+          <span>هيچ تبين معاينة البحث</span>
         </div>
         <h2>أثر التحول الرقمي على جودة الخدمات المصرفية</h2>
         <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
@@ -783,55 +791,59 @@ function renderLanding() {
           <li>${icon("check")} الإطار النظري والتطبيقي</li>
           <li>${icon("check")} النتائج والمصادر</li>
         </ul>
-        <div class="hero-preview-note">35 من 35 صفحة متاحة للمعاينة في هذا المثال</div>
+        <div class="hero-preview-note">بهذا المثال تشوف الـ35 صفحة كلّها</div>
       </div>
     </section>
 
     <section id="how-section" class="landing-section" aria-labelledby="landing-how-title">
-      <h2 class="h2" id="landing-how-title">من الطلب إلى الاستلام</h2>
+      <h2 class="h2" id="landing-how-title">شلون تطلب وتستلم بحثك؟</h2>
       <ol class="landing-steps" role="list">
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">١</span>
           <h3 class="h3">قدّم طلبك</h3>
-          <p class="sub">أدخل العنوان ومواصفات البحث، أو اختر التقديم السريع وأرسل تخصصك ورقم واتساب لنقترح عليك ثلاثة عناوين.</p>
+          <p class="sub">عندك عنوان؟ اكتب العنوان وتفاصيل البحث. إذا بعدك ما عندك، اختار التقديم السريع ودزّ تخصصك ورقم واتساب، ونقترح عليك 3 عناوين.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٢</span>
-          <h3 class="h3">تابع إعداد بحثك</h3>
-          <p class="sub">يعدّه فريق بشري مختص بمصادر موثّقة خلال <bdi>2–5</bdi> أيام، مع متابعة عبر واتساب. تتوفر البحوث العملية والنظرية.</p>
+          <h3 class="h3">تابع بحثك ويّانا</h3>
+          <p class="sub">فريق مختص يشتغل على بحثك، عملي أو نظري، بمصادر موثّقة خلال <bdi>2–5</bdi> أيام. تكدر تتابع ويّانا عالواتساب.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٣</span>
-          <h3 class="h3">عاين، ثم ادفع وحمّل</h3>
-          <p class="sub">اقرأ جميع الصفحات داخل حسابك. بعد الدفع بالباركود ورفع الوصل، ينفتح تنزيل Word وPDF. تعديلات المشرف مجانية حتى الإكمال.</p>
+          <h3 class="h3">شوف بحثك، بعدها ادفع ونزّله</h3>
+          <p class="sub">اقرأ البحث كلّه بحسابك. من تدفع بالباركود وترفع الوصل، تكدر تنزّل Word وPDF. وإذا المشرف طلب تعديل، نسويه مجاناً لحد ما يكتمل.</p>
         </li>
       </ol>
     </section>
 
     <section class="landing-section white landing-prices" id="landing-prices" aria-labelledby="landing-price-title">
-      <h2 class="h2" id="landing-price-title">باقات البحث وأسعارها</h2>
-      <p class="sub landing-section-intro">كل باقة تشمل غلافاً جامعياً وتنسيقاً للطباعة وتسليم Word وPDF. الدفع بعد المعاينة.</p>
+      <h2 class="h2" id="landing-price-title">شكد سعر بحثك؟</h2>
+      <p class="sub landing-section-intro">كل باقة بيها غلاف جامعي، وملفات Word وPDF جاهزة للطباعة. تدفع من بعد ما تشوف البحث.</p>
       <div class="landing-price-grid">
-        ${packages.map((pkg) => `
+        ${packages.map((pkg) => {
+          const label = LANDING_PACKAGE_COPY.get(pkg.label_ar) ?? pkg.label_ar;
+          const subtitle = (pkg.subtitle_ar || "").replace(/\s*•\s*Word\+PDF\s*$/i, "");
+          return `
           <article class="price-card${pkg.is_popular ? " featured" : ""}">
-            ${pkg.is_popular ? `<span class="landing-popular">الأكثر طلباً</span>` : ""}
-            <h3 class="h3">${esc(pkg.label_ar)}</h3>
+            ${pkg.is_popular ? `<span class="landing-popular">أكثر باقة يطلبوها</span>` : ""}
+            <h3 class="h3">${esc(label)}</h3>
             <p class="landing-price"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
-            <p class="sub">${pkg.is_popular ? "4 مباحث قياسية" : esc((pkg.subtitle_ar || "").replace(/\s*•\s*Word\+PDF\s*$/i, ""))}</p>
-            <button class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختر الباقة: ${esc(pkg.label_ar)}">اختر الباقة</button>
-          </article>`).join("")}
+            <p class="sub">${pkg.is_popular ? "بيها 4 مباحث" : esc(LANDING_PACKAGE_COPY.get(subtitle) ?? subtitle)}</p>
+            <button class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار الباقة</button>
+          </article>`;
+        }).join("")}
       </div>
     </section>
 
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
-      <h2 class="h2" id="landing-extras-title">خدمات إضافية للطالب</h2>
+      <h2 class="h2" id="landing-extras-title">شنو بعد موجود ببحثي؟</h2>
       <div class="landing-extras-grid">
         <article class="landing-extra">
           <span class="landing-extra-icon">20%</span>
-          <h3 class="h3">اربح معنا</h3>
-          <p class="sub">تحصل على 20% من قيمة كل طلب مدفوع عبر رابطك. إذا اشترى خمسة زملاء باقةً بسعر باقتك، تغطي العمولة قيمتها بالكامل.</p>
-          <p class="sub">السحب عبر زين كاش، كي كارد، ماستر كارد أو آسيا.</p>
-          <button class="btn landing-outline" id="land-go-earn">${state.user ? "افتح كود الإحالة" : "ادخل بحسابك للحصول على كود الإحالة"}</button>
+          <h3 class="h3">اربح ويّانا</h3>
+          <p class="sub">من يطلب زميلك برابطك ويدفع، يوصلك 20% من قيمة طلبه. إذا 5 زملاء اختاروا باقة بنفس سعر باقتك ودفعوا، أرباحك تغطّي سعر بحثك كلّه.</p>
+          <p class="sub">تكدر تسحب أرباحك بزين كاش، كي كارد، ماستر كارد أو آسيا.</p>
+          <button class="btn landing-outline" id="land-go-earn">${state.user ? "شوف كود دعوتك" : "ادخل حتى تشوف كود دعوتك"}</button>
         </article>
         <article class="landing-extra">
           <div class="landing-story-images" aria-hidden="true">
@@ -839,14 +851,14 @@ function renderLanding() {
             <span><img src="./assets/grad-diploma.png" alt="" /></span>
           </div>
           <h3 class="h3">قوالب ستوري التخرج</h3>
-          <p class="sub">اختر القالب الكريمي أو الكحلي، وأضف صورتك واسم بحثك ورابط حسابك. خصّص الخلفية واحفظ الستوري بجودة عالية للمشاركة.</p>
-          <button class="btn landing-outline" id="land-go-story">${state.user ? "افتح قوالب الستوري" : "ادخل بحسابك لفتح القوالب"}</button>
+          <p class="sub">اختار الكريمي أو الكحلي، وحط صورتك واسم بحثك ورابط حسابك. غيّر الخلفية مثل ما تحب، واحفظ الستوري بجودة عالية حتى تشاركه.</p>
+          <button class="btn landing-outline" id="land-go-story">${state.user ? "شوف قوالب الستوري" : "ادخل حتى تفتح القوالب"}</button>
         </article>
       </div>
     </section>
 
     <section class="landing-section white" aria-labelledby="landing-faq-title">
-      <h2 class="h2" id="landing-faq-title">أسئلة شائعة</h2>
+      <h2 class="h2" id="landing-faq-title">أسئلة تنسأل هواية</h2>
       <div class="faq-list">
         ${FAQS.map((faq, i) => `
           <div class="faq-item" data-flip-id="faq-${i}">
@@ -859,20 +871,20 @@ function renderLanding() {
             <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
           </div>`).join("")}
       </div>
-      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("مرحباً فريق منصة بحثي، لدي استفسار بخصوص بحث التخرج")}">راسلنا عبر واتساب</a>
+      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">راسلنا عالواتساب</a>
     </section>
 
     <footer class="landing-footer">
       <div class="landing-footer-main">
-        <h2 class="h2">جاهز تبدأ بحثك؟</h2>
+        <h2 class="h2">جاهز تقدّم على بحثك؟</h2>
         <div class="landing-actions">
-          <button class="btn btn-blue" id="foot-order-btn">ابدأ طلب بحثك</button>
-          <button class="btn landing-secondary" id="foot-login-btn">حساب الطالب</button>
+          <button class="btn btn-blue" id="foot-order-btn">قدّم طلبك</button>
+          <button class="btn landing-secondary" id="foot-login-btn">ادخل لحسابك</button>
         </div>
       </div>
       <div class="landing-footer-meta">
         <span>© 2026 منصة بحثي</span>
-        <span>الدفع والسحب عبر زين كاش، ماستر كارد، كي كارد وآسيا</span>
+        <span>تكدر تدفع وتسحب بزين كاش، ماستر كارد، كي كارد وآسيا</span>
         <a class="privacy-link" href="./privacy.html">سياسة الخصوصية</a>
       </div>
     </footer>
