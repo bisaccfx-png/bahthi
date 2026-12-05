@@ -192,7 +192,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .pill-btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
-.pill-btn-dark { background: var(--ink); border-color: var(--ink); color: #fff; }
 .pill-btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #052e22; font-weight: 700; }
 .pill-btn-ghost-dark { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: #fff; }
 
@@ -626,12 +625,8 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 
 .landing-extra { display: flex; flex-direction: column; align-items: flex-start; }
 .landing-extra .btn { width: auto; margin-top: 12px; padding-inline: 12px; text-align: center; }
-.landing-extra-icon, .landing-story-images span { display: grid; place-items: center; height: 36px; width: 44px; border-radius: 8px; background: #e5f5ed; color: #0c6049; font-weight: 700; }
-.landing-extra-icon, .landing-story-images { margin-bottom: 8px; }
-.landing-story-images { display: flex; gap: 5px; }
-.landing-story-images span { background: #f2ebdf; }
-.landing-story-images span + span { background: #1a2a4d; }
-.landing-story-images img { max-width: 28px; max-height: 27px; }
+.landing-extra-icon { display: grid; place-items: center; height: 36px; width: 44px; border-radius: 8px; background: #e5f5ed; color: #0c6049; font-weight: 700; }
+.landing-extra-icon { margin-bottom: 8px; }
 
 .faq-list { margin-top: 14px; border: 1px solid #dbe1eb; border-radius: 14px; }
 .faq-item + .faq-item { border-top: 1px solid #dbe1eb; }
@@ -654,9 +649,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   .landing-hero { grid-template-columns: minmax(0, 1fr) minmax(0, .86fr); gap: clamp(24px, 5vw, 76px); padding-block: 60px; }
   .landing-section { padding-block: 42px; }
   .landing-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .landing-extras-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .landing-extra .btn { margin-top: auto; }
-  .landing-extra .sub:last-of-type { margin-bottom: 12px; }
   .landing-footer-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .landing-footer-main .landing-actions { margin-top: 0; }
 }
@@ -796,116 +788,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   width: 100%;
   height: 100%;
   object-fit: contain;
-}
-
-/* =========================================================================
-   GRADUATION STORY STUDIO (Screens 13A, 13B, 14)
-   ========================================================================= */
-.story-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 9 / 15.5;
-  border-radius: 24px;
-  overflow: hidden;
-  padding: 22px 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
-  margin-bottom: 14px;
-  transition: background 0.25s ease;
-}
-
-.story-stage.cream {
-  background: #EFECE3;
-  color: #1D1D1F;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.story-stage.navy {
-  background: #122347;
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.story-cap-decor {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  width: 66px;
-  height: auto;
-  opacity: 0.92;
-  pointer-events: none;
-}
-
-.story-emblem-decor {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 44px;
-  height: auto;
-  opacity: 0.92;
-  pointer-events: none;
-}
-
-.story-diploma-decor {
-  position: absolute;
-  bottom: 12px;
-  left: 8px;
-  width: 112px;
-  height: auto;
-  opacity: 0.85;
-  pointer-events: none;
-}
-
-.story-year-col {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-family: var(--font-mono);
-  font-size: 24px;
-  font-weight: 700;
-  opacity: 0.22;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.story-photo-box {
-  position: relative;
-  z-index: 2;
-  width: 72%;
-  aspect-ratio: 3 / 3.7;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 4px solid #FFFFFF;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  cursor: pointer;
-  text-align: center;
-  padding: 12px;
-  color: #1D1D1F;
-}
-
-.story-stage.navy .story-photo-box {
-  transform: rotate(-3.5deg);
-  border-width: 6px;
-}
-
-.story-photo-box img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* =========================================================================

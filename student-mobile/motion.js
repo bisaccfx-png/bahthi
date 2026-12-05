@@ -306,7 +306,7 @@
       "click",
       (e) => {
         const target = e.target.closest(
-          "[data-disc], [data-rtype], [data-pages], [data-qassist], [data-tog], [data-tier], [data-pmethod], [data-stpl], [data-swatch], #story-mode-ready, #story-back-edit, [data-faq]"
+          "[data-disc], [data-rtype], [data-pages], [data-qassist], [data-tog], [data-tier], [data-pmethod], [data-faq]"
         );
         if (!target) return;
 
@@ -328,12 +328,6 @@
           lastInteraction = { type: "chip", selector: `[data-tier="${CSS.escape(target.dataset.tier)}"]`, time: Date.now() };
         } else if (target.hasAttribute("data-pmethod")) {
           lastInteraction = { type: "chip", selector: `[data-pmethod="${CSS.escape(target.dataset.pmethod)}"]`, time: Date.now() };
-        } else if (target.hasAttribute("data-stpl")) {
-          lastInteraction = { type: "story-mode", selector: `[data-stpl="${CSS.escape(target.dataset.stpl)}"]`, time: Date.now() };
-        } else if (target.hasAttribute("data-swatch")) {
-          lastInteraction = { type: "story-swatch", selector: `[data-swatch="${CSS.escape(target.dataset.swatch)}"]`, time: Date.now() };
-        } else if (target.id === "story-mode-ready" || target.id === "story-back-edit") {
-          lastInteraction = { type: "story-mode", selector: `#${target.id}`, time: Date.now() };
         }
       },
       true
@@ -1083,101 +1077,6 @@
   }
 
   // =========================================================================
-  // SCREEN 14: GRADUATION STORY STUDIO
-  // =========================================================================
-  function revealStory(root, isEntered) {
-    const stage = root.querySelector(".story-stage");
-    const cap = root.querySelector(".story-cap-decor");
-    const emblem = root.querySelector(".story-emblem-decor");
-    const diploma = root.querySelector(".story-diploma-decor");
-    const yearDigits = root.querySelectorAll(".story-year-col span");
-    const photo = root.querySelector(".story-photo-box");
-    const isNavy = stage?.classList.contains("navy");
-
-    // Ambient floating decorations (always gentle on story screen)
-    if (cap) {
-      gsap.to(cap, { y: -5, rotation: -5, duration: 3.1, repeat: -1, yoyo: true, ease: "sine.inOut" });
-    }
-    if (emblem) {
-      gsap.to(emblem, { scale: 1.06, duration: 2.8, repeat: -1, yoyo: true, ease: "sine.inOut" });
-    }
-    if (diploma) {
-      gsap.to(diploma, { y: -4, rotation: 3.5, duration: 3.4, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 0.35 });
-    }
-
-    if (!isEntered && lastInteraction?.type === "story-swatch") {
-      const swatch = root.querySelector(lastInteraction.selector);
-      if (swatch) gsap.fromTo(swatch, { scale: 0.78 }, { scale: 1, duration: 0.32, ease: "bahthiSnap", clearProps: "transform" });
-      if (stage) gsap.fromTo(stage, { scale: 0.985 }, { scale: 1, duration: 0.32, ease: "bahthiEnter", clearProps: "transform" });
-      return;
-    }
-
-    if (!isEntered && lastInteraction?.type === "story-mode") {
-      const btn = root.querySelector(lastInteraction.selector);
-      if (btn) gsap.fromTo(btn, { scale: 0.92 }, { scale: 1, duration: 0.3, ease: "bahthiSnap", clearProps: "transform" });
-      if (stage) {
-        gsap.fromTo(
-          stage,
-          { scale: 0.96, opacity: 0.72 },
-          { scale: 1, opacity: 1, duration: 0.42, ease: "bahthiEnter", clearProps: "transform,opacity" }
-        );
-      }
-      if (photo) {
-        gsap.fromTo(
-          photo,
-          { scale: 0.92, rotation: isNavy ? 2 : -4 },
-          { scale: 1, rotation: isNavy ? -3.5 : 0, duration: 0.48, ease: "bahthiSnap", clearProps: "scale" }
-        );
-      }
-      const actions = root.querySelectorAll(".page-pad > .stack-8, .page-pad > .card");
-      if (actions.length) {
-        gsap.from(actions, { y: 12, opacity: 0, duration: 0.36, ease: "bahthiEnter", clearProps: "transform,opacity" });
-      }
-      return;
-    }
-
-    // Full cinematic studio entrance
-    const tl = gsap.timeline({ defaults: { ease: "bahthiEnter" } });
-    tl.from(root.querySelectorAll(".page-pad > .grid-3 .choice-chip"), {
-      y: 10,
-      opacity: 0,
-      duration: 0.34,
-      stagger: 0.05,
-      clearProps: "transform,opacity",
-    });
-
-    if (stage) {
-      tl.from(stage, { y: 22, opacity: 0, scale: 0.95, duration: 0.56, clearProps: "transform,opacity" }, 0.06);
-    }
-    if (cap) tl.from(cap, { x: -16, y: -14, rotation: -18, opacity: 0, duration: 0.5, clearProps: "opacity" }, 0.18);
-    if (emblem) tl.from(emblem, { scale: 0.5, opacity: 0, duration: 0.48, ease: "bahthiSnap", clearProps: "opacity" }, 0.2);
-    if (diploma) tl.from(diploma, { x: -18, y: 14, opacity: 0, duration: 0.5, clearProps: "opacity" }, 0.24);
-    if (yearDigits.length) {
-      tl.from(yearDigits, { y: 12, opacity: 0, duration: 0.36, stagger: 0.06, clearProps: "transform,opacity" }, 0.22);
-    }
-    if (photo) {
-      tl.fromTo(
-        photo,
-        { y: 18, scale: 0.92, opacity: 0, rotation: isNavy ? 1.5 : -2.5 },
-        {
-          y: 0,
-          scale: 1,
-          opacity: 1,
-          rotation: isNavy ? -3.5 : 0,
-          duration: 0.58,
-          ease: "bahthiSnap",
-          clearProps: "y,scale,opacity",
-        },
-        0.18
-      );
-    }
-    const bottomPanel = root.querySelectorAll(".page-pad > .card, .page-pad > .stack-8");
-    if (bottomPanel.length) {
-      tl.from(bottomPanel, { y: 18, opacity: 0, duration: 0.44, clearProps: "transform,opacity" }, 0.28);
-    }
-  }
-
-  // =========================================================================
   // MAIN SCREEN DISPATCHER
   // =========================================================================
   function animateScreen(root, screen, welcomeBurst = false) {
@@ -1213,7 +1112,6 @@
       if (screen === "payment") return isEntered ? revealPayment(root) : undefined;
       if (screen === "order-unlocked") return revealOrderUnlocked(root, isEntered);
       if (screen === "earn") return revealEarn(root, isEntered);
-      if (screen === "story") return revealStory(root, isEntered);
     }, root);
 
     lastInteraction = null;
