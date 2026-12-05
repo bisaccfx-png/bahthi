@@ -7,6 +7,7 @@ import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
+const STUDENT_MASCOT_URL = "./assets/mascot.png?v=2";
 const SERVICE_TIP_KEY = "bahthi_service_tip:";
 const SERVICE_TIP_INTERVAL = 7 * 24 * 60 * 60 * 1000;
 const serviceTipHistory = new Map();
@@ -670,7 +671,7 @@ function getServiceTip(total) {
 
 function renderTopbarGuide(key) {
   return `<button type="button" class="guide-pill" data-guide="${esc(key)}">
-    ${state.user ? "" : '<img src="./assets/mascot.png" width="20" height="20" alt="" />'}<span>شرح</span>
+    ${state.user ? "" : `<img src="${STUDENT_MASCOT_URL}" width="24" height="24" alt="" />`}<span>شرح</span>
   </button>`;
 }
 
@@ -681,7 +682,7 @@ function renderServiceTip() {
   const lesson = lessons[tip.index];
   const hasNext = tip.introduction && tip.index < lessons.length - 1;
   return `<section class="service-assistant" id="service-assistant" aria-labelledby="service-tip-title">
-    <span class="service-mascot" aria-hidden="true"><img src="./assets/services-mascot.png" width="22" height="22" alt="" /></span>
+    <span class="service-mascot" aria-hidden="true"><img src="${STUDENT_MASCOT_URL}" width="32" height="32" alt="" /></span>
     <div class="service-tip-bubble">
       <div role="status">
         <span class="service-tip-label">${tip.introduction ? "دليل بحثي" : "تذكير من بحثي"}</span>
@@ -712,7 +713,7 @@ function openInteractiveGuide(key, trigger) {
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
       <div class="row">
-        <img src="./assets/mascot.png" width="32" height="32" alt="" style="width:32px;height:32px;object-fit:contain;flex:none;" />
+        <img class="guide-mascot" src="${STUDENT_MASCOT_URL}" width="36" height="36" alt="" />
         <div>
           <div class="badge badge-indigo">${esc(g.badge || "شرح سريع")}</div>
           <h3 class="h3" style="margin-top:3px;">${esc(g.title)}</h3>
@@ -980,7 +981,7 @@ function renderLanding() {
       </div>
       <nav class="topbar-actions" aria-label="روابط الصفحة">
         ${renderThemeToggleBtn(true)}
-        <button type="button" class="guide-pill" data-guide="landing"><img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span></button>
+        ${renderTopbarGuide("landing")}
         ${state.user
           ? `<button type="button" class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
           : `<button type="button" class="pill-btn pill-btn-ghost-dark" id="land-login-btn">ادخل</button>`}

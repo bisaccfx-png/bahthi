@@ -268,10 +268,8 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   cursor: pointer;
 }
 
-.guide-pill img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
+.guide-pill img, .guide-mascot, .service-mascot img {
+  object-fit: cover;
   flex: none;
   display: block;
 }
@@ -299,8 +297,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   border-radius: 12px;
   background: var(--blue-tint);
 }
-
-.service-mascot img { display: block; }
 
 .service-tip-bubble {
   position: relative;
