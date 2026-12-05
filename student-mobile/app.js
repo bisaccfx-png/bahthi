@@ -7,6 +7,8 @@ import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
+const SERVICE_WELCOME_KEY = "bahthi_service_welcome:";
+const dismissedServiceWelcome = new Set();
 let studentTheme = localStorage.getItem(STUDENT_THEME_KEY) === "dark" ? "dark" : "light";
 document.documentElement.dataset.theme = studentTheme;
 let hero3dHandle = null;
@@ -569,28 +571,33 @@ function navigate(screen, opts = {}) {
   else window.scrollTo(0, 0);
 }
 
-function openModal(html, trigger) {
+function openModal(html, trigger, labelledBy) {
   const backdrop = document.getElementById("modal-backdrop");
   const sheet = document.getElementById("modal-sheet");
+  if (labelledBy) backdrop.setAttribute("aria-labelledby", labelledBy);
+  else backdrop.removeAttribute("aria-labelledby");
+  sheet.onkeydown = null;
   sheet.innerHTML = html;
   backdrop.classList.remove("hidden");
   window.bahthiMotion?.animateOverlay(sheet, trigger);
   backdrop.onclick = (e) => {
-    if (e.target === backdrop) closeModal();
+    if (e.target === backdrop) closeModal(labelledBy ? trigger : null);
   };
 }
 
-function closeModal() {
+function closeModal(restoreFocus) {
   const backdrop = document.getElementById("modal-backdrop");
   const sheet = document.getElementById("modal-sheet");
+  const hide = () => {
+    backdrop.classList.add("hidden");
+    if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
+  };
   if (window.bahthiMotion?.closeOverlay && !backdrop.classList.contains("hidden")) {
-    window.bahthiMotion.closeOverlay(backdrop, sheet, () => {
-      backdrop.classList.add("hidden");
-    });
+    window.bahthiMotion.closeOverlay(backdrop, sheet, hide);
     return;
   }
   window.bahthiMotion?.clearOverlay();
-  backdrop.classList.add("hidden");
+  hide();
 }
 
 function clearStudentSession() {
@@ -611,6 +618,109 @@ function clearStudentSession() {
   document.getElementById("modal-sheet").replaceChildren();
   window.bahthiMotion?.clearOverlay();
   document.getElementById("modal-backdrop").classList.add("hidden");
+}
+
+function shouldShowServiceWelcome() {
+  const id = state.user?.id;
+  if (!id || dismissedServiceWelcome.has(id)) return false;
+  try { return localStorage.getItem(SERVICE_WELCOME_KEY + id) !== "seen"; }
+  catch { return true; }
+}
+
+function dismissServiceWelcome() {
+  const id = state.user?.id;
+  if (!id) return;
+  dismissedServiceWelcome.add(id);
+  try { localStorage.setItem(SERVICE_WELCOME_KEY + id, "seen"); } catch {}
+  document.getElementById("services-welcome")?.remove();
+}
+
+function renderServiceMascot() {
+  return '<span class="service-mascot" aria-hidden="true"><img src="./assets/services-mascot.png" width="22" height="22" alt="" /></span>';
+}
+
+function renderTopbarGuide(key) {
+  if (!state.user || state.screen === "auth" || state.screen === "landing") {
+    return `<button type="button" class="guide-pill" data-guide="${esc(key)}">
+      <img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span>
+    </button>`;
+  }
+  return `<button type="button" class="service-guide-trigger" data-service-guide="${esc(key)}" aria-label="دليل الخدمات" aria-haspopup="dialog" title="دليل الخدمات">
+    ${renderServiceMascot()}<span class="service-trigger-label">الخدمات</span>
+  </button>`;
+}
+
+function renderServiceWelcome() {
+  if (!shouldShowServiceWelcome()) return "";
+  return `<section class="service-welcome" id="services-welcome" aria-labelledby="services-welcome-title">
+    <div class="service-welcome-intro">
+      ${renderServiceMascot()}
+      <div>
+        <h2 class="h3" id="services-welcome-title">خلّيني أدلّك على خدمات بحثي</h2>
+        <p class="sub">ابدأ بـ6 صفحات مجاناً، أو اطلب بحث كامل حتى لو ما عندك عنوان. وتابع ملفاتك من «بحوثي».</p>
+      </div>
+    </div>
+    <div class="service-welcome-actions">
+      <button type="button" class="pill-btn pill-btn-blue" data-open-service-welcome>شوف الخدمات</button>
+      <button type="button" class="pill-btn" data-dismiss-service-welcome>أغلق</button>
+    </div>
+  </section>`;
+}
+
+function openServiceGuide(guideKey, trigger) {
+  if (!state.user || state.screen === "landing" || state.screen === "auth") return;
+  dismissServiceWelcome();
+  const free = state.services.find(({ id }) => id === "free_6pages");
+  const full = state.services.find(({ id }) => id === "full_research");
+  const services = [
+    ["free-6pages", "document-add", free?.title_ar || "6 صفحات مجانية", "الباحث يجهّز لك الصفحات الأولى ويسلّمها Word وPDF. مرة واحدة لكل حساب."],
+    ["wizard-1", "document", full?.title_ar || "إعداد بحث كامل", "قدّم بعنوانك، أو اختار التقديم السريع حتى نقترح لك عناوين. المعاينة قبل الدفع."],
+    ["my-orders", "documents", "بحوثي", "تابع حالة الطلب، افتح المعاينة والملفات، واطلب تعديل من تفاصيل البحث."],
+    ["earn", "coins", "اربح ويّانا", "شارك رابط دعوتك. تنضاف لك عمولة 20% من يدفع زميلك على الطلب."],
+  ];
+  openModal(`
+    <div class="row-between service-guide-heading">
+      <div class="row">${renderServiceMascot()}<h2 class="h3" id="service-guide-title">دليل خدمات بحثي</h2></div>
+      <button type="button" class="pill-btn" id="close-service-guide">أغلق</button>
+    </div>
+    <div class="service-guide-list">
+      ${services.map(([screen, symbol, title, description]) => `<button type="button" class="service-guide-item" data-service-destination="${screen}">
+        <span class="service-guide-icon" aria-hidden="true">${icon(symbol)}</span>
+        <span><strong>${esc(title)}</strong><span class="sub">${description}</span></span>
+        ${icon("chevron-next")}
+      </button>`).join("")}
+    </div>
+    ${guideKey !== "home" && SCREEN_GUIDES[guideKey] ? '<button type="button" class="pill-btn service-context-guide" id="service-context-guide">شرح هالصفحة</button>' : ""}
+  `, trigger, "service-guide-title");
+  const sheet = document.getElementById("modal-sheet");
+  const close = sheet.querySelector("#close-service-guide");
+  close.onclick = () => closeModal(trigger);
+  close.focus({ preventScroll: true });
+  sheet.onkeydown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeModal(trigger);
+    }
+    if (event.key === "Tab") {
+      const buttons = sheet.querySelectorAll("button");
+      const last = buttons[buttons.length - 1];
+      if ((event.shiftKey && document.activeElement === close) || (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : close).focus();
+      }
+    }
+  };
+  sheet.querySelectorAll("[data-service-destination]").forEach((button) => {
+    button.onclick = () => {
+      closeModal();
+      navigate(button.dataset.serviceDestination);
+    };
+  });
+  const contextGuide = sheet.querySelector("#service-context-guide");
+  if (contextGuide) contextGuide.onclick = () => {
+    openInteractiveGuide(guideKey, trigger);
+    document.getElementById("close-guide-btn").focus({ preventScroll: true });
+  };
 }
 
 function openInteractiveGuide(key, trigger) {
@@ -836,9 +946,7 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
             ${icon("bell")}${unreadCount ? `<span class="notif-dot">${unreadCount}</span>` : ""}
           </button>
           <button type="button" class="pill-btn" id="open-account-btn">حسابي</button>
-          <button type="button" class="guide-pill" data-guide="${esc(guideKey || "home")}">
-            <img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span>
-          </button>
+          ${renderTopbarGuide(guideKey || "home")}
         </div>
       </header>`;
   }
@@ -848,9 +956,7 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
       <div class="topbar-center" style="${dark ? "color:#fff;" : ""}">${esc(title || "")}${titleIcon ? ` ${icon(titleIcon)}` : ""}</div>
       <div class="topbar-actions">
         ${renderThemeToggleBtn(dark)}
-        <button type="button" class="guide-pill" data-guide="${esc(guideKey || state.screen)}">
-          <img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span>
-        </button>
+        ${renderTopbarGuide(guideKey || state.screen)}
       </div>
     </header>`;
 }
@@ -1141,6 +1247,7 @@ function renderHome() {
     ${renderTopbar({ showHomeActions: true, guideKey: "home" })}
     <div class="page-pad">
       <h1 class="h1 home-greeting">هلا${firstName ? ` ${esc(firstName)}` : " بيك"}، اختار خدمتك</h1>
+      ${renderServiceWelcome()}
       ${readyOrder ? `<div class="card banner-emerald" id="home-ready-banner">
         <div class="row-between" style="gap:10px;">
           <div style="min-width:0;flex:1;">
@@ -2235,6 +2342,15 @@ function bindEvents() {
   document.querySelectorAll("[data-guide]").forEach((el) => {
     el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
   });
+  const serviceGuide = document.querySelector("[data-service-guide]");
+  if (serviceGuide) serviceGuide.onclick = () => openServiceGuide(serviceGuide.dataset.serviceGuide, serviceGuide);
+  const welcomeGuide = document.querySelector("[data-open-service-welcome]");
+  if (welcomeGuide) welcomeGuide.onclick = () => openServiceGuide("home", serviceGuide);
+  const dismissWelcome = document.querySelector("[data-dismiss-service-welcome]");
+  if (dismissWelcome) dismissWelcome.onclick = () => {
+    dismissServiceWelcome();
+    serviceGuide?.focus({ preventScroll: true });
+  };
   document.querySelectorAll("[data-toggle-theme]").forEach((el) => {
     el.onclick = () => {
       setStudentTheme(studentTheme === "dark" ? "light" : "dark");
