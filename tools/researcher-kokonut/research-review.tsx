@@ -72,7 +72,7 @@ export function mountResearchReview(
         completeLabel="دا نغلق المتابعة…"
         onHoldComplete={() => options.resolveFollowup(id)}
         onClick={(event) => {
-          if (event.detail === 0 && window.confirm("تريد تسكّر هالمتابعة؟")) options.resolveFollowup(id);
+          if (event.detail === 0 && window.confirm("تريد تغلق هالمتابعة؟")) options.resolveFollowup(id);
         }}
       >
         اضغط مطوّلًا للإغلاق

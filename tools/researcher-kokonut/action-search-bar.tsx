@@ -1013,7 +1013,7 @@ function ActionSearchBar({
                   </>
                 )}
                 <Kbd>esc</Kbd>
-                <span>إغلاق</span>
+                <span>أغلق</span>
               </span>
             </div>
           </div>
