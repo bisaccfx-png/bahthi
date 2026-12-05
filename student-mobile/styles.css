@@ -1056,14 +1056,10 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   .hero-3d-stage, .hero-3d-canvas { min-height: 360px; }
   .landing-section { padding-block: 44px; }
   .landing-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing-price-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing-footer-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .landing-footer-main .landing-actions { margin-top: 0; }
 }
-
-@media (min-width: 960px) {
-  .landing-price-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
 
 .faq-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--blue); }
 .confirmation-motion {

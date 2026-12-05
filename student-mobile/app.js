@@ -240,7 +240,6 @@ const state = {
     { id: "pkg_20", pages: 20, price_iqd: 35000, label_ar: "20 صفحة", subtitle_ar: "بحث مختصر • Word+PDF", is_popular: false },
     { id: "pkg_30", pages: 30, price_iqd: 50000, label_ar: "30 صفحة", subtitle_ar: "بحث قياسي • Word+PDF", is_popular: false },
     { id: "pkg_35", pages: 35, price_iqd: 55000, label_ar: "35 صفحة — الباقة القياسية", subtitle_ar: "تُدفع بعد المعاينة فقط", is_popular: true },
-    { id: "pkg_45", pages: 45, price_iqd: 70000, label_ar: "45 صفحة — بحث موسّع", subtitle_ar: "للبحوث الميدانية والتطبيقية الموسّعة", is_popular: false },
   ],
   services: [
     {
@@ -263,7 +262,7 @@ const state = {
     {
       id: "full_research",
       title_ar: "إعداد بحث كامل",
-      subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 45 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
+      subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 35 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
       badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
       cta_label_ar: "اطلب إعداد بحث كامل",
       price_label_ar: "تبدي من 35,000 د.ع",
@@ -947,11 +946,6 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
 }
 
 // SCREEN 00: STUDENT LANDING PAGE
-const LANDING_PACKAGE_COPY = new Map([
-  ["45 صفحة — بحث موسّع", "45 صفحة — بحث بتفاصيل أكثر"],
-  ["للبحوث الميدانية والتطبيقية الموسّعة", "لبحث ميداني أو تطبيقي بتفاصيل أكثر"],
-]);
-
 function renderLanding() {
   const packages = state.packages;
   const startingPrice = Math.min(...packages.map((pkg) => pkg.price_iqd));
@@ -969,7 +963,7 @@ function renderLanding() {
   const fullService = services.find((s) => s.id === "full_research") || {
     id: "full_research",
     title_ar: "إعداد بحث كامل",
-    subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 45 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
+    subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 35 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
     badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
     cta_label_ar: "اطلب إعداد بحث كامل",
     price_label_ar: `تبدي من ${fmtIQD(startingPrice)}`,
@@ -1016,7 +1010,7 @@ function renderLanding() {
             <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
             <ul class="landing-preview-chapters">
               <li>${icon("check")} 6 صفحات تمهيدية مجاناً</li>
-              <li>${icon("check")} بحث كامل (20–45 صفحة)</li>
+              <li>${icon("check")} بحث كامل (20–35 صفحة)</li>
               <li>${icon("check")} تسليم Word وPDF وتعديل مجاني</li>
             </ul>
           </div>
@@ -1080,14 +1074,14 @@ function renderLanding() {
       <p class="sub landing-section-intro">كل باقة بيها غلاف جامعي، وملفات Word وPDF جاهزة للطباعة. تدفع من بعد ما تشوف البحث.</p>
       <div class="landing-price-grid">
         ${packages.map((pkg) => {
-          const label = LANDING_PACKAGE_COPY.get(pkg.label_ar) ?? pkg.label_ar;
+          const label = pkg.label_ar;
           const subtitle = (pkg.subtitle_ar || "").replace(/\s*•\s*Word\+PDF\s*$/i, "");
           return `
           <article class="price-card${pkg.is_popular ? " featured" : ""}">
             ${pkg.is_popular ? `<span class="landing-popular">أكثر باقة يطلبوها</span>` : ""}
             <h3 class="h3">${esc(label)}</h3>
             <p class="landing-price tabular-num"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
-            <p class="sub">${pkg.is_popular ? "بيها 4 مباحث" : esc(LANDING_PACKAGE_COPY.get(subtitle) ?? subtitle)}</p>
+            <p class="sub">${pkg.is_popular ? "بيها 4 مباحث" : esc(subtitle)}</p>
             <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار الباقة</button>
           </article>`;
         }).join("")}
@@ -1261,7 +1255,7 @@ function renderHome() {
         ${renderFlickCard("request-card", "إعداد بحث كامل", `
           <div class="row-between" style="margin-bottom:6px;">
             <span class="badge badge-blue-dark">الدفع بعد المعاينة</span>
-            <span class="sub tabular-num" style="margin:0;">20 – 45 صفحة</span>
+            <span class="sub tabular-num" style="margin:0;">20 – 35 صفحة</span>
           </div>
           <h2 id="request-card-title" class="h1" style="color:#fff;font-size:22px;">إعداد بحث كامل</h2>
           <p class="sub" style="margin:6px 0 14px;">عندك عنوان؟ اكتب تفاصيل بحثك. بعدك ما عندك؟ اختار التقديم السريع حتى نقترح عليك 3 عناوين.</p>
@@ -1523,7 +1517,7 @@ function renderWizard2A() {
 
         <div class="field" id="wizard-packages" tabindex="-1">
           <label>اختار عدد الصفحات والسعر</label>
-          <div class="grid-4">
+          <div class="grid-3">
             ${state.packages
               .map(
                 (p) => `

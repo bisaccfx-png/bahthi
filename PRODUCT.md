@@ -18,7 +18,7 @@ Iraqi undergraduate (Bachelor's / رابع بكالوريوس) university studen
 
 Deliver two clear, unmistakable paths for every student:
 1. **سوي 6 صفحات من بحثك مجاناً (`free_6pages`)**: Free researcher-prepared 6-page starter (university cover, Quranic verse, dedication, acknowledgement, tailored introduction, and proposed outline) delivered as Word + PDF, once per account.
-2. **إعداد بحث كامل (`full` / `quick`)**: Complete 20–45 page graduation research written from scratch by academic specialists, with full protected PageFlip preview before payment, Iraqi local payments (ZainCash, QiCard, MasterCard, AsiaHawala), Word + PDF delivery, and free revisions until supervisor approval.
+2. **إعداد بحث كامل (`full` / `quick`)**: Complete 20–35 page graduation research written from scratch by academic specialists, with full protected PageFlip preview before payment, Iraqi local payments (ZainCash, QiCard, MasterCard, AsiaHawala), Word + PDF delivery, and free revisions until supervisor approval.
 - Secondary growth loop: 20% IQD referral earnings (`اربح ويّانا`).
 
 ## Operating Context
