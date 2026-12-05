@@ -282,6 +282,95 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   border-color: rgba(165, 148, 249, 0.35);
 }
 
+.service-guide-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 42px;
+  min-height: 42px;
+  padding-inline: 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--blue-ink);
+  font: 700 11.5px var(--font-ui);
+  cursor: pointer;
+}
+
+.service-mascot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.service-mascot img { display: block; }
+
+.service-welcome {
+  margin-block-end: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-soft);
+}
+
+.service-welcome-intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.service-welcome-intro .service-mascot,
+.service-guide-heading .service-mascot {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--blue-tint);
+}
+
+.service-welcome-intro .sub { margin-top: 3px; }
+.service-welcome-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.service-welcome-actions .pill-btn { min-height: 38px; }
+.service-guide-heading { margin-bottom: 12px; }
+.service-guide-list { display: grid; gap: 8px; }
+
+.service-guide-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.service-guide-item .sub { display: block; margin-top: 2px; }
+.service-guide-item > .ui-icon { color: var(--ink-3); }
+.service-guide-icon {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--blue-tint);
+  color: var(--blue-ink);
+}
+
+.service-context-guide { margin-top: 12px; }
+
+.service-guide-trigger:hover,
+.service-guide-item:hover { border-color: var(--border-strong); }
+
+@media (max-width: 359px) {
+  .service-trigger-label { display: none; }
+}
+
 .pill-btn {
   display: inline-flex;
   align-items: center;
