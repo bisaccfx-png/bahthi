@@ -79,6 +79,8 @@ const state = {
   deliverableDeletes: new Set(),
   notifyingOrders: new Set(),
   receiptDecisions: new Set(),
+  purgingOrders: new Set(),
+  fileCleanup: null,
   resolvingFollowups: new Set(),
   dismissedFollowupPreviews: new Set(),
   qrUploadPending: false,
@@ -209,6 +211,7 @@ function setupRealtime() {
     state.realtimeChannel = null;
   }
   if (!isStaff()) return;
+  void cleanDeletedFiles().catch(() => {});
   state.syncStatus = "connecting";
 
   state.realtimeChannel = supabase
@@ -564,8 +567,11 @@ function renderOrdersScreen() {
 function renderOrderTrashButton(order) {
   const inTrash = isInTrash(order);
   const label = inTrash ? "استرجع الطلب" : "احذف الطلب";
+  const disabled = state.purgingOrders.has(order.id) ? "disabled" : "";
   return `<button type="button" class="btn ${inTrash ? "btn-outline" : "btn-soft-red"}" data-order-trash="${esc(order.id)}"
-    aria-label="${label} ${esc(order.order_code)}">${label}</button>`;
+    aria-label="${label} ${esc(order.order_code)}" ${disabled}>${label}</button>
+    ${inTrash ? `<button type="button" class="btn btn-soft-red" data-purge-order="${esc(order.id)}"
+      aria-label="حذف نهائي للطلب ${esc(order.order_code)}" ${disabled}>حذف نهائي</button>` : ""}`;
 }
 
 // ============================================================================
@@ -852,6 +858,8 @@ function renderPaymentsScreen() {
                             <td>
                               <div class="row" style="flex-wrap:wrap;">
                                 <button class="btn btn-outline" data-result-receipt="${esc(r.id)}" data-view-receipt="${esc(r.receipt_path)}" data-rec-code="${esc(r.order?.order_code || "")}">شوف الوصل</button>
+                                <button type="button" class="btn btn-soft-red" data-delete-receipt="${esc(r.id)}"
+                                  ${state.receiptDecisions.has(r.id) ? "disabled" : ""}>حذف الوصل</button>
                                 ${
                                   r.status === "pending"
                                     ? `<button class="btn btn-emerald" data-approve-receipt="${r.id}">أكّد الدفع ${icon("check")}</button>
@@ -1410,6 +1418,7 @@ async function refreshWorkspace() {
   let refreshed = false;
   try {
     refreshed = await loadWorkspaceData();
+    await cleanDeletedFiles().catch(() => {});
   } catch (error) {
     console.error("Workspace refresh failed", error);
   }
@@ -1608,6 +1617,93 @@ async function uploadPaymentQr(file) {
   } finally {
     if (state.user === user) state.qrUploadPending = false;
   }
+}
+
+function cleanDeletedFiles() {
+  if (state.fileCleanup) return state.fileCleanup;
+  const user = state.user;
+  const table = () => supabase.from("researcher_file_deletions");
+  state.fileCleanup = (async () => {
+    while (state.user === user) {
+      const { data, error } = await table().select("bucket_id, object_path")
+        .order("bucket_id").order("object_path").limit(50);
+      if (error) throw error;
+      for (const { bucket_id, object_path } of data) {
+        if (state.user !== user) return false;
+        const removal = await supabase.storage.from(bucket_id).remove([object_path]);
+        if (removal.error) throw removal.error;
+        if (state.user !== user) return false;
+        const completed = await table().delete().eq("bucket_id", bucket_id).eq("object_path", object_path);
+        if (completed.error) throw completed.error;
+      }
+      if (data.length < 50) return true;
+    }
+    return false;
+  })().finally(() => { state.fileCleanup = null; });
+  return state.fileCleanup;
+}
+
+async function deleteWorkspaceRecord(button, record, type) {
+  if (!record || !isStaff()) return;
+  const order = type === "order";
+  const pending = order ? state.purgingOrders : state.receiptDecisions;
+  if (pending.has(record.id) || (order && !isInTrash(record))) return;
+  const question = order
+    ? `تحذف الطلب ${record.order_code} نهائيًا من منصة الباحث وحساب الطالب؟ الحذف يشمل ملفاته ووصولاته ومتابعاته وما تكدر تسترجعه.`
+    : "تحذف صورة وصل الدفع وسجله؟ إذا الدفع مؤكّد، يبقى تأكيد الدفع محفوظ.";
+  if (!confirm(question)) return;
+
+  const user = state.user;
+  const rpc = order ? "purge_researcher_order" : "delete_researcher_receipt";
+  const args = order ? { p_order_id: record.id } : { p_receipt_id: record.id };
+  const target = () => document.querySelector("#app-root .topbar");
+  let deleted;
+  pending.add(record.id);
+  button.disabled = true;
+  try {
+    const { data, error } = await supabase.rpc(rpc, args);
+    if (error) throw error;
+    if (state.user !== user) return;
+    deleted = data === true;
+    if (deleted && order) {
+      state.orders = state.orders.filter(({ id }) => id !== record.id);
+      state.receipts = state.receipts.filter(({ order_id }) => order_id !== record.id);
+      state.followups = state.followups.filter(({ order_id }) => order_id !== record.id);
+      if (state.selectedOrderId === record.id) {
+        state.selectedOrderId = null;
+        state.screen = "orders";
+      }
+    } else if (deleted) {
+      state.receipts = state.receipts.filter(({ id }) => id !== record.id);
+    }
+  } catch {
+    if (state.user === user) feedback.error(target(), "تعذّر الحذف. جرّب مرة ثانية.");
+    return;
+  } finally {
+    if (state.user === user) {
+      pending.delete(record.id);
+      button.disabled = false;
+    }
+  }
+
+  await loadWorkspaceData().catch(() => {});
+  if (state.user !== user) return;
+  render();
+  if (!deleted) {
+    feedback.warning(target(), order ? "الطلب تغيّر أو طلع من المحذوفات." : "الوصل انحذف مسبقًا.");
+    return;
+  }
+  let filesRemoved = false;
+  try {
+    // A refresh may have started cleanup before this deletion was committed.
+    if (state.fileCleanup) await state.fileCleanup.catch(() => {});
+    if (state.user === user) filesRemoved = await cleanDeletedFiles();
+  } catch {
+    // Queued paths stay available for the next workspace refresh.
+  }
+  if (state.user !== user) return;
+  if (filesRemoved) feedback.success(target(), order ? "انحذف الطلب نهائيًا." : "انحذف الوصل.");
+  else feedback.warning(target(), "انحذف السجل. حذف ملفاته راح ينحاول مرة ثانية عند تحديث الصفحة.");
 }
 
 async function rejectReceipt(id, reason) {
@@ -1901,7 +1997,7 @@ function bindWorkspaceEvents() {
   document.querySelectorAll("[data-order-trash]").forEach((button) => {
     button.onclick = async () => {
       const order = state.orders.find((item) => item.id === button.dataset.orderTrash);
-      if (!order || !isStaff()) return;
+      if (!order || !isStaff() || state.purgingOrders.has(order.id)) return;
       const inTrash = !isInTrash(order);
       if (inTrash && !confirm(`تنقل الطلب ${order.order_code} للمحذوفات؟ تكدر تسترجعه بعدين. الطلب وملفاته يبقن بحساب الطالب.`)) return;
       button.disabled = true;
@@ -1921,6 +2017,10 @@ function bindWorkspaceEvents() {
     };
   });
 
+  document.querySelectorAll("[data-purge-order]").forEach((button) => {
+    button.onclick = () => deleteWorkspaceRecord(button, state.orders.find(({ id }) => id === button.dataset.purgeOrder), "order");
+  });
+
   const signout = document.getElementById("desk-signout");
   if (signout) {
     signout.onclick = async () => {
@@ -1935,6 +2035,7 @@ function bindWorkspaceEvents() {
       state.deliverableDeletes.clear();
       state.notifyingOrders.clear();
       state.receiptDecisions.clear();
+      state.purgingOrders.clear();
       state.resolvingFollowups.clear();
       state.dismissedFollowupPreviews.clear();
       state.qrUploadPending = false;
@@ -2013,6 +2114,10 @@ function bindWorkspaceEvents() {
   });
 
   // SCREEN 03 EVENTS (RECEIPTS & QR)
+  document.querySelectorAll("[data-delete-receipt]").forEach((button) => {
+    button.onclick = () => deleteWorkspaceRecord(button, state.receipts.find(({ id }) => id === button.dataset.deleteReceipt), "receipt");
+  });
+
   document.querySelectorAll("[data-view-receipt]").forEach((btn) => {
     btn.onclick = async () => {
       const path = btn.dataset.viewReceipt;
