@@ -251,7 +251,7 @@ function defaultWizard() {
   };
 }
 
-// Capture referral code from URL (?ref=BHT-XXXXXX)
+// Capture referral code from a shared link.
 (function captureReferral() {
   const params = new URLSearchParams(window.location.search);
   const ref = params.get("ref");
@@ -281,8 +281,11 @@ function getWhatsAppUrl(text) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
-function getReferralLink() {
-  const code = state.profile?.referral_code || "BHT-NEW";
+function getReferralCode() {
+  return state.profile?.referral_code || "";
+}
+
+function getReferralLink(code) {
   const base = window.location.origin + window.location.pathname;
   return `${base}?ref=${encodeURIComponent(code)}`;
 }
@@ -543,7 +546,7 @@ function openAccountModal(trigger) {
       <div class="sub mono">${esc(p?.email || "")}</div>
       <div class="sub">${esc(p?.university || "بعدك ما محدد الجامعة")} • ${esc(p?.phone || "")}</div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;">
-        <span class="badge badge-indigo mono">كود دعوتك: ${esc(p?.referral_code || "")}</span>
+        <span class="badge badge-indigo">كود دعوتك: <bdi class="mono" dir="ltr">${esc(p?.referral_code || "")}</bdi></span>
       </div>
     </div>
     <div class="stack-8">
@@ -862,7 +865,7 @@ function renderAuth() {
       ${
         savedRef && isSignup
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);padding:10px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#007A5B;">${icon("check")} ضفنا كود الدعوة لحسابك: <span class="mono">${esc(savedRef)}</span></div>
+              <div style="font-size:12px;font-weight:700;color:#007A5B;">${icon("check")} ضفنا كود الدعوة من الرابط: <bdi class="mono" dir="ltr">${esc(savedRef)}</bdi></div>
              </div>`
           : ""
       }
@@ -893,7 +896,8 @@ function renderAuth() {
           </div>
           <div class="field">
             <label for="a-ref">كود الدعوة (اختياري)</label>
-            <input id="a-ref" class="input mono" value="${esc(savedRef)}" placeholder="BHT-XXXXXX" />
+            <input id="a-ref" class="input mono" dir="ltr" value="${esc(savedRef)}" placeholder="B-001" spellcheck="false" autocapitalize="characters" aria-describedby="a-ref-hint" />
+            <small class="sub" id="a-ref-hint">تكدر تكتب الكود كامل أو تكتب الرقم بس.</small>
           </div>
           `
             : `
@@ -1608,7 +1612,6 @@ function renderOrderUnlocked() {
 // SCREEN 12: EARN 20% IQD PARTNERS
 function renderEarn() {
   const pt = state.partner || {
-    referral_code: state.profile?.referral_code || "BHT-NEW",
     partner_tier: state.profile?.partner_tier || "student",
     payout_method: state.profile?.payout_method || "zaincash",
     payout_account: state.profile?.payout_account || "",
@@ -1623,13 +1626,19 @@ function renderEarn() {
   const target = state.paymentSettings.free_research_referrals_target || 5;
   const minPayout = state.paymentSettings.min_payout_iqd || 10000;
   const pct = Math.min(100, Math.round((pt.paid_referrals_count / target) * 100));
-  const refUrl = getReferralLink();
-  const shareText = `استخدم كودي (${pt.referral_code}) ببحثي. فريق مختص يجهّز بحث تخرّجك وتشوفه قبل لا تدفع: ${refUrl}`;
-  const shareButtons = `
+  const code = getReferralCode();
+  const refUrl = code ? getReferralLink(code) : "";
+  const shareText = `استخدم كودي (${code}) ببحثي. فريق مختص يجهّز بحث تخرّجك وتشوفه قبل لا تدفع: ${refUrl}`;
+  const copyButtons = code ? `
+    <div class="row flick-referral-actions">
+      <button type="button" class="pill-btn pill-btn-emerald" data-copy-ref="code">انسخ الكود</button>
+      <button type="button" class="pill-btn pill-btn-emerald" data-copy-ref="link">انسخ الرابط</button>
+    </div>` : "";
+  const shareButtons = code ? `
     <div class="grid-2">
       <a class="btn btn-sm" style="background:#25D366;color:#052e22;text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">شارك عالواتساب</a>
       <a class="btn btn-sm" style="background:#2AABEE;color:#fff;text-decoration:none;" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(refUrl)}&text=${encodeURIComponent(shareText)}">شارك بالتليجرام</a>
-    </div>`;
+    </div>` : "";
 
   return `
     ${renderTopbar({ title: "اربح ويّانا 20%", backScreen: "home", backLabel: "الرئيسية", guideKey: "earn" })}
@@ -1647,19 +1656,19 @@ function renderEarn() {
         <div class="row-between" style="background:rgba(255,255,255,0.08);border-radius:12px;padding:10px 12px;margin-bottom:10px;">
           <div>
             <div style="font-size:11px;color:#A1A1A6;">كود دعوتك</div>
-            <div class="mono" style="font-size:16px;font-weight:800;color:#34D399;">${esc(pt.referral_code)}</div>
+            <bdi class="mono" dir="ltr" style="font-size:16px;font-weight:800;color:#34D399;">${esc(code || "—")}</bdi>
           </div>
-          <button class="pill-btn pill-btn-emerald" id="copy-ref-btn" data-copy-ref>انسخ الرابط</button>
+          ${copyButtons}
         </div>
 
         ${shareButtons}
       `, `
         <div class="flick-referral-code">
           <span class="sub">كود دعوتك</span>
-          <strong class="mono" dir="ltr">${esc(pt.referral_code)}</strong>
+          <strong><bdi class="mono" dir="ltr">${esc(code || "—")}</bdi></strong>
           <span class="sub">${pt.paid_referrals_count} من ${target} زملاء دفعوا طلباتهم من رابطك (${pct}%)</span>
         </div>
-        <button type="button" class="pill-btn pill-btn-emerald flick-copy-back" data-copy-ref>انسخ الرابط</button>
+        ${copyButtons}
         ${shareButtons}
       `)}
 
@@ -2250,7 +2259,10 @@ function bindEvents() {
 
   // EARN 20%
   document.querySelectorAll("[data-copy-ref]").forEach((copyRef) => {
-    copyRef.onclick = () => feedback.copy(copyRef, getReferralLink());
+    copyRef.onclick = () => {
+      const code = getReferralCode();
+      if (code) feedback.copy(copyRef, copyRef.dataset.copyRef === "code" ? code : getReferralLink(code));
+    };
   });
   document.querySelectorAll("[data-tier]").forEach((b) => {
     b.onclick = async () => {
