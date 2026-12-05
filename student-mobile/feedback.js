@@ -227,15 +227,21 @@ document.addEventListener("invalid", (event) => {
   });
 }, true);
 
+function clearNotice() {
+  const previous = notice;
+  notice = null;
+  if (previous) remove(previous, false);
+}
+
 function softNotice(text, level = "info") {
-  if (notice) remove(notice, false);
+  clearNotice();
   const { node, setText } = message(text, level, "notice");
   const close = document.createElement("button");
   const state = { node };
   const dismiss = () => { if (notice === state) { notice = null; remove(state); } };
   close.className = "feedback-close";
   close.type = "button";
-  close.setAttribute("aria-label", "سكّر التنبيه");
+  close.setAttribute("aria-label", "أغلق التنبيه");
   close.innerHTML = graphic("close");
   close.onclick = dismiss;
   node.append(close);
@@ -249,6 +255,7 @@ function softNotice(text, level = "info") {
 export const feedback = {
   fields,
   clear,
+  clearNotice,
   softNotice,
   isServiceError: (error) => error?.status === 0 || error?.status === 408 || error?.status === 429 ||
     error?.status >= 500 || error?.name === "AuthRetryableFetchError" ||

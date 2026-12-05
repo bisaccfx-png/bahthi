@@ -18505,7 +18505,7 @@ function wg({ items: e = [], defaultRecent: t = [], onSelect: n, queryAction: r,
 									children: "رجوع"
 								})] }),
 								/* @__PURE__ */ (0, q.jsx)(yg, { children: "esc" }),
-								/* @__PURE__ */ (0, q.jsx)("span", { children: "إغلاق" })
+								/* @__PURE__ */ (0, q.jsx)("span", { children: "أغلق" })
 							]
 						})]
 					})
@@ -22169,7 +22169,7 @@ function rv(e, t, n) {
 			completeLabel: "دا نغلق المتابعة…",
 			onHoldComplete: () => n.resolveFollowup(e),
 			onClick: (t) => {
-				t.detail === 0 && window.confirm("تريد تسكّر هالمتابعة؟") && n.resolveFollowup(e);
+				t.detail === 0 && window.confirm("تريد تغلق هالمتابعة؟") && n.resolveFollowup(e);
 			},
 			children: "اضغط مطوّلًا للإغلاق"
 		}));

@@ -242,7 +242,7 @@ function softNotice(text, level = "info") {
   };
   close.className = "feedback-close";
   close.type = "button";
-  close.setAttribute("aria-label", "اغلق التنبيه");
+  close.setAttribute("aria-label", "أغلق التنبيه");
   close.innerHTML = icon("close", "feedback-icon");
   close.onclick = dismiss;
   node.append(close);

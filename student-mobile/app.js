@@ -13,6 +13,7 @@ const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
 const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn"]);
 const WELCOME_BURST_KEY = "bahthi_welcome_burst";
+const STUDENT_NOTIFICATION_KINDS = ["order_ready", "payment_confirmed", "receipt_rejected", "commission_earned", "payout_paid"];
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mtWhVwDIRo478dy0RXdlUg_y0jgqx6S";
 
 const authCallbackUrl = new URL(window.location.href);
@@ -341,15 +342,18 @@ async function loadPublicConfig() {
 }
 
 async function loadUserData() {
-  if (!state.user) return;
-  const uid = state.user.id;
+  const user = state.user;
+  if (!user) return;
+  const uid = user.id;
   const [{ data: prof }, { data: orders }, { data: notifs }, { data: partner }] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("research_orders").select("*").eq("student_id", uid).order("created_at", { ascending: false }),
-      supabase.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(25),
+      supabase.from("notifications").select("*").eq("user_id", uid).in("kind", STUDENT_NOTIFICATION_KINDS).order("created_at", { ascending: false }).limit(25),
       supabase.rpc("get_partner_summary"),
     ]);
+
+  if (state.user !== user) return;
 
   if (prof) {
     state.profile = prof;
@@ -358,7 +362,7 @@ async function loadUserData() {
     if (!state.wizard.whatsapp_phone) state.wizard.whatsapp_phone = prof.phone || "";
   }
   state.orders = orders || [];
-  state.notifications = notifs || [];
+  state.notifications = (notifs || []).filter((notice) => notice.user_id === uid && STUDENT_NOTIFICATION_KINDS.includes(notice.kind));
   if (partner) state.partner = partner;
 }
 
@@ -377,6 +381,7 @@ function setupRealtime() {
       { event: "*", schema: "public", table: "research_orders", filter: `student_id=eq.${uid}` },
       async (payload) => {
         await loadUserData();
+        if (state.user?.id !== uid) return;
         const row = payload.new;
         if (row?.status === "ready_preview" && payload.old?.status !== "ready_preview") {
           feedback.softNotice(`بحثك ${row.order_code} جاهز تشوفه من «بحوثي».`);
@@ -394,8 +399,11 @@ function setupRealtime() {
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${uid}` },
       async (payload) => {
+        const notice = payload.new;
+        if (state.user?.id !== uid || notice?.user_id !== uid || !STUDENT_NOTIFICATION_KINDS.includes(notice.kind)) return;
         await loadUserData();
-        if (payload.new?.title) feedback.softNotice(payload.new.title);
+        if (state.user?.id !== uid) return;
+        if (notice.title && state.notifications.some((item) => item.id === notice.id)) feedback.softNotice(notice.title);
         render();
       }
     )
@@ -404,6 +412,7 @@ function setupRealtime() {
       { event: "*", schema: "public", table: "referral_commissions", filter: `referrer_id=eq.${uid}` },
       async () => {
         await loadUserData();
+        if (state.user?.id !== uid) return;
         render();
       }
     )
@@ -475,6 +484,24 @@ function closeModal() {
   backdrop.classList.add("hidden");
 }
 
+function clearStudentSession() {
+  state.user = null;
+  state.profile = null;
+  state.orders = [];
+  state.notifications = [];
+  state.partner = null;
+  state.pendingScreen = null;
+  state.selectedOrderId = null;
+  state.lastSubmittedOrder = null;
+  state.wizard = defaultWizard();
+  if (state.realtimeChannel) supabase.removeChannel(state.realtimeChannel);
+  state.realtimeChannel = null;
+  feedback.clearNotice();
+  document.getElementById("modal-sheet").replaceChildren();
+  window.bahthiMotion?.clearOverlay();
+  document.getElementById("modal-backdrop").classList.add("hidden");
+}
+
 function openInteractiveGuide(key, trigger) {
   const g = SCREEN_GUIDES[key] || SCREEN_GUIDES.home;
   openModal(`
@@ -486,7 +513,7 @@ function openInteractiveGuide(key, trigger) {
           <h3 class="h3" style="margin-top:3px;">${esc(g.title)}</h3>
         </div>
       </div>
-      <button class="pill-btn" id="close-guide-btn">اغلق</button>
+      <button class="pill-btn" id="close-guide-btn">أغلق</button>
     </div>
     <div class="stack-8" style="margin-bottom:14px;">
       ${g.steps
@@ -508,17 +535,19 @@ function openInteractiveGuide(key, trigger) {
 }
 
 function openNotificationsModal(trigger) {
-  const unread = state.notifications.filter((n) => !n.is_read);
-  if (unread.length && state.user) {
-    supabase.from("notifications").update({ is_read: true }).eq("user_id", state.user.id).eq("is_read", false).then(() => {
-      state.notifications.forEach((n) => (n.is_read = true));
+  const user = state.user;
+  const unread = state.notifications.filter((n) => !n.is_read).map((n) => n.id);
+  if (unread.length && user) {
+    supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).in("id", unread).then(({ error }) => {
+      if (error || state.user !== user) return;
+      state.notifications.forEach((n) => { if (unread.includes(n.id)) n.is_read = true; });
       updateBottomNav();
     });
   }
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
       <h3 class="h3">إشعاراتك</h3>
-      <button class="pill-btn" id="close-notifs">سكّر</button>
+      <button class="pill-btn" id="close-notifs">أغلق</button>
     </div>
     ${
       state.notifications.length === 0
@@ -543,7 +572,7 @@ function openAccountModal(trigger) {
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
       <h3 class="h3">حسابي</h3>
-      <button class="pill-btn" id="close-acc">سكّر</button>
+      <button class="pill-btn" id="close-acc">أغلق</button>
     </div>
     <div class="card" style="background:var(--surface-soft);">
       <div style="font-weight:800;font-size:15px;">${esc(p?.full_name || "طالب")}</div>
@@ -565,11 +594,7 @@ function openAccountModal(trigger) {
   };
   document.getElementById("acc-signout").onclick = async () => {
     await supabase.auth.signOut();
-    closeModal();
-    state.user = null;
-    state.profile = null;
-    state.orders = [];
-    state.partner = null;
+    clearStudentSession();
     navigate("landing");
     feedback.success(document.getElementById("land-login-btn"), "طلعت من حسابك");
   };
@@ -582,7 +607,7 @@ function openFreeRevisionModal(order, trigger) {
         <span class="badge badge-emerald">تعديل مجاني</span>
         <h3 class="h3" style="margin-top:4px;">طلب تعديل على ${esc(order.order_code)}</h3>
       </div>
-      <button class="pill-btn" id="close-rev">سكّر</button>
+      <button class="pill-btn" id="close-rev">أغلق</button>
     </div>
     <p class="sub" style="margin-bottom:12px;">دزّ ملاحظات المشرف للباحث حتى يعدّل Word وPDF مجاناً.</p>
     <div class="field">
@@ -1585,8 +1610,8 @@ function renderOrderUnlocked() {
     ${renderTopbar({ showHomeActions: true, guideKey: "order-unlocked" })}
     <div class="page-pad">
       <div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);">
-        <h1 class="h3" style="color:#052e22;">تأكّد الدفع، تكدر تنزّل بحثك</h1>
-        <div style="font-size:12px;color:#007A5B;margin-top:2px;">ملفات الطلب ${esc(o.order_code)} جاهزة</div>
+        <h1 class="h3" style="color:#052e22;">تأكّد الدفع</h1>
+        <div style="font-size:12px;color:#007A5B;margin-top:2px;">ملفات الطلب ${esc(o.order_code)}</div>
       </div>
 
       <div class="card">
@@ -1598,8 +1623,8 @@ function renderOrderUnlocked() {
         <p class="sub" style="margin-bottom:12px;">${o.pages_count} صفحة</p>
 
         <div class="stack-8">
-          <button class="btn btn-blue" id="dl-word-btn">${icon("download")} نزّل ملف Word (.docx)</button>
-          <button class="btn btn-dark" id="dl-pdf-btn">${icon("download")} نزّل نسخة PDF للطباعة</button>
+          <button class="btn btn-blue" id="dl-word-btn" ${o.word_file_path ? "" : "disabled"}>${o.word_file_path ? `${icon("download")} نزّل ملف Word (.docx)` : "ملف Word غير متاح حالياً"}</button>
+          <button class="btn btn-dark" id="dl-pdf-btn" ${o.pdf_file_path ? "" : "disabled"}>${o.pdf_file_path ? `${icon("download")} نزّل نسخة PDF للطباعة` : "ملف PDF غير متاح حالياً"}</button>
           <button class="btn btn-soft-blue" id="unlocked-rev-btn">اطلب تعديل مجاني ${icon("edit")}</button>
         </div>
         <div style="text-align:center;font-size:11.5px;color:var(--ink-2);margin-top:8px;">
@@ -2409,7 +2434,13 @@ async function init() {
   }
 
   supabase.auth.onAuthStateChange((event, sess) => {
-    if (event === "SIGNED_IN" && sess?.user && !state.user) {
+    if (event === "SIGNED_IN" && sess?.user && state.user?.id !== sess.user.id) {
+      const changedAccount = Boolean(state.user);
+      if (changedAccount) {
+        clearStudentSession();
+        state.screen = "landing";
+        render();
+      }
       // Defer Supabase reads until the auth callback has released the session lock.
       setTimeout(async () => {
         if (state.user) return;
@@ -2417,14 +2448,13 @@ async function init() {
         await loadUserData();
         if (state.user !== sess.user) return;
         setupRealtime();
-        if (state.screen === "auth") state.screen = "home";
+        if (changedAccount || state.screen === "auth") state.screen = "home";
         render();
       }, 0);
     } else if (event === "SIGNED_OUT") {
       takeWelcomeBurst();
-      state.user = null;
-      state.profile = null;
-      if (state.realtimeChannel) supabase.removeChannel(state.realtimeChannel);
+      clearStudentSession();
+      state.screen = "landing";
       render();
     }
   });

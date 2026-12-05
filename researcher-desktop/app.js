@@ -75,6 +75,7 @@ const state = {
   selectedPartnerId: null,
   previewDrafts: new Map(),
   deliverableUploads: new Set(),
+  deliverableDeletes: new Set(),
   notifyingOrders: new Set(),
   receiptDecisions: new Set(),
   resolvingFollowups: new Set(),
@@ -678,8 +679,11 @@ function renderDetailScreen() {
                   </div>
                 </div>
               </div>
-              <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "بدّل Word" : "ارفع Word"} ${icon("upload")}</label>
-              <input id="upload-word-input" type="file" accept=".doc,.docx" class="researcher-file-picker" />
+              <div class="stack-8">
+                <label class="btn btn-blue" for="upload-word-input" style="cursor:pointer;">${hasWord ? "بدّل Word" : "ارفع Word"} ${icon("upload")}</label>
+                ${hasWord ? `<button class="btn btn-soft-red" type="button" data-delete-deliverable="word" ${state.deliverableDeletes.has(`${o.id}:word`) || state.deliverableUploads.has(`${o.id}:word`) ? "disabled" : ""}>حذف Word</button>` : ""}
+              </div>
+              <input id="upload-word-input" type="file" accept=".doc,.docx" class="researcher-file-picker" ${state.deliverableDeletes.has(`${o.id}:word`) ? "disabled" : ""} />
             </div>
             <div id="researcher-upload-word"></div>
           </div>
@@ -695,8 +699,11 @@ function renderDetailScreen() {
                   </div>
                 </div>
               </div>
-              <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "بدّل PDF" : "ارفع PDF"} ${icon("upload")}</label>
-              <input id="upload-pdf-input" type="file" accept=".pdf" class="researcher-file-picker" />
+              <div class="stack-8">
+                <label class="btn btn-soft-red" for="upload-pdf-input" style="cursor:pointer;">${hasPdf ? "بدّل PDF" : "ارفع PDF"} ${icon("upload")}</label>
+                ${hasPdf ? `<button class="btn btn-soft-red" type="button" data-delete-deliverable="pdf" ${state.deliverableDeletes.has(`${o.id}:pdf`) || state.deliverableUploads.has(`${o.id}:pdf`) ? "disabled" : ""}>حذف PDF</button>` : ""}
+              </div>
+              <input id="upload-pdf-input" type="file" accept=".pdf" class="researcher-file-picker" ${state.deliverableDeletes.has(`${o.id}:pdf`) ? "disabled" : ""} />
             </div>
             <div id="researcher-upload-pdf"></div>
           </div>
@@ -724,7 +731,7 @@ function renderDetailScreen() {
             }).join("")}
           </details>
           <div id="researcher-notify"
-            data-disabled="${uploadedCount < 2 || state.notifyingOrders.has(o.id)}"
+            data-disabled="${uploadedCount < 2 || state.notifyingOrders.has(o.id) || state.deliverableDeletes.has(`${o.id}:pdf`) || state.deliverableDeletes.has(`${o.id}:word`)}"
             data-notify-label="${notified ? "حدّث المعاينة ودزّ الإشعار" : "دزّ إشعار الجاهزية"}"></div>
         </div>
       </div>
@@ -1410,9 +1417,9 @@ async function resolveFollowup(id) {
         heading.focus({ preventScroll: true });
       }
     }
-    feedback.success(document.querySelector("#app-root .topbar"), "انسكرت المتابعة.");
+    feedback.success(document.querySelector("#app-root .topbar"), "أُغلقت المتابعة.");
   } catch {
-    if (state.user === user) feedback.error(document.querySelector(`[data-resolve-followup="${CSS.escape(id)}"]`), "ما كدرنا نسكّر المتابعة. جرّب مرة ثانية.");
+    if (state.user === user) feedback.error(document.querySelector(`[data-resolve-followup="${CSS.escape(id)}"]`), "تعذّر إغلاق المتابعة. جرّب مرة ثانية.");
   } finally {
     if (state.user === user) state.resolvingFollowups.delete(id);
   }
@@ -1423,9 +1430,11 @@ async function uploadDeliverable(format, file) {
   if (!isStaff() || !order || isInTrash(order) || state.screen !== "detail") return;
   const user = state.user;
   const task = `${order.id}:${format}`;
-  if (state.deliverableUploads.has(task)) return;
+  if (state.deliverableUploads.has(task) || state.deliverableDeletes.has(task)) return;
   state.deliverableUploads.add(task);
   workspaceWidgets.updateUpload(format, true);
+  const deleteButton = () => document.querySelector(`[data-delete-deliverable="${format}"]`);
+  if (deleteButton()) deleteButton().disabled = true;
 
   const timestamp = Date.now();
   const name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -1466,10 +1475,13 @@ async function uploadDeliverable(format, file) {
       [`${format}_file_name`]: file.name,
       [`${format}_file_size`]: file.size,
       [format === "pdf" ? "preview_pdf_path" : "word_preview_pdf_path"]: previewPath,
-      status: order.status === "new" ? "in_progress" : order.status,
     }).eq("id", order.id);
     if (error) throw error;
     failure = `انرفع ${label}، بس تعذّر تحديث بيانات الطلب.`;
+    if (order.status === "new") {
+      const { error: statusError } = await supabase.from("research_orders").update({ status: "in_progress" }).eq("id", order.id).eq("status", "new");
+      if (statusError) throw statusError;
+    }
     await loadWorkspaceData();
     if (state.user !== user) return;
     state.deliverableUploads.delete(task);
@@ -1490,15 +1502,72 @@ async function uploadDeliverable(format, file) {
     if (state.user === user) state.deliverableUploads.delete(task);
     if (current()) {
       workspaceWidgets.updateUpload(format, false);
+      if (deleteButton()) deleteButton().disabled = false;
       const field = input();
       if (field) field.value = "";
     }
   }
 }
 
+async function deleteDeliverable(format, order) {
+  if (!isStaff() || isInTrash(order) || state.screen !== "detail" || state.selectedOrderId !== order.id) return;
+  const user = state.user;
+  const task = `${order.id}:${format}`;
+  if (state.deliverableUploads.has(task) || state.deliverableDeletes.has(task) || state.notifyingOrders.has(order.id)) return;
+  const label = format === "word" ? "Word" : "PDF";
+  const filePath = order[`${format}_file_path`];
+  const previewPath = (format === "pdf" ? order.preview_pdf_path : order.word_preview_pdf_path) || null;
+  const otherPreview = format === "pdf" ? order.word_preview_pdf_path : order.preview_pdf_path;
+  if (!filePath) return;
+  const current = () => state.user === user && state.screen === "detail" && state.selectedOrderId === order.id;
+  const target = () => document.getElementById(`researcher-upload-${format}`);
+  const retry = () => { if (current()) deleteDeliverable(format, order); };
+  state.deliverableDeletes.add(task);
+  render();
+
+  let result = "error";
+  try {
+    if ([filePath, previewPath].some((path) => path && !path.startsWith(`${order.id}/`))) {
+      throw new Error("File does not belong to this order");
+    }
+    if (previewPath && previewPath !== otherPreview) {
+      const { error } = await supabase.storage.from("previews").remove([previewPath]);
+      if (error) throw error;
+    }
+    if (state.user !== user) return;
+    const { error: fileError } = await supabase.storage.from("deliverables").remove([filePath]);
+    if (fileError) throw fileError;
+    if (state.user !== user) return;
+    const { data, error } = await supabase.rpc("unlink_order_deliverable", {
+      p_order_id: order.id,
+      p_format: format,
+      p_file_path: filePath,
+      p_preview_path: previewPath,
+    });
+    if (error) throw error;
+    if (state.user !== user) return;
+    if (data) {
+      const active = state.orders.find((item) => item.id === order.id);
+      if (active) Object.assign(active, data);
+    }
+    result = data ? "removed" : "changed";
+    await loadWorkspaceData();
+  } catch {
+    // Keep linked paths available for retry if storage or the database failed.
+  } finally {
+    if (state.user === user) state.deliverableDeletes.delete(task);
+    if (current()) render();
+  }
+  if (!current()) return;
+  if (result === "removed") feedback.success(target(), `حذفنا ملف ${label} ومعاينته من الطلب.`);
+  else if (result === "changed") feedback.warning(target(), `ملف ${label} تغيّر أثناء الحذف. راجع النسخة الحالية.`);
+  else feedback.error(target(), `حذف ملف ${label} ما اكتمل. جرّب مرة ثانية.`, retry);
+}
+
 async function notifyOrderReady(button) {
   const order = state.orders.find(({ id }) => id === state.selectedOrderId);
   if (!isStaff() || !order?.word_file_path || !order.pdf_file_path || state.notifyingOrders.has(order.id)) return;
+  if (state.deliverableDeletes.has(`${order.id}:pdf`) || state.deliverableDeletes.has(`${order.id}:word`)) return;
   const user = state.user;
   state.notifyingOrders.add(order.id);
   button.disabled = true;
@@ -1605,6 +1674,7 @@ function bindWorkspaceEvents() {
       window.clearTimeout(state.refreshTimer);
       state.previewDrafts.clear();
       state.deliverableUploads.clear();
+      state.deliverableDeletes.clear();
       state.notifyingOrders.clear();
       state.receiptDecisions.clear();
       state.resolvingFollowups.clear();
@@ -1670,6 +1740,15 @@ function bindWorkspaceEvents() {
       if (file) uploadDeliverable(format, file);
     };
   }
+  document.querySelectorAll("[data-delete-deliverable]").forEach((button) => {
+    button.onclick = () => {
+      const order = state.orders.find((item) => item.id === state.selectedOrderId);
+      if (!order) return;
+      const format = button.dataset.deleteDeliverable;
+      const label = format === "word" ? "Word" : "PDF";
+      if (confirm(`تحذف ملف ${label} ومعاينته نهائياً من هذا الطلب؟`)) deleteDeliverable(format, order);
+    };
+  });
 
   // SCREEN 03 EVENTS (RECEIPTS & QR)
   document.querySelectorAll("[data-view-receipt]").forEach((btn) => {
@@ -1684,7 +1763,7 @@ function bindWorkspaceEvents() {
         openModal(`
           <div class="row-between" style="margin-bottom:12px;">
             <h3 class="h2" style="font-size:16px;">صورة وصل الدفع — ${esc(code)}</h3>
-            <button class="btn btn-outline" id="close-rec-modal">اغلق</button>
+            <button class="btn btn-outline" id="close-rec-modal">أغلق</button>
           </div>
           <img id="receipt-modal-image" alt="وصل الدفع" style="width:100%;max-height:68vh;object-fit:contain;border-radius:12px;background:#000;" />
         `);
