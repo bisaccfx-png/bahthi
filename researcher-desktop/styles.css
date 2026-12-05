@@ -656,6 +656,9 @@ tbody tr:hover { background: var(--card-selected); }
 .upload-slot.word { background: var(--blue-tint); border-color: rgba(0, 113, 227, 0.28); }
 .upload-slot.pdf { background: var(--red-tint); border-color: rgba(215, 0, 21, 0.26); }
 
+.free-order-note { padding: 12px; border-radius: 12px; background: var(--surface-soft); }
+.free-order-note p { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: start; }
+
 .file-icon-box {
   width: 38px;
   height: 38px;

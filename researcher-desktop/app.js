@@ -53,6 +53,7 @@ const ORDER_FOLDERS = {
   trash: { label: "المحذوفات", count: "trashCount", color: "#8E8E93" },
   full: { label: "عندهم عنوان", count: "fullCount" },
   quick: { label: "بدون عنوان", count: "quickCount" },
+  free_6pages: { label: "6 صفحات مجانية", count: "free6Count", color: "#007A5B" },
 };
 
 const FOLLOWUP_CATEGORIES = {
@@ -255,13 +256,18 @@ function getCounts() {
     newCount: orders.filter((o) => o.status === "new").length,
     fullCount: orders.filter((o) => o.submission_mode === "full").length,
     quickCount: orders.filter((o) => o.submission_mode === "quick").length,
+    free6Count: orders.filter((o) => o.submission_mode === "free_6pages").length,
     inProgress: orders.filter((o) => o.status === "in_progress").length,
-    awaitingPayment: orders.filter((o) => ["ready_preview", "awaiting_payment"].includes(o.status) && !o.download_unlocked).length,
+    awaitingPayment: orders.filter(isAwaitingPayment).length,
     completed: orders.filter((o) => o.download_unlocked || o.status === "completed").length,
     pendingReceipts: state.receipts.filter((r) => r.status === "pending").length,
     openFollowups: state.followups.filter((f) => f.status !== "resolved").length,
     partnersActive: state.partners.filter((p) => Number(p.total_referrals) > 0 || Number(p.available_iqd) > 0).length,
   };
+}
+
+function isAwaitingPayment(order) {
+  return order.submission_mode !== "free_6pages" && ["ready_preview", "awaiting_payment"].includes(order.status) && !order.download_unlocked;
 }
 
 function getFilteredOrders() {
@@ -272,8 +278,9 @@ function getFilteredOrders() {
     if (state.folderFilter === "new" && o.status !== "new") return false;
     if (state.folderFilter === "full" && o.submission_mode !== "full") return false;
     if (state.folderFilter === "quick" && o.submission_mode !== "quick") return false;
+    if (state.folderFilter === "free_6pages" && o.submission_mode !== "free_6pages") return false;
     if (state.folderFilter === "in_progress" && o.status !== "in_progress") return false;
-    if (state.folderFilter === "awaiting_payment" && !(["ready_preview", "awaiting_payment"].includes(o.status) && !o.download_unlocked)) return false;
+    if (state.folderFilter === "awaiting_payment" && !isAwaitingPayment(o)) return false;
     if (state.folderFilter === "completed" && !(o.download_unlocked || o.status === "completed")) return false;
     if (state.folderFilter === "revision" && o.status !== "revision_requested") return false;
 
@@ -461,7 +468,7 @@ function renderOrdersScreen() {
       <div class="page-head" style="margin-bottom:12px;">
         <div><h2 class="h2">${ORDER_FOLDERS[state.folderFilter]?.label || "الطلبات"}</h2></div>
         ${showTrash ? `<p class="sub">تكدر ترجع أي طلب للقائمة من هنانا.</p>` : `<div class="filter-pills" role="group" aria-label="نوع تقديم الطلب">
-          ${["full", "quick"].map((key) => {
+          ${["full", "quick", "free_6pages"].map((key) => {
             const active = state.folderFilter === key;
             return `<button class="fpill ${active ? "active" : ""}" data-folder="${active ? "all" : key}" aria-pressed="${active}">${ORDER_FOLDERS[key].label} (${c[ORDER_FOLDERS[key].count]})</button>`;
           }).join("")}
@@ -500,7 +507,7 @@ function renderOrdersScreen() {
                             <div style="font-weight:800;font-size:13.5px;color:var(--ink);">${esc(o.title)}</div>
                             <div class="sub">
                               <span class="mono">${esc(o.order_code)}</span> •
-                              ${o.submission_mode === "quick" ? "بدون عنوان" : "بعنوان جاهز"} •
+                              ${o.submission_mode === "free_6pages" ? '<span class="badge badge-emerald">6 صفحات مجانية</span>' : o.submission_mode === "quick" ? "بدون عنوان" : "بعنوان جاهز"} •
                               ${esc(o.discipline)} • ${o.pages_count} ص
                               ${o.referral_code_used ? ` • عبر <bdi class="mono" dir="ltr">${esc(o.referral_code_used)}</bdi>` : ""}
                             </div>
@@ -558,6 +565,7 @@ function renderDetailScreen() {
       `<button data-folder="trash">المحذوفات</button> ${icon("chevron-next")} <span class="mono">${esc(o.order_code)}</span>`);
   }
 
+  const free = o.submission_mode === "free_6pages";
   const hasWord = Boolean(o.word_file_path);
   const hasPdf = Boolean(o.pdf_file_path);
   const uploadedCount = (hasWord ? 1 : 0) + (hasPdf ? 1 : 0);
@@ -571,7 +579,16 @@ function renderDetailScreen() {
     o.include_arabic_abstract && "المستخلص العربي",
     o.include_english_abstract && "المستخلص الإنجليزي",
   ].filter(Boolean);
-  const waMsg = `هلا ${o.student_names}، وياك فريق بحثي بخصوص طلبك ${o.order_code} (${o.title}).`;
+  const waMsg = free
+    ? `هلا ${o.student_names}، وياك فريق بحثي بخصوص طلب الست صفحات المجانية ${o.order_code} بعنوان «${o.title}».`
+    : `هلا ${o.student_names}، وياك فريق بحثي بخصوص طلبك ${o.order_code} (${o.title}).`;
+  const frontMatter = [
+    ["موضوع البحث", o.title],
+    ["الآية القرآنية", o.quran_verse],
+    ["الإهداء", o.dedication_text],
+    ["الشكر والعرفان", o.acknowledgement_text],
+    ["رقم واتساب", phone],
+  ];
 
   const html = `
     <div class="page-head">
@@ -579,12 +596,13 @@ function renderDetailScreen() {
         <h1 class="h1">${esc(o.title)}</h1>
         <div class="order-code-row">
           <div data-copy-order-code="${esc(o.order_code)}"></div>
-          <p class="sub">${esc(o.student_names)} • ${o.submission_mode === "quick" ? "تقديم سريع" : "بعنوان جاهز"}</p>
+          <p class="sub">${esc(o.student_names)} • ${free ? "6 صفحات مجانية" : o.submission_mode === "quick" ? "تقديم سريع" : "بعنوان جاهز"}</p>
         </div>
       </div>
       <div class="row" style="flex-wrap:wrap;">
         <select id="detail-status-sel" class="select" style="width:auto;" aria-label="حالة الطلب">
           ${Object.entries(STATUS_META)
+            .filter(([key]) => !free || key === o.status || ["new", "in_progress", "revision_requested"].includes(key) || (o.download_unlocked && key === "completed"))
             .map(([k, m]) => `<option value="${k}" ${o.status === k ? "selected" : ""}>${m.label}</option>`)
             .join("")}
         </select>
@@ -596,19 +614,19 @@ function renderDetailScreen() {
     <div class="step-strip">
       <div class="step-pill-box done">${icon("check")} 1. وصل الطلب</div>
       <div class="step-pill-box ${uploadedCount === 2 ? "done" : "active"}">${icon(uploadedCount === 2 ? "check" : "circle-dot")} 2. ارفع Word وPDF</div>
-      <div class="step-pill-box ${notified || o.download_unlocked ? "done" : uploadedCount === 2 ? "active" : ""}">${notified || o.download_unlocked ? icon("check") : ""} 3. إشعار المعاينة</div>
+      <div class="step-pill-box ${notified || o.download_unlocked ? "done" : uploadedCount === 2 ? "active" : ""}">${notified || o.download_unlocked ? icon("check") : ""} 3. ${free ? "التسليم المجاني" : "إشعار المعاينة"}</div>
     </div>
 
     <div id="researcher-order-index"></div>
     <div class="split-detail" id="researcher-order-sections">
       <!-- RIGHT COLUMN: STUDENT DETAILS -->
       <div>
-        <div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.28);">
+        ${free ? "" : `<div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.28);">
           <div style="font-weight:800;color:var(--blue);font-size:13px;">المبحث الأول للمنهجية، بدون مصادر</div>
           <div class="sub" style="color:var(--ink-2);margin-top:3px;">
             المصادر والتوثيق بالمبحث الثاني بس${o.methodology ? ` • ${esc(o.methodology)}` : ""}
           </div>
-        </div>
+        </div>`}
 
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
@@ -625,21 +643,33 @@ function renderDetailScreen() {
               <div class="sub" style="color:var(--ink-2);">
                 ${[o.university, o.college, o.department].filter(Boolean).map(esc).join(" • ")}<br/>
                 الطالب: <strong>${esc(o.student_names)}</strong> (${esc(o.stage || "المرحلة الرابعة")}) •
-                المشرف: ${esc(o.supervisor_title || "")} ${esc(o.supervisor_name || "غير محدد")} • ${esc(o.graduation_year || "2027")}
+                المشرف: ${esc(o.supervisor_title || "")} ${esc(o.supervisor_name || "غير محدد")} • ${esc(o.graduation_year || "2027")} ${free && o.academic_year ? `• العام الدراسي: ${esc(o.academic_year)}` : ""}
               </div>
             </div>
 
             <div style="padding:12px;border-radius:12px;background:var(--surface-soft);">
               <div class="row-between" style="margin-bottom:4px;">
                 <strong>المواصفات والباقة</strong>
-                <span class="badge badge-emerald">${fmtIQD(o.price_iqd)}</span>
+                <span class="badge badge-emerald">${free ? "مجاني" : fmtIQD(o.price_iqd)}</span>
               </div>
               <div class="sub" style="color:var(--ink-2);">
-                نوع البحث: ${o.research_type === "applied" ? "ميداني / تطبيقي" : o.research_type === "theoretical" ? "نظري / مكتبي" : "حسب الأنسب"} •
+                ${free ? "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة، وفهرس مقترح. التسليم Word وPDF." : `نوع البحث: ${o.research_type === "applied" ? "ميداني / تطبيقي" : o.research_type === "theoretical" ? "نظري / مكتبي" : "حسب الأنسب"} •
                 <strong>${o.pages_count} صفحة</strong> • اللغة: ${esc(o.language)} • التوثيق: ${esc(o.citation_style)}<br/>
-                ترتيب المباحث: ${esc(o.chapters_structure)} • موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}
+                ترتيب المباحث: ${esc(o.chapters_structure)} • موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}`}
               </div>
             </div>
+
+            ${free || o.dedication_text || o.acknowledgement_text ? `
+              <section class="stack-8" aria-label="نصوص الصفحات التمهيدية">
+                ${frontMatter.map(([label, value]) => `
+                  <div class="free-order-note">
+                    <div class="row-between">
+                      <strong>${label}</strong>
+                      ${value ? `<button type="button" class="btn btn-outline" data-copy-front-matter="${esc(value)}" aria-label="انسخ ${label}">انسخ</button>` : ""}
+                    </div>
+                    <p class="sub" dir="auto">${esc(value || "غير محدد")}</p>
+                  </div>`).join("")}
+              </section>` : ""}
 
             <div style="padding:12px;border-radius:12px;background:var(--surface-soft);">
               <div class="row-between" style="margin-bottom:4px;">
@@ -708,7 +738,7 @@ function renderDetailScreen() {
             <div id="researcher-upload-pdf"></div>
           </div>
 
-          ${o.preview_pdf_path || o.word_preview_pdf_path
+          ${free ? "" : o.preview_pdf_path || o.word_preview_pdf_path
             ? `<p class="sub" style="margin-top:8px;">معاينة تقليب الصفحات جاهزة للطالب من ملف ${o.preview_pdf_path ? "PDF" : "Word"}.</p>`
             : hasPdf || hasWord
               ? `<p class="sub" style="margin-top:8px;">المعاينة بعد ما جاهزة. ارفع PDF أو Word بصيغة DOCX حتى تطلع للطالب.</p>`
@@ -716,11 +746,11 @@ function renderDetailScreen() {
         </div>
 
         <div class="dark-panel">
-          <h2 class="h2" style="color:#fff;" data-order-section tabindex="-1">معاينة الطالب</h2>
+          <h2 class="h2" style="color:#fff;" data-order-section tabindex="-1">${free ? "تسليم الصفحات المجانية" : "معاينة الطالب"}</h2>
           <p class="sub" style="color:#A1A1A6;margin:4px 0 14px;">
-            من تدزّ الإشعار، تنفتح المعاينة بحساب الطالب.
+            ${free ? "ارفع الملفّين، بعدها سلّم الطلب حتى ينفتح التنزيل المجاني بحساب الطالب ويوصله إشعار." : "من تدزّ الإشعار، تنفتح المعاينة بحساب الطالب."}
           </p>
-          <details class="preview-fields" ${state.previewDrafts.has(o.id) ? "open" : ""}>
+          ${free ? "" : `<details class="preview-fields" ${state.previewDrafts.has(o.id) ? "open" : ""}>
             <summary>أضف ملخّص للمعاينة (اختياري)</summary>
             ${["المنهجية", "الإطار النظري", "التطبيق والنتائج"].map((label, index) => {
               const key = `ch${index + 1}`;
@@ -729,10 +759,10 @@ function renderDetailScreen() {
                 <input id="ps-${key}" class="input" data-preview-chapter="${key}" value="${esc(ps[key] || "")}" />
               </div>`;
             }).join("")}
-          </details>
+          </details>`}
           <div id="researcher-notify"
             data-disabled="${uploadedCount < 2 || state.notifyingOrders.has(o.id) || state.deliverableDeletes.has(`${o.id}:pdf`) || state.deliverableDeletes.has(`${o.id}:word`)}"
-            data-notify-label="${notified ? "حدّث المعاينة ودزّ الإشعار" : "دزّ إشعار الجاهزية"}"></div>
+            data-notify-label="${free ? "تسليم الـ 6 صفحات وفتح التنزيل المجاني" : notified ? "حدّث المعاينة ودزّ الإشعار" : "دزّ إشعار الجاهزية"}"></div>
         </div>
       </div>
     </div>
@@ -1439,7 +1469,8 @@ async function uploadDeliverable(format, file) {
   const timestamp = Date.now();
   const name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${order.id}/${format}-${timestamp}-${name}`;
-  const canPreview = format === "pdf" || /\.docx$/i.test(file.name);
+  const free = order.submission_mode === "free_6pages";
+  const canPreview = !free && (format === "pdf" || /\.docx$/i.test(file.name));
   const preview = canPreview ? `${order.id}/preview-${format}-${timestamp}.pdf` : null;
   const label = format === "word" ? "Word" : "PDF";
   const current = () => state.user === user && state.screen === "detail" && state.selectedOrderId === order.id;
@@ -1487,7 +1518,9 @@ async function uploadDeliverable(format, file) {
     state.deliverableUploads.delete(task);
     if (!current()) return;
     render();
-    if (preview && !previewPath) {
+    if (free) {
+      feedback.success(input(), `انرفع ${label}. كمّل رفع الملفّين وسلّم الطلب المجاني.`);
+    } else if (preview && !previewPath) {
       feedback.error(input(), format === "pdf"
         ? "انرفع PDF، بس المعاينة ما انرفعت."
         : "انرفع Word، بس ما كدرنا نحوّله للمعاينة. تقدر ترفع نسخة PDF.", retry);
@@ -1591,7 +1624,9 @@ async function notifyOrderReady(button) {
     state.notifyingOrders.delete(order.id);
     if (!current()) return;
     render();
-    feedback.success(target(), `دزّينا للطالب إشعار الطلب ${order.order_code} وفتحنا المعاينة.`);
+    feedback.success(target(), order.submission_mode === "free_6pages"
+      ? `سلّمنا الصفحات المجانية للطلب ${order.order_code} وفتحنا التنزيل.`
+      : `دزّينا للطالب إشعار الطلب ${order.order_code} وفتحنا المعاينة.`);
   } catch {
     if (current()) {
       if (sent) feedback.warning(target(), "اندزّ إشعار الجاهزية، بس تعذّر تحديث بيانات الطلب.");
@@ -1731,6 +1766,10 @@ function bindWorkspaceEvents() {
       }
     };
   }
+
+  document.querySelectorAll("[data-copy-front-matter]").forEach((button) => {
+    button.onclick = () => feedback.copy(button, button.dataset.copyFrontMatter);
+  });
 
   for (const format of ["word", "pdf"]) {
     const input = document.getElementById("upload-" + format + "-input");
