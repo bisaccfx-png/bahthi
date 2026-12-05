@@ -3,18 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F5F5F7" />
+  <meta name="description" content="لوحة الباحث لمنصة بحثي — إدارة طلبات بحوث التخرج، التسليم المزدوج Word وPDF، مراجعة الوصولات، والخدمات والباقات." />
   <title>منصة بحثي — لوحة الباحث</title>
   <link rel="icon" type="image/png" href="./assets/logo-desktop.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=IBM+Plex+Sans:wght@400;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;600;700&amp;display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./feedback.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./researcher-tools.css" />
 </head>
 <body>
+  <a class="skip-link" href="#main-content">تجاوز إلى المحتوى الرئيسي</a>
   <div id="app-root"></div>
-  <div id="modal-root" class="modal-backdrop hidden"></div>
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true"></div>
+  <div id="a11y-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
   <script type="module" src="./app.js"></script>
 </body>

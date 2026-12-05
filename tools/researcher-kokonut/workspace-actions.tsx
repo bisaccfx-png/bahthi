@@ -16,6 +16,9 @@ export type WorkspaceActions = {
   receipts: { value: ReceiptFilter; show: (filter: ReceiptFilter) => void };
 };
 
+const COPY_ICON = <Copy size={14} aria-hidden="true" />;
+const BELL_ICON = <BellRing size={17} aria-hidden="true" />;
+
 export function mountWorkspaceActions(
   container: HTMLElement,
   createWidget: (host: HTMLElement | null) => Root | undefined,
@@ -39,8 +42,8 @@ export function mountWorkspaceActions(
         aria-label={`انسخ رقم الطلب ${code}`}
         onClick={event => options.copyCode(event.currentTarget, code)}
       >
-        <Copy size={14} aria-hidden="true" />
-        <bdi dir="ltr">{code}</bdi>
+        {COPY_ICON}
+        <bdi dir="ltr" translate="no">{code}</bdi>
       </CommandButton>,
     );
   }
@@ -52,7 +55,7 @@ export function mountWorkspaceActions(
         id="notify-ready-btn"
         className="researcher-notify-button"
         disabled={notify.dataset.disabled === "true"}
-        icon={<BellRing size={17} />}
+        icon={BELL_ICON}
         onClick={event => options.notify(event.currentTarget)}
       >
         {notify.dataset.notifyLabel}

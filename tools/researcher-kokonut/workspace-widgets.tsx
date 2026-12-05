@@ -57,6 +57,8 @@ function ThemeSwitch({ initialTheme, changeTheme }: { initialTheme: Theme; chang
   );
 }
 
+const REFRESH_ICON = <RefreshCw size={14} aria-hidden="true" />;
+
 function RefreshButton({ status, refresh, restoreFocus }: {
   status: ParticleButtonStatus;
   refresh: () => void;
@@ -71,7 +73,7 @@ function RefreshButton({ status, refresh, restoreFocus }: {
       className="btn btn-outline researcher-refresh"
       status={status}
       onClick={refresh}
-      icon={<RefreshCw size={14} aria-hidden="true" />}
+      icon={REFRESH_ICON}
       pendingLabel="دا نحدّث البيانات…"
       successLabel="تحدّثت البيانات."
       errorLabel="تعذّر التحديث، جرّب مجددًا"

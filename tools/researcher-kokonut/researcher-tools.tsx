@@ -1,7 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ClipboardList, FileText, FolderOpen, MessageSquareText,
+  ClipboardList, FileText, FolderOpen, Layers, MessageSquareText,
   ReceiptText, Trash2, UsersRound,
 } from "lucide-react";
 import ActionSearchBar, { type CommandItem } from "./action-search-bar";
@@ -23,18 +23,30 @@ type Order = {
 type Options = {
   orders: Order[];
   trash: boolean;
-  navigate: (screen: "payments" | "partners" | "followups") => void;
+  navigate: (screen: "payments" | "partners" | "followups" | "catalog") => void;
   openOrder: (id: string) => void;
   showFolder: (folder: "all" | "trash", query?: string) => void;
 };
 
-export function mountResearcherTools(host: HTMLElement, options: Options) {
+// Hoisted static icons (Vercel React Best Practices: rendering-hoist-jsx)
+const ICON_ORDERS = <ClipboardList aria-hidden="true" />;
+const ICON_PAYMENTS = <ReceiptText aria-hidden="true" />;
+const ICON_PARTNERS = <UsersRound aria-hidden="true" />;
+const ICON_FOLLOWUPS = <MessageSquareText aria-hidden="true" />;
+const ICON_CATALOG = <Layers aria-hidden="true" />;
+const ICON_TRASH = <Trash2 aria-hidden="true" />;
+const ICON_ORDER_DOC = <FileText aria-hidden="true" />;
+const ICON_FILTER_OPEN = <FolderOpen aria-hidden="true" />;
+
+export function mountResearcherTools(host: HTMLElement | null, options: Options) {
+  if (!host) return () => {};
   const actions = [
-    { id: "orders", label: "كل الطلبات", icon: <ClipboardList />, run: () => options.showFolder("all") },
-    { id: "payments", label: "الدفع والباركود", icon: <ReceiptText />, run: () => options.navigate("payments") },
-    { id: "partners", label: "الدعوات والسحب", icon: <UsersRound />, run: () => options.navigate("partners") },
-    { id: "followups", label: "التعديلات والمتابعة", icon: <MessageSquareText />, run: () => options.navigate("followups") },
-    { id: "trash", label: "المحذوفات", icon: <Trash2 />, run: () => options.showFolder("trash") },
+    { id: "orders", label: "كل الطلبات", icon: ICON_ORDERS, run: () => options.showFolder("all") },
+    { id: "payments", label: "الدفع والباركود", icon: ICON_PAYMENTS, run: () => options.navigate("payments") },
+    { id: "partners", label: "الدعوات والسحب", icon: ICON_PARTNERS, run: () => options.navigate("partners") },
+    { id: "followups", label: "التعديلات والمتابعة", icon: ICON_FOLLOWUPS, run: () => options.navigate("followups") },
+    { id: "catalog", label: "الخدمات والباقات", icon: ICON_CATALOG, run: () => options.navigate("catalog") },
+    { id: "trash", label: "المحذوفات", icon: ICON_TRASH, run: () => options.showFolder("trash") },
   ];
   const runById = new Map(actions.map(({ id, run }) => [id, run]));
   const items: CommandItem[] = [
@@ -42,7 +54,7 @@ export function mountResearcherTools(host: HTMLElement, options: Options) {
     ...options.orders.map(order => ({
       id: "order:" + order.id,
       label: order.order_code ? order.order_code + " · " + order.title : order.title,
-      icon: <FileText />,
+      icon: ICON_ORDER_DOC,
       group: "طلبات البحث",
       keywords: [order.student_names, order.university, order.whatsapp_phone, order.referral_code_used]
         .flat()
@@ -62,7 +74,7 @@ export function mountResearcherTools(host: HTMLElement, options: Options) {
       queryAction={() => ({
         id: "filter",
         label: options.trash ? "عرض النتائج في المحذوفات" : "عرض النتائج في جدول الطلبات",
-        icon: <FolderOpen />,
+        icon: ICON_FILTER_OPEN,
         group: "جدول الطلبات",
       })}
       onSelect={(item, _path, query) => {

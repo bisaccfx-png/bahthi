@@ -63,9 +63,9 @@ const variantClasses: Record<GradientButtonVariant, VariantClasses> = {
       "from-emerald-300/30 via-emerald-200/20 to-emerald-400/20 dark:from-[#347B52]/40 dark:via-[#0C1F21] dark:to-[#0D6437]/30",
     accent:
       "from-emerald-400/20 via-emerald-300/10 to-emerald-200/30 dark:from-[#87F6B7]/10 dark:via-[#0C1F21] dark:to-[#17362A]/50",
-    glow: "shadow-[inset_0_0_10px_rgba(52,211,153,0.2)] dark:shadow-[inset_0_0_10px_rgba(135,246,183,0.1)]",
-    text: "from-emerald-700 to-emerald-800 dark:from-[#8AEECA] dark:to-[#73F8A8] dark:drop-shadow-[0_0_12px_rgba(135,246,183,0.4)]",
-    icon: "text-emerald-600 dark:text-[#73F8A8]",
+    glow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]",
+    text: "text-emerald-800 dark:text-[#8AEECA]",
+    icon: "text-emerald-700 dark:text-[#73F8A8]",
     hover:
       "from-emerald-300/30 via-emerald-200/20 to-emerald-300/30 dark:from-[#17362A]/20 dark:via-[#87F6B7]/10 dark:to-[#17362A]/20",
   },
@@ -79,9 +79,9 @@ const variantClasses: Record<GradientButtonVariant, VariantClasses> = {
       "from-purple-300/30 via-purple-200/20 to-purple-400/20 dark:from-[#7E22CE]/40 dark:via-[#150D21] dark:to-[#6B46C1]/30",
     accent:
       "from-purple-400/20 via-purple-300/10 to-purple-200/30 dark:from-[#E9D8FD]/10 dark:via-[#150D21] dark:to-[#44337A]/50",
-    glow: "shadow-[inset_0_0_10px_rgba(159,122,234,0.2)] dark:shadow-[inset_0_0_10px_rgba(159,122,234,0.1)]",
-    text: "from-purple-700 to-purple-800 dark:from-[#E9D8FD] dark:to-[#D6BCFA] dark:drop-shadow-[0_0_12px_rgba(159,122,234,0.4)]",
-    icon: "text-purple-600 dark:text-[#D6BCFA]",
+    glow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]",
+    text: "text-purple-800 dark:text-[#E9D8FD]",
+    icon: "text-purple-700 dark:text-[#D6BCFA]",
     hover:
       "from-purple-300/30 via-purple-200/20 to-purple-300/30 dark:from-[#44337A]/20 dark:via-[#B794F4]/10 dark:to-[#44337A]/20",
   },
@@ -95,9 +95,9 @@ const variantClasses: Record<GradientButtonVariant, VariantClasses> = {
       "from-orange-300/30 via-orange-200/20 to-orange-400/20 dark:from-[#DD6B20]/40 dark:via-[#1F120A] dark:to-[#C05621]/30",
     accent:
       "from-orange-400/20 via-orange-300/10 to-orange-200/30 dark:from-[#FED7AA]/10 dark:via-[#1F120A] dark:to-[#7B341E]/50",
-    glow: "shadow-[inset_0_0_10px_rgba(237,137,54,0.2)] dark:shadow-[inset_0_0_10px_rgba(237,137,54,0.1)]",
-    text: "from-orange-700 to-orange-800 dark:from-[#FED7AA] dark:to-[#FBD38D] dark:drop-shadow-[0_0_12px_rgba(237,137,54,0.4)]",
-    icon: "text-orange-600 dark:text-[#FBD38D]",
+    glow: "shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]",
+    text: "text-orange-800 dark:text-[#FED7AA]",
+    icon: "text-orange-700 dark:text-[#FBD38D]",
     hover:
       "from-orange-300/30 via-orange-200/20 to-orange-300/30 dark:from-[#7B341E]/20 dark:via-[#ED8936]/10 dark:to-[#7B341E]/20",
   },
@@ -110,9 +110,7 @@ const variantClasses: Record<GradientButtonVariant, VariantClasses> = {
  */
 const innerLayer = "pointer-events-none absolute inset-0";
 
-// bg-clip-text makes the text transparent, which would also hide element
-// children drawn with currentColor (an svg, a <kbd>), so only plain text gets
-// the gradient.
+// Plain text renders with crisp solid color; compound element children keep icon styling.
 function isPlainText(node: ReactNode): boolean {
   if (typeof node === "string" || typeof node === "number") {
     return true;
@@ -192,7 +190,7 @@ export default function GradientButton({
         {isPlainText(content) ? (
           <span
             className={cn(
-              "bg-linear-to-b bg-clip-text font-light text-lg text-transparent tracking-tighter",
+              "font-semibold text-base tracking-tight",
               colors.text
             )}
           >
@@ -201,7 +199,7 @@ export default function GradientButton({
         ) : (
           <span
             className={cn(
-              "flex items-center gap-2 font-light text-lg tracking-tighter",
+              "flex items-center gap-2 font-semibold text-base tracking-tight",
               colors.icon
             )}
           >
