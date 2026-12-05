@@ -124,7 +124,7 @@
   overflow-wrap: anywhere;
 }
 .flick-referral-code .sub { color: #c0cedf; }
-.flick-copy-back { align-self: center; }
+.flick-referral-actions { align-self: center; flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) {
   .flick-shadow, .flick-face::after { display: none; }

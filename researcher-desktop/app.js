@@ -501,7 +501,7 @@ function renderOrdersScreen() {
                               <span class="mono">${esc(o.order_code)}</span> •
                               ${o.submission_mode === "quick" ? "بدون عنوان" : "بعنوان جاهز"} •
                               ${esc(o.discipline)} • ${o.pages_count} ص
-                              ${o.referral_code_used ? ` • عبر <span class="mono">${esc(o.referral_code_used)}</span>` : ""}
+                              ${o.referral_code_used ? ` • عبر <bdi class="mono" dir="ltr">${esc(o.referral_code_used)}</bdi>` : ""}
                             </div>
                           </td>
                           <td>
@@ -784,7 +784,7 @@ function renderPaymentsScreen() {
                                   <div class="sub">
                                     ${esc(PAYOUT_LABELS[r.payment_method] || r.payment_method)}
                                     ${r.transfer_reference ? ` • ${esc(r.transfer_reference)}` : ""}
-                                    ${comm ? ` • كود <span class="mono">${esc(r.order?.referral_code_used)}</span> ${icon("arrow-next")} <strong style="color:var(--emerald);">عمولة +${fmtIQD(comm)}</strong>` : ""}
+                                    ${comm ? ` • كود <bdi class="mono" dir="ltr">${esc(r.order?.referral_code_used)}</bdi> ${icon("arrow-next")} <strong style="color:var(--emerald);">عمولة +${fmtIQD(comm)}</strong>` : ""}
                                   </div>
                                 </div>
                               </div>
@@ -890,7 +890,7 @@ function renderPartnersScreen() {
             (p) => `
           <button type="button" class="partner-card ${active?.id === p.id ? "selected" : ""}" data-select-partner="${esc(p.id)}" aria-pressed="${active?.id === p.id}">
             <span class="row-between" style="margin-bottom:6px;">
-              <span class="mono" style="font-size:11px;font-weight:700;color:${active?.id === p.id ? "#34D399" : "var(--blue)"};">${esc(p.referral_code)}</span>
+              <bdi class="mono" dir="ltr" style="font-size:11px;font-weight:700;color:${active?.id === p.id ? "#34D399" : "var(--blue)"};">${esc(p.referral_code)}</bdi>
               <span class="badge ${p.has_pending_payout ? "badge-amber" : "badge-emerald"}">${p.has_pending_payout ? "طلب سحب" : esc(PAYOUT_LABELS[p.payout_method] || "زين كاش")}</span>
             </span>
             <span style="display:block;font-weight:800;font-size:14.5px;">${esc(p.full_name)}</span>
@@ -907,7 +907,7 @@ function renderPartnersScreen() {
               <div class="page-head" style="margin-bottom:14px;">
                 <div>
                   <h2 class="h2" style="font-size:16px;">
-                    الطلاب اللي سجّلوا بكود <span class="mono">${esc(active.referral_code)}</span> — ${esc(active.full_name)} (${esc(TIER_LABELS[active.partner_tier] || "طالب")})
+                    الطلاب اللي سجّلوا بكود <bdi class="mono" dir="ltr">${esc(active.referral_code)}</bdi> — ${esc(active.full_name)} (${esc(TIER_LABELS[active.partner_tier] || "طالب")})
                   </h2>
                   <p class="sub">
                     طريقة السحب: <strong>${esc(PAYOUT_LABELS[active.payout_method] || "زين كاش")}</strong>
@@ -916,9 +916,12 @@ function renderPartnersScreen() {
                     ${Number(active.available_iqd) >= Number(minPayout) ? `· يكدر يسحب ${icon("check")}` : ""}
                   </p>
                 </div>
-                <button class="btn btn-emerald" id="pay-partner-btn" data-partner-id="${active.id}" ${Number(active.available_iqd) <= 0 ? "disabled" : ""}>
-                  سجّل تحويل ${fmtIQD(active.available_iqd)} ${icon("check")}
-                </button>
+                <div class="stack-8">
+                  <button type="button" class="btn btn-outline" id="copy-partner-code" data-code="${esc(active.referral_code)}">انسخ كود الدعوة</button>
+                  <button class="btn btn-emerald" id="pay-partner-btn" data-partner-id="${active.id}" ${Number(active.available_iqd) <= 0 ? "disabled" : ""}>
+                    سجّل تحويل ${fmtIQD(active.available_iqd)} ${icon("check")}
+                  </button>
+                </div>
               </div>
 
               ${
@@ -1722,6 +1725,10 @@ function bindWorkspaceEvents() {
   }
 
   // SCREEN 04 EVENTS (PARTNERS)
+  const copyPartnerCode = document.getElementById("copy-partner-code");
+  if (copyPartnerCode) {
+    copyPartnerCode.onclick = () => feedback.copy(copyPartnerCode, copyPartnerCode.dataset.code);
+  }
   const partnerPicker = document.getElementById("partner-picker");
   if (partnerPicker) partnerPicker.onchange = () => {
     state.selectedPartnerId = partnerPicker.value;
