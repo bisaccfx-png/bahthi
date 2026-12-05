@@ -320,12 +320,12 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   position: absolute;
   top: -2px;
   left: -2px;
-  min-width: 16px;
-  height: 16px;
+  min-width: 17px;
+  height: 17px;
   border-radius: 99px;
   background: var(--red);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -916,7 +916,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   border: 1px solid #cbddfc;
   border-radius: 18px;
   padding: clamp(16px, 3vw, 29px);
-  box-shadow: 0 14px 34px #060d2445;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
 }
 
 .landing-preview-header { display: flex; align-items: center; gap: 8px; padding-bottom: 11px; border-bottom: 1px solid #cedaf0; color: #2e4d7f; font-size: 13px; font-weight: 600; }
@@ -1155,7 +1155,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   background: transparent;
   color: var(--ink-3);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 4px;
   cursor: pointer;
@@ -1167,12 +1167,12 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   position: absolute;
   top: 0;
   left: 24%;
-  min-width: 16px;
-  height: 16px;
+  min-width: 17px;
+  height: 17px;
   border-radius: 99px;
   background: var(--red);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1298,7 +1298,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   .price-card:hover {
     transform: translateY(-2px);
     border-color: var(--blue);
-    box-shadow: 0 10px 24px rgba(0, 113, 227, 0.12);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
   }
 }
 
@@ -1310,7 +1310,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   height: 2.5px;
   border-radius: 99px;
   background: linear-gradient(90deg, transparent 0%, #0071E3 22%, #00C896 50%, #0071E3 78%, transparent 100%);
-  box-shadow: 0 0 12px rgba(0, 113, 227, 0.65), 0 0 4px rgba(0, 200, 150, 0.8);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   pointer-events: none;
   z-index: 4;
 }
@@ -1329,7 +1329,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   top: 45%;
   left: 50%;
   background: currentColor;
-  box-shadow: 0 0 7px currentColor;
 }
 
 .gsap-confetti-dot {
