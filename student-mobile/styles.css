@@ -269,10 +269,11 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .guide-pill img {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  object-fit: cover;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex: none;
+  display: block;
 }
 
 .topbar-dark .guide-pill {

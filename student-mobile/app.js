@@ -209,6 +209,13 @@ const SCREEN_GUIDES = {
       "إذا المشرف طلب تعديل، اضغط «اطلب تعديل مجاني» ودزّ ملاحظاته للباحث.",
     ],
   },
+  "free-6pages": {
+    title: "شلون تطلب 6 صفحات مجاناً؟",
+    steps: [
+      "اكتب اسمك وجامعتك وعنوان بحثك ورقم واتساب للمتابعة.",
+      "الباحث يجهّز لك الغلاف والآية والإهداء والشكر والمقدمة والفهرس ويسلّمها Word وPDF مجاناً.",
+    ],
+  },
   earn: {
     title: "شلون تربح ويّانا؟",
     steps: [
@@ -611,7 +618,7 @@ function openInteractiveGuide(key, trigger) {
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
       <div class="row">
-        <img src="./assets/mascot.png" alt="شرح" style="width:28px;height:28px;border-radius:50%;"/>
+        <img src="./assets/mascot.png" width="32" height="32" alt="" style="width:32px;height:32px;object-fit:contain;flex:none;" />
         <div>
           <div class="badge badge-indigo">${esc(g.badge || "شرح سريع")}</div>
           <h3 class="h3" style="margin-top:3px;">${esc(g.title)}</h3>
@@ -830,7 +837,7 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
           </button>
           <button type="button" class="pill-btn" id="open-account-btn">حسابي</button>
           <button type="button" class="guide-pill" data-guide="${esc(guideKey || "home")}">
-            ${icon("help")}<span>شرح</span>
+            <img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span>
           </button>
         </div>
       </header>`;
@@ -842,7 +849,7 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
       <div class="topbar-actions">
         ${renderThemeToggleBtn(dark)}
         <button type="button" class="guide-pill" data-guide="${esc(guideKey || state.screen)}">
-          ${icon("help")}<span>شرح</span>
+          <img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span>
         </button>
       </div>
     </header>`;
@@ -888,7 +895,7 @@ function renderLanding() {
       </div>
       <nav class="topbar-actions" aria-label="روابط الصفحة">
         ${renderThemeToggleBtn(true)}
-        <button type="button" class="guide-pill" data-guide="landing">${icon("help")}<span>شرح</span></button>
+        <button type="button" class="guide-pill" data-guide="landing"><img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span></button>
         ${state.user
           ? `<button type="button" class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
           : `<button type="button" class="pill-btn pill-btn-ghost-dark" id="land-login-btn">ادخل</button>`}
