@@ -722,14 +722,9 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   letter-spacing: 0.04em;
 }
 
-.pdf-canvas-list canvas {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 8px;
-  margin-bottom: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  pointer-events: none;
+.pdf-preview-container {
+  margin-bottom: 14px;
+  text-align: center;
 }
 
 @media print {

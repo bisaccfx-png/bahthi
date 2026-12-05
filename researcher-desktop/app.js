@@ -701,7 +701,11 @@ function renderDetailScreen() {
             <div id="researcher-upload-pdf"></div>
           </div>
 
-          ${hasPdf && !o.preview_pdf_path ? `<p class="sub" style="margin-top:8px;">بعد ما مرفوعة نسخة المعاينة. بدّل PDF حتى ترفعها.</p>` : ""}
+          ${o.preview_pdf_path || o.word_preview_pdf_path
+            ? `<p class="sub" style="margin-top:8px;">معاينة تقليب الصفحات جاهزة للطالب من ملف ${o.preview_pdf_path ? "PDF" : "Word"}.</p>`
+            : hasPdf || hasWord
+              ? `<p class="sub" style="margin-top:8px;">المعاينة بعد ما جاهزة. ارفع PDF أو Word بصيغة DOCX حتى تطلع للطالب.</p>`
+              : ""}
         </div>
 
         <div class="dark-panel">
@@ -1426,25 +1430,42 @@ async function uploadDeliverable(format, file) {
   const timestamp = Date.now();
   const name = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${order.id}/${format}-${timestamp}-${name}`;
-  const preview = format === "pdf" ? `${order.id}/preview-${timestamp}-${name}` : null;
+  const canPreview = format === "pdf" || /\.docx$/i.test(file.name);
+  const preview = canPreview ? `${order.id}/preview-${format}-${timestamp}.pdf` : null;
   const label = format === "word" ? "Word" : "PDF";
   const current = () => state.user === user && state.screen === "detail" && state.selectedOrderId === order.id;
   const input = () => document.getElementById(`upload-${format}-input`);
   const retry = () => { if (current()) uploadDeliverable(format, file); };
   let failure = `ما كدرنا نرفع ملف ${label}.`;
   try {
-    const [delivery, previewResult] = await Promise.all([
-      supabase.storage.from("deliverables").upload(path, file, { upsert: true }),
-      preview ? supabase.storage.from("previews").upload(preview, file, { upsert: true }) : null,
-    ]);
+    const delivery = await supabase.storage.from("deliverables").upload(path, file, { upsert: true });
     if (delivery.error) throw delivery.error;
     if (state.user !== user) return;
+    let previewPath = null;
+    if (preview) {
+      try {
+        let previewFile = file;
+        if (format === "word") {
+          const { createWordPreview } = await import("./word-preview.js");
+          previewFile = await createWordPreview(file);
+        }
+        if (state.user !== user) return;
+        const { error } = await supabase.storage.from("previews").upload(preview, previewFile, {
+          upsert: true,
+          contentType: "application/pdf",
+        });
+        if (error) throw error;
+        previewPath = preview;
+      } catch {
+        if (state.user !== user) return;
+      }
+    }
     failure = `انرفع ${label}، بس ما كدرنا نربطه بالطلب.`;
     const { error } = await supabase.from("research_orders").update({
       [`${format}_file_path`]: path,
       [`${format}_file_name`]: file.name,
       [`${format}_file_size`]: file.size,
-      ...(preview ? { preview_pdf_path: previewResult?.error ? null : preview } : {}),
+      [format === "pdf" ? "preview_pdf_path" : "word_preview_pdf_path"]: previewPath,
       status: order.status === "new" ? "in_progress" : order.status,
     }).eq("id", order.id);
     if (error) throw error;
@@ -1454,8 +1475,15 @@ async function uploadDeliverable(format, file) {
     state.deliverableUploads.delete(task);
     if (!current()) return;
     render();
-    if (previewResult?.error) feedback.error(input(), "انرفع PDF، بس المعاينة ما انرفعت.", retry);
-    else feedback.success(input(), preview ? "انرفع PDF وجهزت المعاينة." : "انرفع ملف Word.");
+    if (preview && !previewPath) {
+      feedback.error(input(), format === "pdf"
+        ? "انرفع PDF، بس المعاينة ما انرفعت."
+        : "انرفع Word، بس ما كدرنا نحوّله للمعاينة. تقدر ترفع نسخة PDF.", retry);
+    } else if (!canPreview) {
+      feedback.warning(input(), "انرفع Word. للمعاينة، ارفع نسخة PDF أو احفظ الملف بصيغة DOCX.");
+    } else {
+      feedback.success(input(), `انرفع ${label} وجهزت معاينة تقليب الصفحات.`);
+    }
   } catch {
     if (current()) feedback.error(input(), failure, retry);
   } finally {

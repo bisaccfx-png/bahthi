@@ -294,6 +294,10 @@ function getSelectedOrder() {
   return state.orders.find((o) => o.id === state.selectedOrderId) || state.orders[0] || null;
 }
 
+function getOrderPreviewPath(order) {
+  return order?.preview_pdf_path || order?.word_preview_pdf_path || "";
+}
+
 function generateFallbackQrSvg(label) {
   // Crisp scannable-style decorative QR SVG when researcher hasn't uploaded custom QR image yet
   return `
@@ -931,7 +935,7 @@ function renderHome() {
   const firstName = state.profile?.full_name?.trim().split(/\s+/)[0];
   const ordersCount = state.orders.length;
   const availIQD = state.partner?.available_iqd || 0;
-  const readyOrder = state.orders.find((order) => order.status === "ready_preview" && order.word_file_path && order.pdf_file_path)
+  const readyOrder = state.orders.find((order) => !order.download_unlocked && (getOrderPreviewPath(order) || (order.status === "ready_preview" && order.word_file_path && order.pdf_file_path)))
     || state.orders.find((order) => order.download_unlocked && order.payment_status === "confirmed");
   const canDownload = readyOrder?.download_unlocked && readyOrder.payment_status === "confirmed";
 
@@ -1382,7 +1386,7 @@ function renderMyOrders() {
           : state.orders
               .map((o) => {
                 const sm = STATUS_META[o.status] || { label: o.status, cls: "badge-blue" };
-                const canPreview = o.word_file_path && o.pdf_file_path && !o.download_unlocked;
+                const canPreview = Boolean(getOrderPreviewPath(o) || (o.word_file_path && o.pdf_file_path));
                 const canDownload = o.download_unlocked && o.payment_status === "confirmed";
                 return `
                   <div class="card">
@@ -1418,7 +1422,9 @@ function renderMyOrders() {
 function renderPreview() {
   const o = getSelectedOrder();
   if (!o) return renderMyOrders();
-  const isReady = Boolean(o.word_file_path && o.pdf_file_path);
+  const canPay = Boolean(o.word_file_path && o.pdf_file_path);
+  const hasPreviewFile = Boolean(getOrderPreviewPath(o));
+  const isReady = hasPreviewFile || canPay;
   const receiptPending = o.payment_status === "receipt_uploaded";
   const wm = `معاينة محمية • غير مدفوع • ${o.order_code} • ${state.profile?.email || ""}`;
   const ps = o.preview_summary || {};
@@ -1430,7 +1436,7 @@ function renderPreview() {
         isReady
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);">
               <div style="font-weight:800;color:#052e22;font-size:14px;">بحثك ${esc(o.order_code)} جاهز تشوفه</div>
-              <div style="font-size:12px;color:#007A5B;margin-top:2px;">تكدر تراجع المعاينة جوّه. الملفات تنفتح من يتأكد الدفع.</div>
+              <div style="font-size:12px;color:#007A5B;margin-top:2px;">${canPay ? "تكدر تراجع المعاينة جوّه. الملفات تنفتح من يتأكد الدفع." : "تكدر تقرا المعاينة هسّه. الدفع يفتح من تجهز صيغتا Word وPDF."}</div>
              </div>`
           : `<div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.25);">
               <div style="font-weight:800;color:var(--blue);font-size:14px;">الباحث دا يجهّز طلبك ${esc(o.order_code)}</div>
@@ -1459,7 +1465,7 @@ function renderPreview() {
       <div class="protected-doc-wrap">
         <div class="watermark-layer" aria-hidden="true">
           <div class="watermark-line">${esc(wm)}</div>
-          <div class="watermark-line">معاينة محمية • غير مدفوع • ${esc(o.order_code)} • يمنع النسخ والتصوير</div>
+          <div class="watermark-line">معاينة محمية • غير مدفوع • ${esc(o.order_code)}</div>
           <div class="watermark-line">معاينة محمية • منصة بحثي • ${esc(o.order_code)}</div>
           <div class="watermark-line">${esc(wm)}</div>
         </div>
@@ -1471,9 +1477,11 @@ function renderPreview() {
             <div style="font-size:12px;color:var(--ink-2);">إعداد: ${esc(o.student_names)} | إشراف: ${esc(o.supervisor_title || "")} ${esc(o.supervisor_name || "—")}</div>
           </div>
 
-          <div id="pdf-preview-container" class="pdf-canvas-list"></div>
+          ${hasPreviewFile ? `<div id="pdf-preview-container" class="pdf-preview-container" aria-label="تقليب صفحات البحث">
+            <p class="sub" role="status">دا نجهّز صفحات المعاينة…</p>
+          </div>` : ""}
 
-          <details class="preview-summary" ${o.preview_pdf_path ? "" : "open"}>
+          <details class="preview-summary" ${hasPreviewFile ? "" : "open"}>
             <summary style="font-weight:700;cursor:pointer;margin-bottom:8px;">ملخّص المباحث</summary>
             <div class="stack-12" style="font-size:12.5px;line-height:1.75;color:#2C2C2E;">
             <div>
@@ -1500,8 +1508,8 @@ function renderPreview() {
           <span style="font-size:12.5px;color:#A1A1A6;">سعر البحث ويّا التعديل المجاني</span>
           <span style="font-size:18px;font-weight:800;color:#34D399;">${fmtIQD(o.price_iqd)}</span>
         </div>
-        <button class="btn btn-blue" id="preview-go-pay" ${!isReady ? "disabled" : ""}>
-          ${receiptPending ? "شوف تفاصيل الدفع" : o.payment_status === "rejected" ? "ارفع الوصل من جديد" : isReady ? "شوف الباركود وادفع" : "تكدر تدفع من يجهز البحث"}
+        <button class="btn btn-blue" id="preview-go-pay" ${!canPay ? "disabled" : ""}>
+          ${receiptPending ? "شوف تفاصيل الدفع" : o.payment_status === "rejected" ? "ارفع الوصل من جديد" : canPay ? "شوف الباركود وادفع" : "تكدر تدفع من تجهز الصيغتين"}
         </button>
         <button class="btn btn-sm" style="margin-top:8px;background:rgba(255,255,255,0.10);color:#fff;" id="preview-free-rev">
           اطلب تعديل مجاني ${icon("edit")}
@@ -1763,44 +1771,61 @@ function render() {
   bindEvents();
   mountSwipeTabs(root);
   window.bahthiMotion?.animateScreen(root, state.screen, welcomeBurst);
-  if (state.screen === "preview") {
-    hydrateProtectedPdfPreview();
-  }
+  hydrateProtectedPdfPreview();
+}
+
+let pdfPreview = null;
+
+function clearPdfPreview() {
+  if (!pdfPreview) return;
+  const active = pdfPreview;
+  pdfPreview = null;
+  active.abort.abort();
+  active.unmount?.();
+  active.task?.destroy().catch(() => {});
 }
 
 async function hydrateProtectedPdfPreview() {
-  const o = getSelectedOrder();
-  const container = document.getElementById("pdf-preview-container");
-  if (!o || !o.preview_pdf_path || !container || !window.pdfjsLib) return;
+  const host = document.getElementById("pdf-preview-container");
+  const order = host ? getSelectedOrder() : null;
+  const path = getOrderPreviewPath(order);
+  if (order && pdfPreview?.path === path && pdfPreview?.orderId === order.id) {
+    host.replaceWith(pdfPreview.host);
+    return;
+  }
+  clearPdfPreview();
+  if (!host || !path) return;
+
+  const preview = { host, path, orderId: order.id, abort: new AbortController(), task: null, unmount: null };
+  pdfPreview = preview;
+  const { signal } = preview.abort;
   try {
-    const { data: signed } = await supabase.storage.from("previews").createSignedUrl(o.preview_pdf_path, 300);
-    if (!signed?.signedUrl) return;
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    const pdfjs = window.pdfjsLib;
+    if (!pdfjs) throw new Error("PDF.js did not load");
+    const [{ data: signed, error }, { mountPdfBook }] = await Promise.all([
+      supabase.storage.from("previews").createSignedUrl(path, 300),
+      import("./pdf-book.js"),
+    ]);
+    signal.throwIfAborted();
+    if (error || !signed?.signedUrl) throw error || new Error("Preview file unavailable");
+    pdfjs.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    const pdf = await window.pdfjsLib.getDocument(signed.signedUrl).promise;
-    container.innerHTML = `<div class="badge badge-blue" style="margin-bottom:8px;">ملف البحث (${pdf.numPages} صفحة)</div>`;
-    const pagesToRender = Math.min(pdf.numPages, 12);
-    for (let i = 1; i <= pagesToRender; i++) {
-      const page = await pdf.getPage(i);
-      const viewport = page.getViewport({ scale: 1.25 });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const ctx = canvas.getContext("2d");
-      await page.render({ canvasContext: ctx, viewport }).promise;
-      // Burn dynamic watermark onto canvas pixels
-      ctx.save();
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate(-Math.PI / 6);
-      ctx.font = `700 22px ${getComputedStyle(container).fontFamily}`;
-      ctx.fillStyle = "rgba(255, 74, 90, 0.24)";
-      ctx.textAlign = "center";
-      ctx.fillText(`معاينة محمية • غير مدفوع • ${o.order_code}`, 0, 0);
-      ctx.restore();
-      container.appendChild(canvas);
-    }
-  } catch (e) {
-    console.warn("PDF preview fallback active:", e);
+    preview.task = pdfjs.getDocument({ url: signed.signedUrl, isEvalSupported: false });
+    const pdf = await preview.task.promise;
+    signal.throwIfAborted();
+    const watermark = ["معاينة • منصة بحثي", order.order_code, state.profile?.email].filter(Boolean).join(" • ");
+    preview.unmount = mountPdfBook(host, pdf, watermark, signal);
+    host.replaceChildren();
+  } catch {
+    if (signal.aborted) return;
+    host.innerHTML = `<p class="sub" role="status">ما كدرنا نفتح المعاينة.</p>
+      <button type="button" class="btn btn-outline btn-sm">حاول مرة ثانية</button>`;
+    host.querySelector("button").onclick = () => {
+      host.innerHTML = '<p class="sub" role="status">دا نجهّز صفحات المعاينة…</p>';
+      clearPdfPreview();
+      hydrateProtectedPdfPreview();
+    };
+    host.parentElement?.querySelector(".preview-summary")?.setAttribute("open", "");
   }
 }
 
