@@ -11,7 +11,19 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
-const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn"]);
+const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages"]);
+const FREE_ORDER_MODE = "free_6pages";
+const FREE_ORDER_TITLE = "سوي 6 صفحات من بحثك مجاناً";
+const FREE_COVER_FIELDS = [
+  ["student_names", "اسمك الثلاثي وأسماء المشاركين", true],
+  ["university", "الجامعة", true],
+  ["college", "الكلية"],
+  ["department", "القسم العلمي"],
+  ["supervisor_name", "اسم المشرف"],
+  ["stage", "المرحلة"],
+  ["academic_year", "العام الدراسي"],
+  ["graduation_year", "سنة التخرج"],
+];
 const WELCOME_BURST_KEY = "bahthi_welcome_burst";
 const STUDENT_NOTIFICATION_KINDS = ["order_ready", "payment_confirmed", "receipt_rejected", "commission_earned", "payout_paid"];
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mtWhVwDIRo478dy0RXdlUg_y0jgqx6S";
@@ -204,6 +216,8 @@ const state = {
   orders: [],
   notifications: [],
   partner: null,
+  freeDraft: null,
+  freeSubmitting: false,
   selectedOrderId: null,
   lastSubmittedOrder: null,
   authTab: "signup",
@@ -299,6 +313,18 @@ function getOrderPreviewPath(order) {
   return order?.preview_pdf_path || order?.word_preview_pdf_path || "";
 }
 
+function isFreeOrder(order) {
+  return order?.submission_mode === FREE_ORDER_MODE;
+}
+
+function findFreeOrder() {
+  return state.orders.find(isFreeOrder);
+}
+
+function canDownloadOrder(order) {
+  return Boolean(order?.download_unlocked && (isFreeOrder(order) || order.payment_status === "confirmed"));
+}
+
 function generateFallbackQrSvg(label) {
   // Crisp scannable-style decorative QR SVG when researcher hasn't uploaded custom QR image yet
   return `
@@ -386,7 +412,7 @@ function setupRealtime() {
         if (row?.status === "ready_preview" && payload.old?.status !== "ready_preview") {
           feedback.softNotice(`بحثك ${row.order_code} جاهز تشوفه من «بحوثي».`);
         } else if (row?.download_unlocked && !payload.old?.download_unlocked) {
-          feedback.softNotice(`تم تأكيد الدفع وفتح تنزيل Word و PDF لطلبك ${row.order_code}!`);
+          feedback.softNotice(isFreeOrder(row) ? `صفحاتك المجانية جاهزة للتنزيل — ${row.order_code}` : `تم تأكيد الدفع وفتح تنزيل Word و PDF لطلبك ${row.order_code}!`);
           state.selectedOrderId = row.id;
           if (state.screen === "payment" || state.screen === "preview") {
             state.screen = "order-unlocked";
@@ -438,6 +464,7 @@ function navigate(screen, opts = {}) {
     "wizard-2b",
     "wizard-3",
     "wizard-4",
+    "free-6pages",
     "thank-you",
     "my-orders",
     "preview",
@@ -454,6 +481,7 @@ function navigate(screen, opts = {}) {
     return;
   }
   if (opts.orderId) state.selectedOrderId = opts.orderId;
+  if (screen === "payment" && isFreeOrder(getSelectedOrder())) screen = "preview";
   state.screen = screen;
   render();
   if (window.bahthiMotion) window.bahthiMotion.scrollTo(window);
@@ -490,6 +518,8 @@ function clearStudentSession() {
   state.orders = [];
   state.notifications = [];
   state.partner = null;
+  state.freeDraft = null;
+  state.freeSubmitting = false;
   state.pendingScreen = null;
   state.selectedOrderId = null;
   state.lastSubmittedOrder = null;
@@ -792,6 +822,15 @@ function renderLanding() {
       </div>
     </section>
 
+    <section class="landing-section landing-free-offer" aria-labelledby="landing-free-title">
+      <div>
+        <h2 class="h2" id="landing-free-title">${FREE_ORDER_TITLE}</h2>
+        <p class="sub">جرّب شغلنا قبل ما تدفع. الباحث يجهّز لك الغلاف الجامعي، الآية القرآنية، الإهداء، الشكر والعرفان، المقدمة حسب عنوانك وفهرس مقترح.</p>
+        <p class="sub">تستلم الصفحات بصيغتي Word وPDF. طلب مجاني واحد لكل حساب.</p>
+      </div>
+      <button class="btn btn-blue" data-go="free-6pages">اطلب 6 صفحات مجاناً</button>
+    </section>
+
     <section id="how-section" class="landing-section" aria-labelledby="landing-how-title">
       <h2 class="h2" id="landing-how-title">شلون تطلب وتستلم بحثك؟</h2>
       <ol class="landing-steps" role="list">
@@ -961,8 +1000,8 @@ function renderHome() {
   const ordersCount = state.orders.length;
   const availIQD = state.partner?.available_iqd || 0;
   const readyOrder = state.orders.find((order) => !order.download_unlocked && (getOrderPreviewPath(order) || (order.status === "ready_preview" && order.word_file_path && order.pdf_file_path)))
-    || state.orders.find((order) => order.download_unlocked && order.payment_status === "confirmed");
-  const canDownload = readyOrder?.download_unlocked && readyOrder.payment_status === "confirmed";
+    || state.orders.find(canDownloadOrder);
+  const canDownload = canDownloadOrder(readyOrder);
 
   return `
     ${renderTopbar({ showHomeActions: true, guideKey: "home" })}
@@ -971,7 +1010,7 @@ function renderHome() {
       ${readyOrder ? `<div class="card" id="home-ready-banner" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);">
         <div class="row-between" style="gap:8px;">
           <div>
-            <h2 class="h3">${canDownload ? "ملفاتك جاهزة للتنزيل" : "بحثك جاهز للمعاينة"}</h2>
+            <h2 class="h3">${isFreeOrder(readyOrder) ? "صفحاتك المجانية جاهزة" : canDownload ? "ملفاتك جاهزة للتنزيل" : "بحثك جاهز للمعاينة"}</h2>
             <p class="sub">${esc(readyOrder.title)} · <bdi>${esc(readyOrder.order_code)}</bdi></p>
           </div>
           <button class="pill-btn pill-btn-blue" ${canDownload ? "data-open-unlocked" : "data-open-preview"}="${esc(readyOrder.id)}">${canDownload ? "افتح الملفات" : "شوف بحثك"}</button>
@@ -1056,9 +1095,147 @@ function renderWizard1() {
       <div class="stack-8">
         <button class="btn btn-blue" id="w1-next-full">عندي عنوان ${icon("chevron-next")}</button>
         <button class="btn btn-outline" id="w1-next-quick">ما عندي عنوان · تقديم سريع</button>
+        <button class="btn btn-outline" id="w1-next-free">${findFreeOrder() ? "تابع طلب الست صفحات" : FREE_ORDER_TITLE} <span class="badge badge-emerald">مجاني</span></button>
       </div>
     </div>
   `;
+}
+
+function renderFreeRequest() {
+  const previous = findFreeOrder();
+  const topbar = renderTopbar({ title: "6 صفحات مجانية", backScreen: "home", backLabel: "الرئيسية" });
+  if (previous) return `${topbar}
+    <div class="page-pad">
+      <div class="card stack-8">
+        <h1 class="h2">سبق وقدّمت طلب الصفحات المجانية</h1>
+        <p class="sub">الخدمة متاحة مرة واحدة لكل حساب. تقدر تتابع طلبك أو تكمل بحثك الكامل.</p>
+        <button class="btn btn-blue" data-open-preview="${esc(previous.id)}">تابع طلبك <bdi>${esc(previous.order_code)}</bdi></button>
+        <button class="btn btn-outline" data-upgrade-free="${esc(previous.id)}">أكمل بحثك الكامل الآن</button>
+      </div>
+    </div>`;
+
+  const draft = state.freeDraft || {
+    ...state.wizard,
+    dedication_text: "إلى عائلتي وكل من ساندني في مسيرتي الدراسية، أهدي هذا العمل.",
+    acknowledgement_text: "أتقدّم بالشكر والتقدير إلى أستاذي المشرف على توجيهاته ودعمه في إعداد هذا البحث.",
+  };
+  const fields = FREE_COVER_FIELDS.map(([name, label, required]) => `
+    <div class="field">
+      <label for="free-${name}">${label}${required ? " *" : ""}</label>
+      <input id="free-${name}" name="${name}" class="input" maxlength="240" value="${esc(draft[name])}" ${required ? "required" : ""} />
+    </div>`).join("");
+  return `${topbar}
+    <div class="page-pad">
+      <h1 class="h1 free-request-title">${FREE_ORDER_TITLE}</h1>
+      <p class="sub">فريق بحثي يجهّزها إلك ويسلّمها بصيغتي Word وPDF. مرة واحدة لكل حساب.</p>
+      <form id="free-request-form" class="free-request-form">
+        <div class="card">
+          <h2 class="h3">بيانات الطالب والغلاف</h2>
+          <div class="free-fields">
+            ${fields}
+            <div class="field"><label for="free-discipline">التخصص</label>
+              <select id="free-discipline" name="discipline" class="select">${DISCIPLINES.map((d) => `<option ${draft.discipline === d ? "selected" : ""}>${esc(d)}</option>`).join("")}</select>
+            </div>
+            <div class="field"><label for="free-supervisor-title">لقب المشرف</label>
+              <select id="free-supervisor-title" name="supervisor_title" class="select">${SUPERVISOR_TITLES.map((t) => `<option ${draft.supervisor_title === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+            </div>
+          </div>
+          <div class="field"><label for="free-title">موضوع البحث أو عنوانه *</label><input id="free-title" class="input" name="title" required maxlength="300" value="${esc(draft.title)}" /></div>
+          <div class="field"><label for="free-phone">رقم واتساب للمتابعة *</label><input id="free-phone" class="input ltr" name="whatsapp_phone" type="tel" autocomplete="tel" required maxlength="30" value="${esc(draft.whatsapp_phone)}" /></div>
+        </div>
+        <div class="card">
+          <h2 class="h3">الصفحات التمهيدية</h2>
+          <div class="field"><label for="free-verse-preset">اختار آية أو اكتبها بنفسك</label>
+            <select id="free-verse-preset" class="select">
+              <option value="">اختار آية</option>
+              <option>وَقُل رَّبِّ زِدْنِي عِلْمًا (طه 114)</option>
+              <option>وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ (هود 88)</option>
+            </select>
+            <input id="free-verse" name="quran_verse" class="input" aria-label="نص الآية القرآنية" maxlength="600" value="${esc(draft.quran_verse)}" />
+          </div>
+          <div class="field"><label for="free-dedication">الإهداء</label><textarea id="free-dedication" class="textarea" name="dedication_text" maxlength="1800">${esc(draft.dedication_text)}</textarea></div>
+          <div class="field"><label for="free-acknowledgement">الشكر والعرفان</label><textarea id="free-acknowledgement" class="textarea" name="acknowledgement_text" maxlength="1800">${esc(draft.acknowledgement_text)}</textarea></div>
+        </div>
+        <button class="btn btn-blue" type="submit" ${state.freeSubmitting ? "disabled" : ""}>${state.freeSubmitting ? "دا ندزّ طلبك…" : "دزّ الطلب المجاني"}</button>
+      </form>
+    </div>`;
+}
+
+async function submitFreeRequest(form) {
+  const user = state.user;
+  if (!user || state.freeSubmitting || findFreeOrder()) return;
+  const draft = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
+  state.freeDraft = draft;
+  const required = ["student_names", "university", "title", "whatsapp_phone"];
+  const invalid = required.filter((name) => !draft[name]);
+  if (invalid.length) return feedback.fields(invalid.map((name) => [form.elements.namedItem(name), "كمّل هالحقل."]));
+  if (draft.whatsapp_phone.replace(/[^0-9٠-٩۰-۹]/g, "").length < 8) {
+    return feedback.fields([[form.elements.namedItem("whatsapp_phone"), "اكتب رقم واتساب صحيح للمتابعة."]]);
+  }
+  draft.whatsapp_phone = draft.whatsapp_phone
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0));
+
+  state.freeSubmitting = true;
+  render();
+  let action;
+  try {
+    const { data: order, error } = await supabase.from("research_orders").insert({
+      ...Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, value || null])),
+      student_id: user.id,
+      submission_mode: FREE_ORDER_MODE,
+      research_type: "auto",
+      pages_count: 6,
+      price_iqd: 0,
+      include_quran: true,
+      include_dedication: true,
+      include_arabic_abstract: false,
+      include_english_abstract: false,
+    }).select().single();
+    if (state.user !== user) return;
+    if (error?.code === "23505" && [error.message, error.details].some((text) => text?.includes("research_orders_one_free_per_student"))) {
+      await loadUserData();
+      action = "duplicate";
+    } else if (error || !order) {
+      action = "failed";
+    } else {
+      state.freeDraft = null;
+      state.orders = [order, ...state.orders.filter((item) => item.id !== order.id)];
+      action = order;
+    }
+  } catch {
+    action = "failed";
+  } finally {
+    if (state.user === user) state.freeSubmitting = false;
+  }
+  if (state.user !== user || state.screen !== "free-6pages") return;
+  if (typeof action === "object") {
+    navigate("my-orders");
+    feedback.softNotice(`وصل طلبك المجاني ${action.order_code}. تابع حالته من «بحوثي».`, "success");
+  } else {
+    render();
+    if (action === "duplicate") feedback.softNotice("عندك طلب مجاني واحد مسبقاً. تكدر تتابعه من بحوثي.");
+    else feedback.error(document.querySelector("#free-request-form button[type='submit']"), "ما كدرنا ندزّ طلبك المجاني. جرّب مرة ثانية.");
+  }
+}
+
+function upgradeFreeOrder(order) {
+  const fields = [
+    ...FREE_COVER_FIELDS.map(([name]) => name),
+    "discipline", "supervisor_title", "title", "whatsapp_phone", "quran_verse", "dedication_text", "acknowledgement_text",
+  ];
+  state.wizard = defaultWizard();
+  fields.forEach((name) => {
+    if (order[name] != null) state.wizard[name] = order[name];
+  });
+  if (!state.packages.some((pkg) => Number(pkg.pages) === Number(state.wizard.pages_count))) selectWizardPackage(state.packages[0].pages);
+  navigate("wizard-2a");
+  const packages = document.getElementById("wizard-packages");
+  packages?.focus({ preventScroll: true });
+  if (packages) {
+    if (window.bahthiMotion) window.bahthiMotion.scrollTo(packages);
+    else packages.scrollIntoView({ block: "start" });
+  }
 }
 
 // SCREEN 05A: WIZARD STEP 2 (Full Specs)
@@ -1098,7 +1275,7 @@ function renderWizard2A() {
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" id="wizard-packages" tabindex="-1">
           <label>اختار عدد الصفحات والسعر</label>
           <div class="grid-4">
             ${state.packages
@@ -1411,16 +1588,18 @@ function renderMyOrders() {
           : state.orders
               .map((o) => {
                 const sm = STATUS_META[o.status] || { label: o.status, cls: "badge-blue" };
+                const free = isFreeOrder(o);
                 const canPreview = Boolean(getOrderPreviewPath(o) || (o.word_file_path && o.pdf_file_path));
-                const canDownload = o.download_unlocked && o.payment_status === "confirmed";
+                const canDownload = canDownloadOrder(o);
                 return `
                   <div class="card">
                     <div class="row-between" style="margin-bottom:6px;">
                       <span class="badge badge-indigo mono">${esc(o.order_code)}</span>
                       <span class="badge ${sm.cls}">${esc(sm.label)}${sm.icon ? icon(sm.icon) : ""}</span>
                     </div>
+                    ${free ? '<span class="badge badge-emerald">6 صفحات مجانية</span>' : ""}
                     <h3 class="h3">${esc(o.title)}</h3>
-                    <div class="sub">${esc(o.university)} • ${o.pages_count} صفحة • ${fmtIQD(o.price_iqd)}</div>
+                    <div class="sub">${esc(o.university)} • ${o.pages_count} صفحة • ${free ? "مجاني" : fmtIQD(o.price_iqd)}</div>
                     ${
                       o.payment_status === "rejected"
                         ? `<div class="badge badge-red" style="margin-top:8px;">${icon("warning")} صورة الوصل مو واضحة. ارفعها مرة ثانية.</div>`
@@ -1428,13 +1607,18 @@ function renderMyOrders() {
                     }
                     <div class="row" style="margin-top:12px;">
                       ${
-                        canDownload
-                          ? `<button class="btn btn-emerald btn-sm" data-open-unlocked="${o.id}">افتح الملفات والتعديلات</button>`
-                          : canPreview
+                        free && canDownload
+                          ? `<button class="btn btn-emerald btn-sm" data-download-free="${esc(o.id)}" data-format="word" ${o.word_file_path ? "" : "disabled"}>نزّل Word</button>
+                            <button class="btn btn-outline btn-sm" data-download-free="${esc(o.id)}" data-format="pdf" ${o.pdf_file_path ? "" : "disabled"}>نزّل PDF</button>
+                            <button class="btn btn-outline btn-sm" data-open-preview="${esc(o.id)}">تفاصيل الطلب</button>`
+                          : canDownload
+                          ? `<button class="btn btn-emerald btn-sm" data-open-unlocked="${o.id}">${free ? "نزّل الصفحات المجانية" : "افتح الملفات والتعديلات"}</button>`
+                          : canPreview && !free
                           ? `<button class="btn btn-blue btn-sm" data-open-preview="${o.id}">${o.payment_status === "receipt_uploaded" ? "تابع الوصل" : "شوف المعاينة"}</button>`
                           : `<button class="btn btn-outline btn-sm" data-open-preview="${o.id}">شوف حالة الطلب</button>`
                       }
                     </div>
+                    ${free ? `<button class="btn btn-blue btn-sm free-upgrade" data-upgrade-free="${esc(o.id)}">أكمل بحثك الكامل الآن</button>` : ""}
                   </div>`;
               })
               .join("")
@@ -1443,10 +1627,26 @@ function renderMyOrders() {
   `;
 }
 
+function renderFreeOrder(order) {
+  const delivered = canDownloadOrder(order);
+  return `
+    ${renderTopbar({ title: "6 صفحات مجانية", backScreen: "my-orders", backLabel: "بحوثي" })}
+    <div class="page-pad">
+      <div class="card stack-8">
+        <div class="row-between"><span class="badge badge-emerald">6 صفحات مجانية</span><span class="badge badge-indigo mono">${esc(order.order_code)}</span></div>
+        <h1 class="h2">${esc(order.title)}</h1>
+        <p class="sub">${delivered ? "الباحث سلّم طلبك. نزّل ملفاتك مجاناً." : "الباحث دا يجهّز صفحاتك. من تجهز نبلّغك وتكدر تنزّلها مجاناً."}</p>
+        ${delivered ? renderDownloadButtons(order) : ""}
+      </div>
+      <button class="btn btn-blue" data-upgrade-free="${esc(order.id)}">أكمل بحثك الكامل الآن</button>
+    </div>`;
+}
+
 // SCREEN 09: PROTECTED PREVIEW
 function renderPreview() {
   const o = getSelectedOrder();
   if (!o) return renderMyOrders();
+  if (isFreeOrder(o)) return renderFreeOrder(o);
   const canPay = Boolean(o.word_file_path && o.pdf_file_path);
   const hasPreviewFile = Boolean(getOrderPreviewPath(o));
   const isReady = hasPreviewFile || canPay;
@@ -1548,6 +1748,7 @@ function renderPreview() {
 function renderPayment() {
   const o = getSelectedOrder();
   if (!o) return renderMyOrders();
+  if (isFreeOrder(o)) return renderFreeOrder(o);
   const ps = state.paymentSettings;
 
   return `
@@ -1602,9 +1803,16 @@ function renderPayment() {
 }
 
 // SCREEN 11: UNLOCKED DOWNLOAD + FREE REVISION
+function renderDownloadButtons(o) {
+  return `
+    <button class="btn btn-blue" id="dl-word-btn" ${o.word_file_path ? "" : "disabled"}>${o.word_file_path ? `${icon("download")} نزّل ملف Word (.docx)` : "ملف Word غير متاح حالياً"}</button>
+    <button class="btn btn-dark" id="dl-pdf-btn" ${o.pdf_file_path ? "" : "disabled"}>${o.pdf_file_path ? `${icon("download")} نزّل نسخة PDF للطباعة` : "ملف PDF غير متاح حالياً"}</button>`;
+}
+
 function renderOrderUnlocked() {
   const o = getSelectedOrder();
   if (!o) return renderMyOrders();
+  if (isFreeOrder(o)) return renderFreeOrder(o);
 
   return `
     ${renderTopbar({ showHomeActions: true, guideKey: "order-unlocked" })}
@@ -1623,8 +1831,7 @@ function renderOrderUnlocked() {
         <p class="sub" style="margin-bottom:12px;">${o.pages_count} صفحة</p>
 
         <div class="stack-8">
-          <button class="btn btn-blue" id="dl-word-btn" ${o.word_file_path ? "" : "disabled"}>${o.word_file_path ? `${icon("download")} نزّل ملف Word (.docx)` : "ملف Word غير متاح حالياً"}</button>
-          <button class="btn btn-dark" id="dl-pdf-btn" ${o.pdf_file_path ? "" : "disabled"}>${o.pdf_file_path ? `${icon("download")} نزّل نسخة PDF للطباعة` : "ملف PDF غير متاح حالياً"}</button>
+          ${renderDownloadButtons(o)}
           <button class="btn btn-soft-blue" id="unlocked-rev-btn">اطلب تعديل مجاني ${icon("edit")}</button>
         </div>
         <div style="text-align:center;font-size:11.5px;color:var(--ink-2);margin-top:8px;">
@@ -1781,6 +1988,7 @@ function render() {
     "wizard-2b": renderWizard2B,
     "wizard-3": renderWizard3,
     "wizard-4": renderWizard4,
+    "free-6pages": renderFreeRequest,
     "thank-you": renderThankYou,
     "my-orders": renderMyOrders,
     preview: renderPreview,
@@ -1979,6 +2187,9 @@ function bindEvents() {
           navigateAfterAuth();
           feedback.success(document.querySelector("#screen-root .topbar"), "حسابك جاهز. هلا بيك ببحثي!");
         } else {
+          if (state.pendingScreen === "free-6pages") {
+            try { sessionStorage.setItem(GOOGLE_RETURN_SCREEN_KEY, "free-6pages"); } catch {}
+          }
           state.authTab = "login";
           render();
           feedback.info(document.getElementById("auth-submit-btn"), "سوّينا حسابك. أكّد بريدك من الرابط اللي دزّيناه، وبعدين ادخل.");
@@ -2034,6 +2245,25 @@ function bindEvents() {
   if (w1Full) w1Full.onclick = () => { if (saveW1()) { state.wizard.submission_mode = "full"; navigate("wizard-2a"); } };
   const w1Quick = document.getElementById("w1-next-quick");
   if (w1Quick) w1Quick.onclick = () => { if (saveW1()) { state.wizard.submission_mode = "quick"; navigate("wizard-2b"); } };
+  const w1Free = document.getElementById("w1-next-free");
+  if (w1Free) w1Free.onclick = () => { saveCover(); navigate("free-6pages"); };
+
+  const freeForm = document.getElementById("free-request-form");
+  if (freeForm) {
+    const saveDraft = () => { state.freeDraft = Object.fromEntries(new FormData(freeForm)); };
+    freeForm.addEventListener("input", saveDraft);
+    document.getElementById("free-verse-preset").onchange = (event) => {
+      if (event.target.value) document.getElementById("free-verse").value = event.target.value;
+      saveDraft();
+    };
+    freeForm.onsubmit = (event) => { event.preventDefault(); submitFreeRequest(freeForm); };
+  }
+  document.querySelectorAll("[data-upgrade-free]").forEach((button) => {
+    button.onclick = () => {
+      const order = state.orders.find((item) => item.id === button.dataset.upgradeFree && isFreeOrder(item));
+      if (order) upgradeFreeOrder(order);
+    };
+  });
 
   // WIZARD MODE SWITCHER (2A <-> 2B)
   document.querySelectorAll("[data-mode]").forEach((b) => {
@@ -2174,6 +2404,8 @@ function bindEvents() {
             include_arabic_abstract: w.include_arabic_abstract,
             include_english_abstract: w.include_english_abstract,
             quran_verse: w.quran_verse || null,
+            dedication_text: w.dedication_text || null,
+            acknowledgement_text: w.acknowledgement_text || null,
             notes: w.notes || null,
             whatsapp_phone: w.whatsapp_phone || state.profile?.phone || null,
             attachment_path,
@@ -2304,6 +2536,15 @@ function bindEvents() {
   if (dlWord) dlWord.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(dlWord, o?.word_file_path, o?.word_file_name || `${o?.order_code}.docx`); };
   const dlPdf = document.getElementById("dl-pdf-btn");
   if (dlPdf) dlPdf.onclick = () => { const o = getSelectedOrder(); downloadDeliverable(dlPdf, o?.pdf_file_path, o?.pdf_file_name || `${o?.order_code}.pdf`); };
+  document.querySelectorAll("[data-download-free]").forEach((button) => {
+    button.onclick = () => {
+      const order = state.orders.find((item) => item.id === button.dataset.downloadFree && isFreeOrder(item));
+      if (!canDownloadOrder(order)) return;
+      const format = button.dataset.format;
+      const extension = format === "word" ? "docx" : "pdf";
+      downloadDeliverable(button, order[`${format}_file_path`], order[`${format}_file_name`] || `${order.order_code}.${extension}`);
+    };
+  });
   const unlockedRev = document.getElementById("unlocked-rev-btn");
   if (unlockedRev) unlockedRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o, unlockedRev); };
 
