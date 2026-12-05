@@ -7,8 +7,10 @@ import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
-const SERVICE_WELCOME_KEY = "bahthi_service_welcome:";
-const dismissedServiceWelcome = new Set();
+const SERVICE_TIP_KEY = "bahthi_service_tip:";
+const SERVICE_TIP_INTERVAL = 7 * 24 * 60 * 60 * 1000;
+const serviceTipHistory = new Map();
+let activeServiceTip = null;
 let studentTheme = localStorage.getItem(STUDENT_THEME_KEY) === "dark" ? "dark" : "light";
 document.documentElement.dataset.theme = studentTheme;
 let hero3dHandle = null;
@@ -571,33 +573,28 @@ function navigate(screen, opts = {}) {
   else window.scrollTo(0, 0);
 }
 
-function openModal(html, trigger, labelledBy) {
+function openModal(html, trigger) {
   const backdrop = document.getElementById("modal-backdrop");
   const sheet = document.getElementById("modal-sheet");
-  if (labelledBy) backdrop.setAttribute("aria-labelledby", labelledBy);
-  else backdrop.removeAttribute("aria-labelledby");
-  sheet.onkeydown = null;
   sheet.innerHTML = html;
   backdrop.classList.remove("hidden");
   window.bahthiMotion?.animateOverlay(sheet, trigger);
   backdrop.onclick = (e) => {
-    if (e.target === backdrop) closeModal(labelledBy ? trigger : null);
+    if (e.target === backdrop) closeModal();
   };
 }
 
-function closeModal(restoreFocus) {
+function closeModal() {
   const backdrop = document.getElementById("modal-backdrop");
   const sheet = document.getElementById("modal-sheet");
-  const hide = () => {
-    backdrop.classList.add("hidden");
-    if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
-  };
   if (window.bahthiMotion?.closeOverlay && !backdrop.classList.contains("hidden")) {
-    window.bahthiMotion.closeOverlay(backdrop, sheet, hide);
+    window.bahthiMotion.closeOverlay(backdrop, sheet, () => {
+      backdrop.classList.add("hidden");
+    });
     return;
   }
   window.bahthiMotion?.clearOverlay();
-  hide();
+  backdrop.classList.add("hidden");
 }
 
 function clearStudentSession() {
@@ -620,107 +617,95 @@ function clearStudentSession() {
   document.getElementById("modal-backdrop").classList.add("hidden");
 }
 
-function shouldShowServiceWelcome() {
-  const id = state.user?.id;
-  if (!id || dismissedServiceWelcome.has(id)) return false;
-  try { return localStorage.getItem(SERVICE_WELCOME_KEY + id) !== "seen"; }
-  catch { return true; }
+function getServiceLessons() {
+  const hasFreeOrder = Boolean(findFreeOrder());
+  return [
+    {
+      title: hasFreeOrder ? "تابع طلب صفحاتك المجانية" : "تقدر تبدي بـ6 صفحات مجاناً",
+      text: hasFreeOrder ? "طلبك المجاني محفوظ بحسابك. تقدر تشوف حالته وتفتح الملفات من تجهز." : "أرسل عنوانك وبياناتك، والباحث يجهّز لك الغلاف والمقدمة والصفحات التمهيدية بصيغتي Word وPDF. مرة واحدة لكل حساب.",
+      action: hasFreeOrder ? "تابع طلبك" : "اطلب 6 صفحات",
+      screen: "free-6pages",
+    },
+    {
+      title: "تحتاج بحث كامل؟",
+      text: "قدّم بعنوانك، أو اختار التقديم السريع حتى نقترح لك عناوين. تشوف بحثك قبل الدفع.",
+      action: "ابدأ طلب بحث",
+      screen: "wizard-1",
+    },
+    {
+      title: "تابع طلباتك من بحوثي",
+      text: "هنانا تشوف حالة طلبك وتفتح المعاينة وتنزّل الملفات الجاهزة. تقدر تطلب تعديل من تفاصيل البحث.",
+      action: "افتح بحوثي",
+      screen: "my-orders",
+    },
+    {
+      title: "عندك رابط دعوة خاص بيك",
+      text: "شاركه ويّا زملائك. من يدفع زميل على طلب قدّمه برابطك، تنضاف لك عمولة 20%.",
+      action: "شوف رابط دعوتك",
+      screen: "earn",
+    },
+  ];
 }
 
-function dismissServiceWelcome() {
-  const id = state.user?.id;
-  if (!id) return;
-  dismissedServiceWelcome.add(id);
-  try { localStorage.setItem(SERVICE_WELCOME_KEY + id, "seen"); } catch {}
-  document.getElementById("services-welcome")?.remove();
+function saveNextServiceTip(accountId, index, total) {
+  const history = { index: (index + 1) % total, nextAt: Date.now() + SERVICE_TIP_INTERVAL };
+  serviceTipHistory.set(accountId, history);
+  try { localStorage.setItem(SERVICE_TIP_KEY + accountId, JSON.stringify(history)); } catch {}
 }
 
-function renderServiceMascot() {
-  return '<span class="service-mascot" aria-hidden="true"><img src="./assets/services-mascot.png" width="22" height="22" alt="" /></span>';
+function getServiceTip(total) {
+  const accountId = state.user?.id;
+  if (!accountId) return null;
+  if (activeServiceTip?.accountId === accountId) return activeServiceTip;
+
+  let history = serviceTipHistory.get(accountId);
+  if (!history) {
+    try { history = JSON.parse(localStorage.getItem(SERVICE_TIP_KEY + accountId)); } catch {}
+  }
+  if (history?.nextAt > Date.now()) return null;
+  const index = Number.isInteger(history?.index) && history.index >= 0 && history.index < total ? history.index : 0;
+  activeServiceTip = { accountId, index, introduction: !history };
+  saveNextServiceTip(accountId, index, total);
+  return activeServiceTip;
 }
 
 function renderTopbarGuide(key) {
-  if (!state.user || state.screen === "auth" || state.screen === "landing") {
-    return `<button type="button" class="guide-pill" data-guide="${esc(key)}">
-      <img src="./assets/mascot.png" width="20" height="20" alt="" /><span>شرح</span>
-    </button>`;
-  }
-  return `<button type="button" class="service-guide-trigger" data-service-guide="${esc(key)}" aria-label="دليل الخدمات" aria-haspopup="dialog" title="دليل الخدمات">
-    ${renderServiceMascot()}<span class="service-trigger-label">الخدمات</span>
+  return `<button type="button" class="guide-pill" data-guide="${esc(key)}">
+    ${state.user ? "" : '<img src="./assets/mascot.png" width="20" height="20" alt="" />'}<span>شرح</span>
   </button>`;
 }
 
-function renderServiceWelcome() {
-  if (!shouldShowServiceWelcome()) return "";
-  return `<section class="service-welcome" id="services-welcome" aria-labelledby="services-welcome-title">
-    <div class="service-welcome-intro">
-      ${renderServiceMascot()}
-      <div>
-        <h2 class="h3" id="services-welcome-title">خلّيني أدلّك على خدمات بحثي</h2>
-        <p class="sub">ابدأ بـ6 صفحات مجاناً، أو اطلب بحث كامل حتى لو ما عندك عنوان. وتابع ملفاتك من «بحوثي».</p>
+function renderServiceTip() {
+  const lessons = getServiceLessons();
+  const tip = getServiceTip(lessons.length);
+  if (!tip) return "";
+  const lesson = lessons[tip.index];
+  const hasNext = tip.introduction && tip.index < lessons.length - 1;
+  return `<section class="service-assistant" id="service-assistant" aria-labelledby="service-tip-title">
+    <span class="service-mascot" aria-hidden="true"><img src="./assets/services-mascot.png" width="22" height="22" alt="" /></span>
+    <div class="service-tip-bubble">
+      <div role="status">
+        <span class="service-tip-label">${tip.introduction ? "دليل بحثي" : "تذكير من بحثي"}</span>
+        <h2 class="h3" id="service-tip-title" tabindex="-1">${lesson.title}</h2>
+        <p class="sub">${lesson.text}</p>
       </div>
-    </div>
-    <div class="service-welcome-actions">
-      <button type="button" class="pill-btn pill-btn-blue" data-open-service-welcome>شوف الخدمات</button>
-      <button type="button" class="pill-btn" data-dismiss-service-welcome>أغلق</button>
+      <div class="service-tip-actions">
+        <button type="button" class="pill-btn pill-btn-blue" data-go="${lesson.screen}">${lesson.action}</button>
+        ${hasNext ? '<button type="button" class="pill-btn" data-next-service-tip>التالي</button>' : ""}
+        <button type="button" class="pill-btn service-tip-dismiss" data-dismiss-service-tip>أغلق</button>
+      </div>
     </div>
   </section>`;
 }
 
-function openServiceGuide(guideKey, trigger) {
-  if (!state.user || state.screen === "landing" || state.screen === "auth") return;
-  dismissServiceWelcome();
-  const free = state.services.find(({ id }) => id === "free_6pages");
-  const full = state.services.find(({ id }) => id === "full_research");
-  const services = [
-    ["free-6pages", "document-add", free?.title_ar || "6 صفحات مجانية", "الباحث يجهّز لك الصفحات الأولى ويسلّمها Word وPDF. مرة واحدة لكل حساب."],
-    ["wizard-1", "document", full?.title_ar || "إعداد بحث كامل", "قدّم بعنوانك، أو اختار التقديم السريع حتى نقترح لك عناوين. المعاينة قبل الدفع."],
-    ["my-orders", "documents", "بحوثي", "تابع حالة الطلب، افتح المعاينة والملفات، واطلب تعديل من تفاصيل البحث."],
-    ["earn", "coins", "اربح ويّانا", "شارك رابط دعوتك. تنضاف لك عمولة 20% من يدفع زميلك على الطلب."],
-  ];
-  openModal(`
-    <div class="row-between service-guide-heading">
-      <div class="row">${renderServiceMascot()}<h2 class="h3" id="service-guide-title">دليل خدمات بحثي</h2></div>
-      <button type="button" class="pill-btn" id="close-service-guide">أغلق</button>
-    </div>
-    <div class="service-guide-list">
-      ${services.map(([screen, symbol, title, description]) => `<button type="button" class="service-guide-item" data-service-destination="${screen}">
-        <span class="service-guide-icon" aria-hidden="true">${icon(symbol)}</span>
-        <span><strong>${esc(title)}</strong><span class="sub">${description}</span></span>
-        ${icon("chevron-next")}
-      </button>`).join("")}
-    </div>
-    ${guideKey !== "home" && SCREEN_GUIDES[guideKey] ? '<button type="button" class="pill-btn service-context-guide" id="service-context-guide">شرح هالصفحة</button>' : ""}
-  `, trigger, "service-guide-title");
-  const sheet = document.getElementById("modal-sheet");
-  const close = sheet.querySelector("#close-service-guide");
-  close.onclick = () => closeModal(trigger);
-  close.focus({ preventScroll: true });
-  sheet.onkeydown = (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closeModal(trigger);
-    }
-    if (event.key === "Tab") {
-      const buttons = sheet.querySelectorAll("button");
-      const last = buttons[buttons.length - 1];
-      if ((event.shiftKey && document.activeElement === close) || (!event.shiftKey && document.activeElement === last)) {
-        event.preventDefault();
-        (event.shiftKey ? last : close).focus();
-      }
-    }
-  };
-  sheet.querySelectorAll("[data-service-destination]").forEach((button) => {
-    button.onclick = () => {
-      closeModal();
-      navigate(button.dataset.serviceDestination);
-    };
-  });
-  const contextGuide = sheet.querySelector("#service-context-guide");
-  if (contextGuide) contextGuide.onclick = () => {
-    openInteractiveGuide(guideKey, trigger);
-    document.getElementById("close-guide-btn").focus({ preventScroll: true });
-  };
+function advanceServiceTip() {
+  const tip = activeServiceTip;
+  const total = getServiceLessons().length;
+  if (!tip?.introduction || tip.index >= total - 1) return;
+  tip.index += 1;
+  saveNextServiceTip(tip.accountId, tip.index, total);
+  render();
+  document.getElementById("service-tip-title")?.focus({ preventScroll: true });
 }
 
 function openInteractiveGuide(key, trigger) {
@@ -1246,8 +1231,8 @@ function renderHome() {
   return `
     ${renderTopbar({ showHomeActions: true, guideKey: "home" })}
     <div class="page-pad">
-      <h1 class="h1 home-greeting">هلا${firstName ? ` ${esc(firstName)}` : " بيك"}، اختار خدمتك</h1>
-      ${renderServiceWelcome()}
+      <h1 class="h1 home-greeting" tabindex="-1">هلا${firstName ? ` ${esc(firstName)}` : " بيك"}، اختار خدمتك</h1>
+      ${renderServiceTip()}
       ${readyOrder ? `<div class="card banner-emerald" id="home-ready-banner">
         <div class="row-between" style="gap:10px;">
           <div style="min-width:0;flex:1;">
@@ -2237,6 +2222,7 @@ function renderEarn() {
 // 9. RENDER & EVENT WIRING
 // ============================================================================
 function render() {
+  if (state.screen !== "home" || !state.user) activeServiceTip = null;
   if (!state.user) clearIslandTasks();
   const root = document.getElementById("screen-root");
   const welcomeBurst = state.screen === "home" && !!state.user && takeWelcomeBurst();
@@ -2342,14 +2328,13 @@ function bindEvents() {
   document.querySelectorAll("[data-guide]").forEach((el) => {
     el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
   });
-  const serviceGuide = document.querySelector("[data-service-guide]");
-  if (serviceGuide) serviceGuide.onclick = () => openServiceGuide(serviceGuide.dataset.serviceGuide, serviceGuide);
-  const welcomeGuide = document.querySelector("[data-open-service-welcome]");
-  if (welcomeGuide) welcomeGuide.onclick = () => openServiceGuide("home", serviceGuide);
-  const dismissWelcome = document.querySelector("[data-dismiss-service-welcome]");
-  if (dismissWelcome) dismissWelcome.onclick = () => {
-    dismissServiceWelcome();
-    serviceGuide?.focus({ preventScroll: true });
+  const nextTip = document.querySelector("[data-next-service-tip]");
+  if (nextTip) nextTip.onclick = advanceServiceTip;
+  const dismissTip = document.querySelector("[data-dismiss-service-tip]");
+  if (dismissTip) dismissTip.onclick = () => {
+    activeServiceTip = null;
+    document.getElementById("service-assistant")?.remove();
+    document.querySelector(".home-greeting")?.focus({ preventScroll: true });
   };
   document.querySelectorAll("[data-toggle-theme]").forEach((el) => {
     el.onclick = () => {
