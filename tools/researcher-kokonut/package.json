@@ -5,6 +5,7 @@
   "scripts": {
     "build": "vite build",
     "build:pdf-book": "vite build --mode pdf-book",
+    "build:due-date-picker": "vite build --mode due-date-picker",
     "build:word-preview": "vite build --mode word-preview"
   },
   "dependencies": {

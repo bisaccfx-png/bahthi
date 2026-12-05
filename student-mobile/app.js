@@ -1538,8 +1538,22 @@ function renderWizard2A() {
             </select>
           </div>
           <div class="field">
-            <label for="w-due">الموعد اللي تحتاجه</label>
+            <label id="w-due-label" for="w-due">الموعد اللي تحتاجه</label>
             <input id="w-due" type="date" class="input ltr" value="${esc(w.due_date)}" />
+            <button id="w-due-trigger" type="button" class="input due-date-trigger" aria-haspopup="dialog"
+              aria-labelledby="w-due-label w-due-value" aria-controls="w-due-dialog" hidden>
+              <span id="w-due-value"></span>${icon("calendar")}
+            </button>
+            <dialog id="w-due-dialog" class="due-date-dialog" aria-labelledby="w-due-heading">
+              <h2 id="w-due-heading" class="h2" tabindex="-1" autofocus>اختار موعد التسليم</h2>
+              <div class="due-date-columns" aria-hidden="true"><span>اليوم</span><span>الشهر</span><span>السنة</span></div>
+              <div id="w-due-wheel"></div>
+              <div class="due-date-actions">
+                <button type="button" class="btn btn-outline" id="w-due-cancel">إلغاء</button>
+                <button type="button" class="btn btn-outline" id="w-due-clear">بدون موعد</button>
+                <button type="button" class="btn btn-blue" id="w-due-apply">تأكيد الموعد</button>
+              </div>
+            </dialog>
           </div>
         </div>
 
@@ -2215,6 +2229,8 @@ function renderEarn() {
 // ============================================================================
 // 9. RENDER & EVENT WIRING
 // ============================================================================
+let unmountDueDatePicker;
+
 function render() {
   if (state.screen !== "home" || !state.user) activeServiceTip = null;
   if (!state.user) clearIslandTasks();
@@ -2240,6 +2256,8 @@ function render() {
   window.bahthiMotion?.clearScreen();
   hero3dHandle?.destroy();
   hero3dHandle = null;
+  unmountDueDatePicker?.();
+  unmountDueDatePicker = null;
   root.innerHTML = (views[state.screen] || renderLanding)();
   if (state.screen === "landing") {
     const hero3dHost = root.querySelector("[data-hero-3d-thesis]");
@@ -2254,9 +2272,66 @@ function render() {
   updateBottomNav();
   updatePreviewSecurity();
   bindEvents();
+  if (state.screen === "wizard-2a") void hydrateDueDatePicker(root);
   mountSwipeTabs(root);
   window.bahthiMotion?.animateScreen(root, state.screen, welcomeBurst);
   hydrateProtectedPdfPreview();
+}
+
+async function hydrateDueDatePicker(root) {
+  const input = root.querySelector("#w-due");
+  const trigger = root.querySelector("#w-due-trigger");
+  const dialog = root.querySelector("#w-due-dialog");
+  if (!input || typeof dialog?.showModal !== "function" || !Element.prototype.attachShadow) return;
+
+  let mountDueDatePicker;
+  try {
+    ({ mountDueDatePicker } = await import("./due-date-picker.js"));
+  } catch {
+    return;
+  }
+  if (!input.isConnected) return;
+
+  const formatter = new Intl.DateTimeFormat("ar-IQ", {
+    year: "numeric", month: "short", day: "numeric", calendar: "gregory", timeZone: "UTC",
+  });
+  const label = root.querySelector("#w-due-label");
+  const value = root.querySelector("#w-due-value");
+  const wheel = root.querySelector("#w-due-wheel");
+  const updateLabel = () => {
+    value.textContent = input.value ? formatter.format(new Date(`${input.value}T00:00:00Z`)) : "اختار تاريخ";
+  };
+
+  let draft;
+  const close = () => dialog.close();
+  const apply = (date) => {
+    input.value = date;
+    state.wizard.due_date = input.value;
+    updateLabel();
+    close();
+  };
+
+  trigger.onclick = () => {
+    unmountDueDatePicker?.();
+    unmountDueDatePicker = mountDueDatePicker(wheel, input.value, (date) => { draft = date; });
+    dialog.showModal();
+  };
+  dialog.onclose = () => {
+    if (!trigger.isConnected || dialog.open) return;
+    unmountDueDatePicker?.();
+    unmountDueDatePicker = null;
+    trigger.focus({ preventScroll: true });
+  };
+  root.querySelector("#w-due-cancel").onclick = close;
+  root.querySelector("#w-due-clear").onclick = () => apply("");
+  root.querySelector("#w-due-apply").onclick = () => apply(draft);
+
+  updateLabel();
+  label.htmlFor = trigger.id;
+  // Keep the native input available if the enhanced picker fails to load.
+  trigger.hidden = false;
+  if (document.activeElement === input) trigger.focus({ preventScroll: true });
+  input.hidden = true;
 }
 
 let pdfPreview = null;

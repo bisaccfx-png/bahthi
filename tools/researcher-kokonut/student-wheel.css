@@ -1,0 +1,24 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./components/kokonutui/wheel-picker.tsx";
+@source "./due-date-picker.tsx";
+
+*, ::before, ::after { box-sizing: border-box; }
+
+.due-date-wheel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.due-date-wheel > div[aria-hidden] {
+  background: var(--blue-tint);
+  translate: 0 -50%;
+}
+.due-date-wheel > span[aria-hidden] {
+  background: var(--ink-3);
+  translate: 0 -50%;
+}
+.due-date-wheel .text-zinc-400 { color: var(--ink-3); }
+.due-date-wheel .text-zinc-900 { color: var(--ink); }
+.due-date-wheel [role="spinbutton"]:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
