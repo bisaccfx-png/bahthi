@@ -4,6 +4,7 @@
    ========================================================================= */
 :root,
 [data-theme="light"] {
+  color-scheme: light;
   --font-ui: 'IBM Plex Sans', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
   --bg: #FFFFFF;
@@ -38,6 +39,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #111113;
   --sidebar-bg: #161619;
   --card-bg: #18181C;
@@ -71,6 +73,16 @@
 
 @layer reset {
   * { box-sizing: border-box; margin: 0; padding: 0; }
+}
+
+@media (forced-colors: none) {
+  :root {
+    scrollbar-color: var(--ink-3) var(--surface-soft);
+  }
+
+  :root, .sidebar, .modal-card {
+    scrollbar-width: thin;
+  }
 }
 
 html, body {
