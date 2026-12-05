@@ -519,18 +519,18 @@
       });
     }
 
-    // Section headings and introductions
+    // Section headings and introductions (exponential rise from visible default)
     root.querySelectorAll(".landing-section").forEach((sec) => {
       const headerEls = sec.querySelectorAll(":scope > .h2, :scope > .sub");
       if (headerEls.length) {
         gsap.from(headerEls, {
-          y: 18,
-          opacity: 0,
-          duration: 0.52,
-          stagger: 0.07,
+          y: 12,
+          duration: 0.48,
+          stagger: 0.06,
           ease: "bahthiEnter",
-          clearProps: "transform,opacity",
-          scrollTrigger: { trigger: sec, start: "top 88%", once: true },
+          immediateRender: false,
+          clearProps: "transform",
+          scrollTrigger: { trigger: sec, start: "top 90%", once: true },
         });
       }
     });
@@ -539,22 +539,21 @@
     root.querySelectorAll("#how-section .step-card").forEach((card, i) => {
       const pill = card.querySelector(".step-num-pill");
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: card, start: "top 90%", once: true },
+        scrollTrigger: { trigger: card, start: "top 92%", once: true },
       });
       tl.from(card, {
-        y: 26,
-        opacity: 0,
-        scale: 0.97,
-        duration: 0.52,
-        delay: i * 0.05,
+        y: 16,
+        duration: 0.46,
+        delay: i * 0.04,
         ease: "bahthiEnter",
-        clearProps: "transform,opacity",
+        immediateRender: false,
+        clearProps: "transform",
       });
       if (pill) {
         tl.from(
           pill,
-          { scale: 0.5, rotation: -16, duration: 0.45, ease: "bahthiSnap", clearProps: "transform" },
-          "-=0.32"
+          { scale: 0.82, duration: 0.38, ease: "bahthiSnap", immediateRender: false, clearProps: "transform" },
+          "-=0.28"
         );
       }
     });
@@ -563,29 +562,27 @@
     const priceCards = root.querySelectorAll(".landing-prices .price-card");
     if (priceCards.length) {
       gsap.from(priceCards, {
-        y: 26,
-        opacity: 0,
-        scale: 0.96,
-        duration: 0.54,
-        stagger: 0.09,
+        y: 16,
+        duration: 0.48,
+        stagger: 0.07,
         ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".landing-price-grid", start: "top 88%", once: true },
+        immediateRender: false,
+        clearProps: "transform",
+        scrollTrigger: { trigger: ".landing-price-grid", start: "top 90%", once: true },
       });
-
     }
 
     // Frequently asked questions
     const faqItems = root.querySelectorAll(".faq-item");
     if (faqItems.length) {
       gsap.from(faqItems, {
-        y: 16,
-        opacity: 0,
-        duration: 0.42,
-        stagger: 0.06,
+        y: 10,
+        duration: 0.38,
+        stagger: 0.04,
         ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".faq-list", start: "top 88%", once: true },
+        immediateRender: false,
+        clearProps: "transform",
+        scrollTrigger: { trigger: ".faq-list", start: "top 90%", once: true },
       });
     }
 
@@ -594,13 +591,13 @@
     if (footer) {
       const footItems = footer.querySelectorAll(".h2, .landing-actions .btn");
       gsap.from(footItems, {
-        y: 20,
-        opacity: 0,
-        duration: 0.5,
-        stagger: 0.07,
+        y: 12,
+        duration: 0.44,
+        stagger: 0.05,
         ease: "bahthiEnter",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: footer, start: "top 92%", once: true },
+        immediateRender: false,
+        clearProps: "transform",
+        scrollTrigger: { trigger: footer, start: "top 94%", once: true },
       });
     }
 

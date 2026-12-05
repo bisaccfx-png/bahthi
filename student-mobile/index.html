@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>منصة بحثي — بحوث تخرّج لطلاب البكالوريوس بالعراق</title>
-  <meta name="description" content="فريق أكاديمي مختص يكتب بحث تخرّجك من الصفر. تشوف بحثك كلّه قبل لا تدفع، وتستلمه Word وPDF، ونعدّل عليه مجاناً لحد ما يكتمل." />
+  <meta name="theme-color" content="#F5F5F7" />
+  <title>منصة بحثي — سوي 6 صفحات مجاناً أو اطلب إعداد بحث كامل</title>
+  <meta name="description" content="سوي 6 صفحات من بحث تخرّجك مجاناً أو اطلب إعداد بحث كامل لطلاب البكالوريوس بالعراق. تشوف بحثك كلّه قبل لا تدفع، وتستلمه Word وPDF مع تعديلات مجانية." />
   <link rel="icon" type="image/png" href="./assets/logo-mobile.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,28 +18,29 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#screen-root">انتقل إلى المحتوى الرئيسي</a>
   <div id="app-shell" class="app-shell">
 
     <!-- Main dynamic viewport -->
-    <main id="screen-root" class="screen-root"></main>
+    <main id="screen-root" class="screen-root" tabindex="-1"></main>
 
     <!-- Bottom Tab Bar (visible on authenticated app screens) -->
     <nav id="bottom-nav" class="bottom-nav hidden" aria-label="التنقل الرئيسي">
-      <button class="bnav-item" data-nav="home">
-        <span class="bnav-ico" data-icon="home"></span>
+      <button type="button" class="bnav-item" data-nav="home">
+        <span class="bnav-ico" data-icon="home" aria-hidden="true"></span>
         <span>الرئيسية</span>
       </button>
-      <button class="bnav-item" data-nav="wizard-1">
-        <span class="bnav-ico" data-icon="document-add"></span>
-        <span>طلب بحث</span>
+      <button type="button" class="bnav-item" data-nav="wizard-1">
+        <span class="bnav-ico" data-icon="document-add" aria-hidden="true"></span>
+        <span>بحث كامل</span>
       </button>
-      <button class="bnav-item" data-nav="my-orders">
-        <span class="bnav-ico" data-icon="documents"></span>
+      <button type="button" class="bnav-item" data-nav="my-orders">
+        <span class="bnav-ico" data-icon="documents" aria-hidden="true"></span>
         <span>بحوثي</span>
         <span id="bnav-orders-badge" class="bnav-badge hidden">0</span>
       </button>
-      <button class="bnav-item" data-nav="earn">
-        <span class="bnav-ico" data-icon="coins"></span>
+      <button type="button" class="bnav-item" data-nav="earn">
+        <span class="bnav-ico" data-icon="coins" aria-hidden="true"></span>
         <span>اربح ويّانا</span>
       </button>
     </nav>

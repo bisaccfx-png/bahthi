@@ -3,7 +3,35 @@ import { icon, mountStaticIcons } from "./icons.js";
 import { mountFlickCards, renderFlickCard } from "./flick-card.js";
 import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
+import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
+
+const STUDENT_THEME_KEY = "bahthi_student_theme";
+let studentTheme = localStorage.getItem(STUDENT_THEME_KEY) === "dark" ? "dark" : "light";
+document.documentElement.dataset.theme = studentTheme;
+let hero3dHandle = null;
+
+function syncThemeColorMeta() {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", studentTheme === "dark" ? "#0B0E14" : "#F5F5F7");
+}
+syncThemeColorMeta();
+
+function setStudentTheme(next) {
+  studentTheme = next === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = studentTheme;
+  syncThemeColorMeta();
+  try { localStorage.setItem(STUDENT_THEME_KEY, studentTheme); } catch {}
+}
+
+function renderThemeToggleBtn(darkSurface = false) {
+  const isDark = studentTheme === "dark";
+  const label = isDark ? "تفعيل الوضع الفاتح" : "تفعيل الوضع الداكن";
+  const glyph = isDark
+    ? `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
+    : `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  return `<button type="button" class="theme-toggle-btn${darkSurface ? " on-dark" : ""}" data-toggle-theme aria-label="${label}" title="${label}">${glyph}</button>`;
+}
 
 // ============================================================================
 // 1. SUPABASE CONNECTION (Brand-New Clean Project: bahth-apple-platform)
@@ -203,6 +231,42 @@ const state = {
     { id: "pkg_35", pages: 35, price_iqd: 55000, label_ar: "35 صفحة — الباقة القياسية", subtitle_ar: "تُدفع بعد المعاينة فقط", is_popular: true },
     { id: "pkg_45", pages: 45, price_iqd: 70000, label_ar: "45 صفحة — بحث موسّع", subtitle_ar: "للبحوث الميدانية والتطبيقية الموسّعة", is_popular: false },
   ],
+  services: [
+    {
+      id: "free_6pages",
+      title_ar: "سوي 6 صفحات من بحثك مجاناً",
+      subtitle_ar: "جرّب شغلنا قبل لا تدفع. الباحث يجهّز لك الغلاف الجامعي، الآية القرآنية، الإهداء، الشكر والعرفان، المقدمة حسب عنوانك وفهرس مقترح.",
+      badge_ar: "مجاناً · مرة واحدة لكل حساب",
+      cta_label_ar: "سوي 6 صفحات مجاناً",
+      price_label_ar: "0 د.ع",
+      highlights: [
+        "الغلاف الجامعي المنسّق حسب قسمك",
+        "الآية القرآنية والإهداء والشكر والعرفان",
+        "مقدمة أكاديمية وفهرس مقترح لعنوانك",
+        "تسليم مباشر بصيغتي Word وPDF مجاناً",
+      ],
+      target_screen: "free-6pages",
+      is_featured: true,
+      sort_order: 1,
+    },
+    {
+      id: "full_research",
+      title_ar: "إعداد بحث كامل",
+      subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 45 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
+      badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
+      cta_label_ar: "اطلب إعداد بحث كامل",
+      price_label_ar: "تبدي من 35,000 د.ع",
+      highlights: [
+        "معاينة كاملة لبحثك قبل دفع أي دينار",
+        "بحث عملي أو نظري بـ 4 مباحث ومصادر موثّقة",
+        "تسليم Word قابل للتعديل + PDF جاهز للطباعة",
+        "تعديلات مجانية مستمرة لحد موافقة المشرف",
+      ],
+      target_screen: "wizard-1",
+      is_featured: true,
+      sort_order: 2,
+    },
+  ],
   paymentSettings: {
     account_name: "حساب منصة بحثي للبحوث العلمية",
     payment_methods_label: "زين كاش • ماستر كارد • كي كارد",
@@ -359,12 +423,14 @@ function generateFallbackQrSvg(label) {
 // 5. DATA LOADING & REALTIME SYNC (SUPABASE)
 // ============================================================================
 async function loadPublicConfig() {
-  const [{ data: pkgs }, { data: ps }] = await Promise.all([
+  const [{ data: pkgs }, { data: ps }, { data: svcs }] = await Promise.all([
     supabase.from("pricing_packages").select("*").order("sort_order", { ascending: true }),
     supabase.from("payment_settings").select("*").eq("id", 1).maybeSingle(),
+    supabase.from("service_offerings").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
   ]);
   if (pkgs && pkgs.length) state.packages = pkgs;
   if (ps) state.paymentSettings = { ...state.paymentSettings, ...ps };
+  if (svcs && svcs.length) state.services = svcs;
 }
 
 async function loadUserData() {
@@ -445,6 +511,14 @@ function setupRealtime() {
     .on(
       "postgres_changes",
       { event: "UPDATE", schema: "public", table: "payment_settings" },
+      async () => {
+        await loadPublicConfig();
+        render();
+      }
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "service_offerings" },
       async () => {
         await loadPublicConfig();
         render();
@@ -745,28 +819,32 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
   if (showHomeActions) {
     return `
       <header class="topbar">
-        <div class="brand-wrap" data-go="home">
-          <img src="./assets/logo-mobile.png" alt="منصة بحثي" />
+        <button type="button" class="brand-wrap" data-go="home" aria-label="الرئيسية — منصة بحثي">
+          <img src="./assets/logo-mobile.png" width="28" height="28" alt="" />
           <span class="brand-title">منصة بحثي</span>
-        </div>
+        </button>
         <div class="topbar-actions">
-          <button class="notif-btn" id="open-notifs-btn" title="الإشعارات" aria-label="الإشعارات">
+          ${renderThemeToggleBtn(false)}
+          <button type="button" class="notif-btn" id="open-notifs-btn" title="الإشعارات" aria-label="الإشعارات">
             ${icon("bell")}${unreadCount ? `<span class="notif-dot">${unreadCount}</span>` : ""}
           </button>
-          <button class="pill-btn" id="open-account-btn">حسابي</button>
-          <button class="guide-pill" data-guide="${esc(guideKey || "home")}">
-            <img src="./assets/mascot.png" alt="" />شرح
+          <button type="button" class="pill-btn" id="open-account-btn">حسابي</button>
+          <button type="button" class="guide-pill" data-guide="${esc(guideKey || "home")}">
+            ${icon("help")}<span>شرح</span>
           </button>
         </div>
       </header>`;
   }
   return `
     <header class="topbar ${dark ? "topbar-dark" : ""}">
-      <button class="back-btn" data-go="${esc(backScreen || "home")}">${esc(backLabel || "الرئيسية")} ${icon("chevron-back")}</button>
+      <button type="button" class="back-btn" data-go="${esc(backScreen || "home")}">${esc(backLabel || "الرئيسية")} ${icon("chevron-back")}</button>
       <div class="topbar-center" style="${dark ? "color:#fff;" : ""}">${esc(title || "")}${titleIcon ? ` ${icon(titleIcon)}` : ""}</div>
-      <button class="guide-pill" data-guide="${esc(guideKey || state.screen)}">
-        <img src="./assets/mascot.png" alt="" />شرح
-      </button>
+      <div class="topbar-actions">
+        ${renderThemeToggleBtn(dark)}
+        <button type="button" class="guide-pill" data-guide="${esc(guideKey || state.screen)}">
+          ${icon("help")}<span>شرح</span>
+        </button>
+      </div>
     </header>`;
 }
 
@@ -779,56 +857,103 @@ const LANDING_PACKAGE_COPY = new Map([
 function renderLanding() {
   const packages = state.packages;
   const startingPrice = Math.min(...packages.map((pkg) => pkg.price_iqd));
+  const services = state.services.length ? state.services : [];
+  const freeService = services.find((s) => s.id === "free_6pages") || {
+    id: "free_6pages",
+    title_ar: FREE_ORDER_TITLE,
+    subtitle_ar: "جرّب شغلنا قبل لا تدفع. الباحث يجهّز لك الغلاف الجامعي، الآية القرآنية، الإهداء، الشكر والعرفان، المقدمة حسب عنوانك وفهرس مقترح.",
+    badge_ar: "مجاناً · مرة واحدة لكل حساب",
+    cta_label_ar: "سوي 6 صفحات مجاناً",
+    price_label_ar: "0 د.ع",
+    highlights: ["الغلاف الجامعي المنسّق حسب قسمك", "الآية القرآنية والإهداء والشكر والعرفان", "مقدمة أكاديمية وفهرس مقترح لعنوانك", "تسليم مباشر بصيغتي Word وPDF مجاناً"],
+    target_screen: "free-6pages",
+  };
+  const fullService = services.find((s) => s.id === "full_research") || {
+    id: "full_research",
+    title_ar: "إعداد بحث كامل",
+    subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 45 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
+    badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
+    cta_label_ar: "اطلب إعداد بحث كامل",
+    price_label_ar: `تبدي من ${fmtIQD(startingPrice)}`,
+    highlights: ["معاينة كاملة لبحثك قبل دفع أي دينار", "بحث عملي أو نظري بـ 4 مباحث ومصادر موثّقة", "تسليم Word قابل للتعديل + PDF جاهز للطباعة", "تعديلات مجانية مستمرة لحد موافقة المشرف"],
+    target_screen: "wizard-1",
+  };
+  const featuredServices = [freeService, fullService];
+
   return `
     <header class="topbar topbar-dark landing-nav">
       <div class="brand-wrap">
-        <img src="./assets/logo-mobile.png" alt="" />
+        <img src="./assets/logo-mobile.png" width="28" height="28" alt="" />
         <span class="brand-title">منصة بحثي</span>
       </div>
       <nav class="topbar-actions" aria-label="روابط الصفحة">
-        <button class="guide-pill" data-guide="landing"><img src="./assets/mascot.png" alt="" />شرح</button>
+        ${renderThemeToggleBtn(true)}
+        <button type="button" class="guide-pill" data-guide="landing">${icon("help")}<span>شرح</span></button>
         ${state.user
-          ? `<button class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
-          : `<button class="pill-btn pill-btn-ghost-dark" id="land-login-btn">ادخل</button>`}
+          ? `<button type="button" class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
+          : `<button type="button" class="pill-btn pill-btn-ghost-dark" id="land-login-btn">ادخل</button>`}
         <a class="pill-btn pill-btn-blue landing-nav-prices" href="#landing-prices">الأسعار</a>
       </nav>
     </header>
 
     <section class="landing-hero" aria-labelledby="landing-title">
       <div class="landing-hero-content">
-        <p class="landing-hero-tag">بحوث تخرّج لطلاب البكالوريوس بالعراق</p>
-        <h1 id="landing-title">بحث تخرّجك يمّنا. <span>تشوفه كلّه قبل لا تدفع.</span></h1>
-        <p class="landing-hero-intro">فريق أكاديمي مختص يجهّز بحثك. تستلمه Word وPDF، ونعدّل عليه مجاناً لحد ما يكتمل.</p>
-        <div class="landing-actions">
-          <button class="btn btn-blue" id="hero-cta-order">قدّم طلبك</button>
-          <button class="btn landing-secondary" id="hero-scroll-how">شلون نشتغل؟ ${icon("arrow-down")}</button>
+        <h1 id="landing-title">بحث تخرّجك يمّنا. <span>جرّب 6 صفحات مجاناً أو اطلب بحثك الكامل.</span></h1>
+        <p class="landing-hero-intro">فريق أكاديمي مختص لطلاب البكالوريوس بالعراق. ابدأ بـ 6 صفحات مجانية تتأكد بها من جودة شغلنا، أو اطلب إعداد بحث كامل تشوفه كلّه قبل لا تدفع.</p>
+        <div class="landing-actions landing-dual-cta">
+          <button type="button" class="btn btn-emerald" id="hero-cta-free" data-go="free-6pages">${esc(freeService.title_ar)}</button>
+          <button type="button" class="btn btn-blue" id="hero-cta-order">${esc(fullService.title_ar)}</button>
         </div>
-        <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}الأسعار تبدي من <bdi>${fmtIQD(startingPrice)}</bdi></p>
+        <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}الـ 6 صفحات مجانية (<bdi class="tabular-num">0 د.ع</bdi>) · والبحث الكامل يبدي من <bdi class="tabular-num">${fmtIQD(startingPrice)}</bdi></p>
       </div>
 
-      <div class="hero-preview-card">
-        <div class="landing-preview-header">
-          <img src="./assets/logo-mobile.png" alt="" />
-          <span>هيچ تبين معاينة البحث</span>
+      <div class="hero-3d-panel">
+        <div class="hero-3d-stage" data-hero-3d-thesis aria-label="مجسّم ثلاثي الأبعاد لبحث التخرّج والصفحات الست المجانية">
+          <div class="hero-preview-card hero-3d-fallback">
+            <div class="landing-preview-header">
+              <img src="./assets/logo-mobile.png" width="23" height="23" alt="" />
+              <span>هيچ تبين معاينة البحث</span>
+            </div>
+            <h2>أثر التحول الرقمي على جودة الخدمات المصرفية</h2>
+            <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
+            <ul class="landing-preview-chapters">
+              <li>${icon("check")} 6 صفحات تمهيدية مجاناً</li>
+              <li>${icon("check")} بحث كامل (20–45 صفحة)</li>
+              <li>${icon("check")} تسليم Word وPDF وتعديل مجاني</li>
+            </ul>
+          </div>
         </div>
-        <h2>أثر التحول الرقمي على جودة الخدمات المصرفية</h2>
-        <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
-        <ul class="landing-preview-chapters">
-          <li>${icon("check")} المنهجية</li>
-          <li>${icon("check")} الإطار النظري والتطبيقي</li>
-          <li>${icon("check")} النتائج والمصادر</li>
-        </ul>
-        <div class="hero-preview-note">بهذا المثال تشوف الـ35 صفحة كلّها</div>
+        <div class="hero-3d-caption">
+          <span>مجسّم تفاعلي — اسحب للتدوير</span>
+          <span class="hero-3d-pills"><bdi>6 صفحات مجاناً</bdi> · <bdi>بحث كامل Word+PDF</bdi></span>
+        </div>
       </div>
     </section>
 
-    <section class="landing-section landing-free-offer" aria-labelledby="landing-free-title">
-      <div>
-        <h2 class="h2" id="landing-free-title">${FREE_ORDER_TITLE}</h2>
-        <p class="sub">جرّب شغلنا قبل ما تدفع. الباحث يجهّز لك الغلاف الجامعي، الآية القرآنية، الإهداء، الشكر والعرفان، المقدمة حسب عنوانك وفهرس مقترح.</p>
-        <p class="sub">تستلم الصفحات بصيغتي Word وPDF. طلب مجاني واحد لكل حساب.</p>
+    <section id="landing-services" class="landing-section white landing-focus-section" aria-labelledby="landing-services-title">
+      <div class="landing-section-head">
+        <h2 class="h2" id="landing-services-title">اختار شلون تبدي بحثك</h2>
+        <p class="sub landing-section-intro">خيارين واضحين كدامك: جرّب 6 صفحات من بحثك مجاناً، أو اطلب إعداد بحثك الكامل وادفع فقط بعد المعاينة.</p>
       </div>
-      <button class="btn btn-blue" data-go="free-6pages">اطلب 6 صفحات مجاناً</button>
+      <div class="service-focus-grid">
+        ${featuredServices.map((svc) => {
+          const isFree = svc.id === "free_6pages";
+          const points = Array.isArray(svc.highlights) ? svc.highlights : [];
+          return `
+            <article class="service-focus-card ${isFree ? "is-free" : "is-full"}">
+              <div class="service-focus-top">
+                <span class="badge ${isFree ? "badge-emerald" : "badge-blue"}">${esc(svc.badge_ar)}</span>
+                <span class="service-focus-price tabular-num"><bdi>${esc(svc.price_label_ar)}</bdi></span>
+              </div>
+              <h3 class="service-focus-title">${esc(svc.title_ar)}</h3>
+              <p class="sub">${esc(svc.subtitle_ar)}</p>
+              <ul class="service-focus-list">
+                ${points.map((pt) => `<li><span class="service-check" aria-hidden="true">${icon("check")}</span><span>${esc(pt)}</span></li>`).join("")}
+              </ul>
+              <button type="button" class="btn ${isFree ? "btn-emerald" : "btn-blue"}" data-go="${esc(svc.target_screen)}">${esc(svc.cta_label_ar)}</button>
+            </article>`;
+        }).join("")}
+      </div>
     </section>
 
     <section id="how-section" class="landing-section" aria-labelledby="landing-how-title">
@@ -836,8 +961,8 @@ function renderLanding() {
       <ol class="landing-steps" role="list">
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">١</span>
-          <h3 class="h3">قدّم طلبك</h3>
-          <p class="sub">عندك عنوان؟ اكتب العنوان وتفاصيل البحث. إذا بعدك ما عندك، اختار التقديم السريع ودزّ تخصصك ورقم واتساب، ونقترح عليك 3 عناوين.</p>
+          <h3 class="h3">اختار 6 صفحات مجاناً أو بحث كامل</h3>
+          <p class="sub">ابدأ بـ 6 صفحات مجانية تتأكد بها من شغلنا، أو قدّم على إعداد بحث كامل بعنوانك أو بالتقديم السريع بدون عنوان.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٢</span>
@@ -847,13 +972,13 @@ function renderLanding() {
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٣</span>
           <h3 class="h3">شوف بحثك، بعدها ادفع ونزّله</h3>
-          <p class="sub">اقرأ البحث كلّه بحسابك. من تدفع بالباركود وترفع الوصل، تكدر تنزّل Word وPDF. وإذا المشرف طلب تعديل، نسويه مجاناً لحد ما يكتمل.</p>
+          <p class="sub">الـ 6 صفحات تنزلها مجاناً مباشرة. والبحث الكامل تقراه كلّه بحسابك، ومن تدفع بالباركود تنزّل Word وPDF مع تعديل مجاني.</p>
         </li>
       </ol>
     </section>
 
     <section class="landing-section white landing-prices" id="landing-prices" aria-labelledby="landing-price-title">
-      <h2 class="h2" id="landing-price-title">شكد سعر بحثك؟</h2>
+      <h2 class="h2" id="landing-price-title">باقات إعداد البحث الكامل</h2>
       <p class="sub landing-section-intro">كل باقة بيها غلاف جامعي، وملفات Word وPDF جاهزة للطباعة. تدفع من بعد ما تشوف البحث.</p>
       <div class="landing-price-grid">
         ${packages.map((pkg) => {
@@ -863,9 +988,9 @@ function renderLanding() {
           <article class="price-card${pkg.is_popular ? " featured" : ""}">
             ${pkg.is_popular ? `<span class="landing-popular">أكثر باقة يطلبوها</span>` : ""}
             <h3 class="h3">${esc(label)}</h3>
-            <p class="landing-price"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
+            <p class="landing-price tabular-num"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
             <p class="sub">${pkg.is_popular ? "بيها 4 مباحث" : esc(LANDING_PACKAGE_COPY.get(subtitle) ?? subtitle)}</p>
-            <button class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار الباقة</button>
+            <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار الباقة</button>
           </article>`;
         }).join("")}
       </div>
@@ -875,11 +1000,11 @@ function renderLanding() {
       <h2 class="h2" id="landing-extras-title">شنو بعد موجود ببحثي؟</h2>
       <div class="landing-extras-grid">
         <article class="landing-extra">
-          <span class="landing-extra-icon">20%</span>
+          <span class="landing-extra-icon tabular-num">20%</span>
           <h3 class="h3">اربح ويّانا</h3>
           <p class="sub">من يطلب زميلك برابطك ويدفع، يوصلك 20% من قيمة طلبه. إذا 5 زملاء اختاروا باقة بنفس سعر باقتك ودفعوا، أرباحك تغطّي سعر بحثك كلّه.</p>
           <p class="sub">تكدر تسحب أرباحك بزين كاش، كي كارد، ماستر كارد أو آسيا.</p>
-          <button class="btn landing-outline" id="land-go-earn">${state.user ? "شوف كود دعوتك" : "ادخل حتى تشوف كود دعوتك"}</button>
+          <button type="button" class="btn landing-outline" id="land-go-earn">${state.user ? "شوف كود دعوتك" : "ادخل حتى تشوف كود دعوتك"}</button>
         </article>
       </div>
     </section>
@@ -889,7 +1014,7 @@ function renderLanding() {
       <div class="faq-list">
         ${FAQS.map((faq, i) => `
           <div class="faq-item" data-flip-id="faq-${i}">
-            <button class="faq-q" id="landing-faq-q-${i}" data-faq="${i}" aria-controls="landing-faq-a-${i}" aria-expanded="${state.openFaq === i}">
+            <button type="button" class="faq-q" id="landing-faq-q-${i}" data-faq="${i}" aria-controls="landing-faq-a-${i}" aria-expanded="${state.openFaq === i}">
               <span>${esc(faq.q)}</span>
               <svg class="faq-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
                 <path d="${state.openFaq === i ? "M4 9H14 M9 9V9" : "M4 9H14 M9 4V14"}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -903,10 +1028,11 @@ function renderLanding() {
 
     <footer class="landing-footer">
       <div class="landing-footer-main">
-        <h2 class="h2">جاهز تقدّم على بحثك؟</h2>
+        <h2 class="h2">جاهز تبدي بحثك اليوم؟</h2>
         <div class="landing-actions">
-          <button class="btn btn-blue" id="foot-order-btn">قدّم طلبك</button>
-          <button class="btn landing-secondary" id="foot-login-btn">ادخل لحسابك</button>
+          <button type="button" class="btn btn-emerald" data-go="free-6pages">${esc(freeService.cta_label_ar)}</button>
+          <button type="button" class="btn btn-blue" id="foot-order-btn">${esc(fullService.cta_label_ar)}</button>
+          <button type="button" class="btn landing-secondary" id="foot-login-btn">${state.user ? "حسابي" : "ادخل لحسابك"}</button>
         </div>
       </div>
       <div class="landing-footer-meta">
@@ -999,6 +1125,7 @@ function renderHome() {
   const firstName = state.profile?.full_name?.trim().split(/\s+/)[0];
   const ordersCount = state.orders.length;
   const availIQD = state.partner?.available_iqd || 0;
+  const freeOrder = findFreeOrder();
   const readyOrder = state.orders.find((order) => !order.download_unlocked && (getOrderPreviewPath(order) || (order.status === "ready_preview" && order.word_file_path && order.pdf_file_path)))
     || state.orders.find(canDownloadOrder);
   const canDownload = canDownloadOrder(readyOrder);
@@ -1006,44 +1133,64 @@ function renderHome() {
   return `
     ${renderTopbar({ showHomeActions: true, guideKey: "home" })}
     <div class="page-pad">
-      <div class="eyebrow">هلا${firstName ? ` ${esc(firstName)}` : " بيك"}</div>
-      ${readyOrder ? `<div class="card" id="home-ready-banner" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);">
-        <div class="row-between" style="gap:8px;">
-          <div>
-            <h2 class="h3">${isFreeOrder(readyOrder) ? "صفحاتك المجانية جاهزة" : canDownload ? "ملفاتك جاهزة للتنزيل" : "بحثك جاهز للمعاينة"}</h2>
-            <p class="sub">${esc(readyOrder.title)} · <bdi>${esc(readyOrder.order_code)}</bdi></p>
+      <h1 class="h1 home-greeting">هلا${firstName ? ` ${esc(firstName)}` : " بيك"}، اختار خدمتك</h1>
+      ${readyOrder ? `<div class="card banner-emerald" id="home-ready-banner">
+        <div class="row-between" style="gap:10px;">
+          <div style="min-width:0;flex:1;">
+            <h2 class="h3 banner-title">${isFreeOrder(readyOrder) ? "صفحاتك المجانية جاهزة" : canDownload ? "ملفاتك جاهزة للتنزيل" : "بحثك جاهز للمعاينة"}</h2>
+            <p class="sub">${esc(readyOrder.title)} · <bdi class="mono">${esc(readyOrder.order_code)}</bdi></p>
           </div>
-          <button class="pill-btn pill-btn-blue" ${canDownload ? "data-open-unlocked" : "data-open-preview"}="${esc(readyOrder.id)}">${canDownload ? "افتح الملفات" : "شوف بحثك"}</button>
+          <button type="button" class="pill-btn pill-btn-blue" ${canDownload ? "data-open-unlocked" : "data-open-preview"}="${esc(readyOrder.id)}">${canDownload ? "افتح الملفات" : "شوف بحثك"}</button>
         </div>
       </div>` : ""}
 
-      ${renderFlickCard("request-card", "تقديم البحث", `
-        <h1 id="request-card-title" class="h1" style="color:#fff;font-size:24px;">قدّم طلب بحث</h1>
-        <p class="sub" style="margin:6px 0 14px;">عندك عنوان؟ اكتب تفاصيل بحثك. بعدك ما عندك؟ اختار التقديم السريع حتى نقترح عليك عناوين.</p>
-        <button class="btn btn-blue" data-go="wizard-1">${icon("plus")} قدّم طلبك</button>
-      `, `
-        <div class="flick-request-options">
-          <div><strong>عندي عنوان</strong><span class="sub">اكتب تفاصيل بحثك.</span></div>
-          <div><strong>ما عندي عنوان</strong><span class="sub">اختار التقديم السريع حتى نقترح عليك عناوين.</span></div>
-        </div>
-        <button class="btn btn-blue" data-go="wizard-1">${icon("plus")} قدّم طلبك</button>
-      `)}
+      <div class="home-dual-paths">
+        <article class="card home-free-card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span class="badge badge-emerald">مجاناً · 0 د.ع</span>
+            ${freeOrder ? `<span class="badge badge-indigo mono">${esc(freeOrder.order_code)}</span>` : `<span class="badge badge-dark-soft">مرة واحدة لكل حساب</span>`}
+          </div>
+          <h2 class="h2" style="font-size:19px;">${FREE_ORDER_TITLE}</h2>
+          <p class="sub" style="margin:6px 0 14px;">${freeOrder
+            ? "سبق وقدّمت طلب الـ 6 صفحات المجانية. تكدر تتابعه أو تكمّل بحثك الكامل."
+            : "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة وفهرس مقترح بصيغتي Word وPDF."}</p>
+          ${freeOrder
+            ? `<button type="button" class="btn btn-emerald" ${canDownloadOrder(freeOrder) ? "data-open-unlocked" : "data-open-preview"}="${esc(freeOrder.id)}">${canDownloadOrder(freeOrder) ? "نزّل الصفحات المجانية" : "تابع طلب الـ 6 صفحات"}</button>`
+            : `<button type="button" class="btn btn-emerald" data-go="free-6pages">سوي 6 صفحات مجاناً</button>`}
+        </article>
+
+        ${renderFlickCard("request-card", "إعداد بحث كامل", `
+          <div class="row-between" style="margin-bottom:6px;">
+            <span class="badge badge-blue-dark">الدفع بعد المعاينة</span>
+            <span class="sub tabular-num" style="margin:0;">20 – 45 صفحة</span>
+          </div>
+          <h2 id="request-card-title" class="h1" style="color:#fff;font-size:22px;">إعداد بحث كامل</h2>
+          <p class="sub" style="margin:6px 0 14px;">عندك عنوان؟ اكتب تفاصيل بحثك. بعدك ما عندك؟ اختار التقديم السريع حتى نقترح عليك 3 عناوين.</p>
+          <button type="button" class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب إعداد بحث كامل</button>
+        `, `
+          <div class="flick-request-options">
+            <div><strong>عندي عنوان</strong><span class="sub">اكتب تفاصيل بحثك واختار عدد الصفحات.</span></div>
+            <div><strong>ما عندي عنوان</strong><span class="sub">اختار التقديم السريع حتى نقترح عليك 3 عناوين.</span></div>
+          </div>
+          <button type="button" class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب إعداد بحث كامل</button>
+        `)}
+      </div>
 
       <div class="grid-2" style="margin-bottom:12px;">
-        <div class="card" style="margin-bottom:0;cursor:pointer;" data-go="my-orders">
+        <button type="button" class="card card-btn" data-go="my-orders">
           <div style="font-size:12px;color:var(--ink-2);font-weight:700;">بحوثي</div>
-          <div style="font-size:22px;font-weight:800;margin:4px 0;">${ordersCount} طلب</div>
+          <div class="tabular-num" style="font-size:22px;font-weight:800;margin:4px 0;">${ordersCount} طلب</div>
           <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px;">
-            ${ordersCount ? esc(state.orders[0].order_code) : "بعد ما عندك طلبات"}
+            ${ordersCount ? `<bdi class="mono">${esc(state.orders[0].order_code)}</bdi>` : "بعد ما عندك طلبات"}
           </div>
-          <div style="font-size:12px;font-weight:700;color:var(--blue);">${icon("chevron-next")} شوف طلباتك</div>
-        </div>
-        <div class="card" style="margin-bottom:0;cursor:pointer;" data-go="earn">
+          <div class="text-blue-ink" style="font-size:12px;font-weight:700;">${icon("chevron-next")} شوف طلباتك</div>
+        </button>
+        <button type="button" class="card card-btn" data-go="earn">
           <div style="font-size:12px;color:var(--ink-2);font-weight:700;">اربح ويّانا 20%</div>
-          <div style="font-size:20px;font-weight:800;color:var(--emerald-dark);margin:4px 0;">${fmtIQD(availIQD)}</div>
+          <div class="tabular-num text-emerald-ink" style="font-size:20px;font-weight:800;margin:4px 0;">${fmtIQD(availIQD)}</div>
           <div style="font-size:11.5px;color:var(--ink-3);margin-bottom:8px;">رصيدك للسحب</div>
-          <div style="font-size:12px;font-weight:700;color:var(--blue);">${icon("chevron-next")} شوف كود دعوتك</div>
-        </div>
+          <div class="text-blue-ink" style="font-size:12px;font-weight:700;">${icon("chevron-next")} شوف كود دعوتك</div>
+        </button>
       </div>
     </div>
   `;
@@ -1997,7 +2144,18 @@ function render() {
     earn: renderEarn,
   };
   window.bahthiMotion?.clearScreen();
+  hero3dHandle?.destroy();
+  hero3dHandle = null;
   root.innerHTML = (views[state.screen] || renderLanding)();
+  if (state.screen === "landing") {
+    const hero3dHost = root.querySelector("[data-hero-3d-thesis]");
+    if (hero3dHost) {
+      hero3dHandle = mountHeroThesis3D(hero3dHost, {
+        onReady: () => hero3dHost.classList.add("is-3d-ready"),
+        onFail: () => hero3dHost.classList.remove("is-3d-ready"),
+      });
+    }
+  }
   mountFlickCards(root);
   updateBottomNav();
   updatePreviewSecurity();
@@ -2063,12 +2221,18 @@ async function hydrateProtectedPdfPreview() {
 }
 
 function bindEvents() {
-  // Generic data-go & data-guide
+  // Generic data-go, data-guide & theme toggle
   document.querySelectorAll("[data-go]").forEach((el) => {
     el.onclick = () => navigate(el.dataset.go);
   });
   document.querySelectorAll("[data-guide]").forEach((el) => {
     el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
+  });
+  document.querySelectorAll("[data-toggle-theme]").forEach((el) => {
+    el.onclick = () => {
+      setStudentTheme(studentTheme === "dark" ? "light" : "dark");
+      render();
+    };
   });
   document.querySelectorAll(".bnav-item").forEach((el) => {
     el.onclick = () => navigate(el.dataset.nav);
@@ -2655,6 +2819,11 @@ async function init() {
   const isGoogleCallback = returnScreen &&
     (callbackHash.has("access_token") || callbackUrl.searchParams.has("code"));
   const isSignupCallback = callbackHash.get("type") === "signup" && callbackHash.has("access_token");
+  // Instant first paint with default packages & services so visitors never see a blank shell.
+  if (!returnScreen && !oauthError) {
+    state.screen = "landing";
+    render();
+  }
   await loadPublicConfig();
   if (returnScreen === "wizard-1" && pages > 0) selectWizardPackage(pages);
   const { data: { session } } = await supabase.auth.getSession();
