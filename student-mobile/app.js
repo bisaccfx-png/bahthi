@@ -1,5 +1,5 @@
 import { feedback } from "./feedback.js";
-import { drawIcon, icon, mountStaticIcons } from "./icons.js";
+import { icon, mountStaticIcons } from "./icons.js";
 import { mountFlickCards, renderFlickCard } from "./flick-card.js";
 import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
@@ -11,7 +11,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
-const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "story"]);
+const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn"]);
 const WELCOME_BURST_KEY = "bahthi_welcome_burst";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mtWhVwDIRo478dy0RXdlUg_y0jgqx6S";
 
@@ -175,13 +175,6 @@ const SCREEN_GUIDES = {
       "من يدفع زميلك على طلب قدّمه برابطك، تنضاف لك 20% من قيمته. تكدر تسحب من يوصل رصيدك للحد الأدنى الظاهر بالحساب.",
     ],
   },
-  story: {
-    title: "شلون تسوّي ستوري تخرّجك؟",
-    steps: [
-      "اختار القالب الكريمي أو الكحلي، وغيّر الخلفية للون اللي تحبّه.",
-      "ارفع صورتك بزي التخرّج، وبعدين احفظ الستوري بجودة عالية حتى تشاركه.",
-    ],
-  },
 };
 
 // ============================================================================
@@ -217,18 +210,6 @@ const state = {
   busy: false,
   realtimeChannel: null,
   wizard: defaultWizard(),
-  story: {
-    template: "cream",
-    bgColor: "#EFECE3",
-    showResearchTitle: true,
-    displayName: "",
-    researchTitle: "",
-    universityLine: "",
-    handleSlug: "",
-    photoDataUrl: null,
-    photoFile: null,
-    viewMode: "edit", // edit | ready
-  },
 };
 
 function defaultWizard() {
@@ -355,13 +336,12 @@ async function loadPublicConfig() {
 async function loadUserData() {
   if (!state.user) return;
   const uid = state.user.id;
-  const [{ data: prof }, { data: orders }, { data: notifs }, { data: partner }, { data: story }] =
+  const [{ data: prof }, { data: orders }, { data: notifs }, { data: partner }] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("research_orders").select("*").eq("student_id", uid).order("created_at", { ascending: false }),
       supabase.from("notifications").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(25),
       supabase.rpc("get_partner_summary"),
-      supabase.from("graduation_stories").select("*").eq("student_id", uid).maybeSingle(),
     ]);
 
   if (prof) {
@@ -373,23 +353,6 @@ async function loadUserData() {
   state.orders = orders || [];
   state.notifications = notifs || [];
   if (partner) state.partner = partner;
-
-  // Hydrate graduation story state
-  const latestOrder = state.orders[0];
-  state.story.displayName = story?.display_name || prof?.full_name || "اسم الخريج";
-  state.story.researchTitle = story?.research_title || latestOrder?.title || "أثر التحول الرقمي على جودة الخدمات المصرفية";
-  state.story.universityLine =
-    story?.university_line ||
-    [prof?.university || latestOrder?.university || "جامعتك", latestOrder?.college].filter(Boolean).join(" • ");
-  state.story.handleSlug = story?.handle_slug || prof?.grad_handle || "grad-2027";
-  if (story?.template_id) state.story.template = story.template_id;
-  if (story?.bg_color) state.story.bgColor = story.bg_color;
-  if (typeof story?.show_research_title === "boolean") state.story.showResearchTitle = story.show_research_title;
-
-  if (story?.photo_path && !state.story.photoDataUrl) {
-    const { data: signed } = await supabase.storage.from("graduation-photos").createSignedUrl(story.photo_path, 3600);
-    if (signed?.signedUrl) state.story.photoDataUrl = signed.signedUrl;
-  }
 }
 
 function setupRealtime() {
@@ -465,7 +428,6 @@ function navigate(screen, opts = {}) {
     "payment",
     "order-unlocked",
     "earn",
-    "story",
   ];
   if (protectedScreens.includes(screen) && !state.user) {
     state.pendingScreen = screen;
@@ -697,7 +659,7 @@ document.addEventListener("keydown", (e) => {
 // ============================================================================
 function updateBottomNav() {
   const nav = document.getElementById("bottom-nav");
-  const showNav = Boolean(state.user) && ["home", "my-orders", "order-unlocked", "earn", "story"].includes(state.screen);
+  const showNav = Boolean(state.user) && ["home", "my-orders", "order-unlocked", "earn"].includes(state.screen);
   nav.classList.toggle("hidden", !showNav);
   nav.querySelectorAll(".bnav-item").forEach((b) => {
     const key = b.dataset.nav;
@@ -847,15 +809,6 @@ function renderLanding() {
           <p class="sub">من يطلب زميلك برابطك ويدفع، يوصلك 20% من قيمة طلبه. إذا 5 زملاء اختاروا باقة بنفس سعر باقتك ودفعوا، أرباحك تغطّي سعر بحثك كلّه.</p>
           <p class="sub">تكدر تسحب أرباحك بزين كاش، كي كارد، ماستر كارد أو آسيا.</p>
           <button class="btn landing-outline" id="land-go-earn">${state.user ? "شوف كود دعوتك" : "ادخل حتى تشوف كود دعوتك"}</button>
-        </article>
-        <article class="landing-extra">
-          <div class="landing-story-images" aria-hidden="true">
-            <span><img src="./assets/grad-cap.png" alt="" /></span>
-            <span><img src="./assets/grad-diploma.png" alt="" /></span>
-          </div>
-          <h3 class="h3">قوالب ستوري التخرج</h3>
-          <p class="sub">اختار الكريمي أو الكحلي، وحط صورتك واسم بحثك ورابط حسابك. غيّر الخلفية مثل ما تحب، واحفظ الستوري بجودة عالية حتى تشاركه.</p>
-          <button class="btn landing-outline" id="land-go-story">${state.user ? "شوف قوالب الستوري" : "ادخل حتى تفتح القوالب"}</button>
         </article>
       </div>
     </section>
@@ -1020,8 +973,6 @@ function renderHome() {
           <div style="font-size:12px;font-weight:700;color:var(--blue);">${icon("chevron-next")} شوف كود دعوتك</div>
         </div>
       </div>
-
-      <button class="btn btn-outline" data-go="story">${icon("graduation-cap")} سوّي ستوري تخرّجك</button>
     </div>
   `;
 }
@@ -1622,13 +1573,8 @@ function renderOrderUnlocked() {
     ${renderTopbar({ showHomeActions: true, guideKey: "order-unlocked" })}
     <div class="page-pad">
       <div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);">
-        <div class="row-between">
-          <div>
-            <h1 class="h3" style="color:#052e22;">تأكّد الدفع، تكدر تنزّل بحثك</h1>
-            <div style="font-size:12px;color:#007A5B;margin-top:2px;">ملفات الطلب ${esc(o.order_code)} جاهزة</div>
-          </div>
-          <button class="pill-btn pill-btn-dark" data-go="story">زي تخرجك ${icon("graduation-cap")}</button>
-        </div>
+        <h1 class="h3" style="color:#052e22;">تأكّد الدفع، تكدر تنزّل بحثك</h1>
+        <div style="font-size:12px;color:#007A5B;margin-top:2px;">ملفات الطلب ${esc(o.order_code)} جاهزة</div>
       </div>
 
       <div class="card">
@@ -1777,99 +1723,6 @@ function renderEarn() {
   `;
 }
 
-// SCREENS 13A, 13B, 14: GRADUATION STORY STUDIO
-function renderStory() {
-  const s = state.story;
-  const isNavy = s.template === "navy";
-  const stageStyle = `background:${esc(s.bgColor)};`;
-
-  return `
-    ${renderTopbar({ title: "قوالب التخرج", titleIcon: "graduation-cap", backScreen: "home", backLabel: "الرئيسية", guideKey: "story" })}
-    <div class="page-pad">
-      <div class="grid-3" style="margin-bottom:12px;">
-        <button class="choice-chip ${!isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="cream">كريمي رسمي ${!isNavy ? icon("check") : ""}</button>
-        <button class="choice-chip ${isNavy && s.viewMode === "edit" ? "active" : ""}" data-stpl="navy">كحلي ملكي ${isNavy ? icon("check") : ""}</button>
-        <button class="choice-chip ${s.viewMode === "ready" ? "active" : ""}" id="story-mode-ready">شوف المعاينة ${s.viewMode === "ready" ? icon("check") : ""}</button>
-      </div>
-
-      <div class="story-stage ${isNavy ? "navy" : "cream"}" style="${stageStyle}">
-        <img src="./assets/grad-cap.png" class="story-cap-decor" alt="" />
-        <img src="./assets/grad-emblem.webp" class="story-emblem-decor" alt="" />
-        <img src="./assets/grad-diploma.png" class="story-diploma-decor" alt="" />
-        <div class="story-year-col"><span>2</span><span>0</span><span>2</span><span>7</span></div>
-
-        <div style="position:relative;z-index:2;text-align:center;margin-top:8px;">
-          <div dir="ltr" style="font-size:10.5px;font-weight:800;letter-spacing:0.12em;opacity:0.75;">
-            ${isNavy ? `CLASS OF 2027 ${icon("sparkle")} ROYAL EDITION` : `GRADUATION EDITION ${icon("sparkle")}`}
-          </div>
-          <div style="font-size:18px;font-weight:800;margin-top:3px;">
-            مبارك التخرّج — دفعة 2027
-          </div>
-        </div>
-
-        <label class="story-photo-box" for="story-photo-input">
-          ${
-            s.photoDataUrl
-              ? `<img src="${esc(s.photoDataUrl)}" alt="صورة الخريج" />`
-              : `<div class="dropzone-ico">${icon("upload")}</div>
-                 <div style="font-weight:800;font-size:13px;">ارفع صورتك هنانا</div>
-                 <div style="font-size:11px;color:#6E6E73;margin-top:3px;">صورتك تنضبط داخل الإطار تلقائياً</div>`
-          }
-        </label>
-        <input id="story-photo-input" type="file" accept="image/*" class="hidden" />
-
-        <div style="position:relative;z-index:2;text-align:center;width:100%;padding:0 10px;">
-          <div style="font-size:18px;font-weight:800;">${esc(s.displayName)}</div>
-          ${
-            s.showResearchTitle && s.researchTitle
-              ? `<div style="font-size:12px;opacity:0.86;margin-top:3px;">«${esc(s.researchTitle)}»</div>`
-              : ""
-          }
-          <div style="font-size:11px;opacity:0.75;margin-top:5px;">${esc(s.universityLine)}</div>
-          <div class="mono" style="font-size:10.5px;opacity:0.7;margin-top:2px;">bahth.iq/@${esc(s.handleSlug)}</div>
-        </div>
-      </div>
-
-      ${
-        s.viewMode === "ready"
-          ? `<div class="stack-8">
-              <button class="btn btn-blue" id="story-share-btn">شارك الستوري ${icon("share")}</button>
-              <button class="btn btn-dark" id="story-download-hd">احفظ الستوري بجودة عالية ${icon("download")}</button>
-              <button class="btn btn-outline" id="story-copy-handle">انسخ رابط حساب الخريج ${icon("link")}</button>
-              <button class="btn btn-soft-blue btn-sm" id="story-back-edit">${icon("camera")} غيّر الصورة أو الألوان ${icon("chevron-next")}</button>
-             </div>`
-          : `<div class="card">
-              <div class="row-between" style="margin-bottom:10px;">
-                <label for="story-color-picker" style="font-size:12.5px;font-weight:700;">لون خلفية القالب</label>
-                <div class="row">
-                  <input type="color" id="story-color-picker" value="${esc(s.bgColor)}" style="width:36px;height:30px;border:none;border-radius:8px;cursor:pointer;" />
-                  <span class="mono" style="font-size:11.5px;color:var(--ink-2);">${esc(s.bgColor.toUpperCase())}</span>
-                </div>
-              </div>
-              <div class="row" style="gap:6px;margin-bottom:12px;flex-wrap:wrap;">
-                ${["#EFECE3", "#122347", "#1D1D1F", "#0F2E26", "#3B1732", "#F7E7CE"]
-                  .map(
-                    (c) => `<button type="button" data-swatch="${c}" style="width:26px;height:26px;border-radius:50%;background:${c};border:2px solid ${s.bgColor.toLowerCase() === c.toLowerCase() ? "var(--blue)" : "#D2D2D7"};cursor:pointer;"></button>`
-                  )
-                  .join("")}
-              </div>
-              <div class="field"><label for="story-name">اسم الخريج</label><input id="story-name" class="input" value="${esc(s.displayName)}" /></div>
-              <div class="field"><label for="story-rtitle">عنوان البحث</label><input id="story-rtitle" class="input" value="${esc(s.researchTitle)}" /></div>
-              <div class="field"><label for="story-uni">الجامعة والكلية</label><input id="story-uni" class="input" value="${esc(s.universityLine)}" /></div>
-              <div class="row-between" style="margin-bottom:12px;">
-                <label for="story-show-title" style="font-size:12.5px;font-weight:600;">خلّي عنوان البحث يطلع جوّه الصورة</label>
-                <input type="checkbox" id="story-show-title" ${s.showResearchTitle ? "checked" : ""} style="width:18px;height:18px;" />
-              </div>
-              <div class="stack-8">
-                <button class="btn btn-blue" id="story-save-ready">احفظ التعديلات وشوف المعاينة ${icon("share")}</button>
-                <button class="btn btn-outline btn-sm" id="story-download-hd">احفظ الستوري بجودة عالية ${icon("download")}</button>
-              </div>
-             </div>`
-      }
-    </div>
-  `;
-}
-
 // ============================================================================
 // 9. RENDER & EVENT WIRING
 // ============================================================================
@@ -1892,7 +1745,6 @@ function render() {
     payment: renderPayment,
     "order-unlocked": renderOrderUnlocked,
     earn: renderEarn,
-    story: renderStory,
   };
   window.bahthiMotion?.clearScreen();
   root.innerHTML = (views[state.screen] || renderLanding)();
@@ -1943,130 +1795,6 @@ async function hydrateProtectedPdfPreview() {
   }
 }
 
-async function exportStoryCanvasHD() {
-  const s = state.story;
-  const W = 1080;
-  const H = 1920;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  const isNavy = s.template === "navy";
-
-  ctx.fillStyle = s.bgColor;
-  ctx.fillRect(0, 0, W, H);
-
-  // Subtle top/bottom vignette
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, "rgba(255,255,255,0.06)");
-  grad.addColorStop(1, "rgba(0,0,0,0.14)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  const ink = isNavy ? "#FFFFFF" : "#1D1D1F";
-  const inkSoft = isNavy ? "rgba(255,255,255,0.78)" : "rgba(29,29,31,0.72)";
-  const rootStyles = getComputedStyle(document.documentElement);
-  const uiFont = rootStyles.getPropertyValue("--font-ui").trim();
-  const codeFont = rootStyles.getPropertyValue("--font-mono").trim();
-
-  const loadImg = (src) =>
-    new Promise((res) => {
-      if (!src) return res(null);
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      img.onload = () => res(img);
-      img.onerror = () => res(null);
-      img.src = src;
-    });
-
-  const [capImg, emblemImg, dipImg, userImg] = await Promise.all([
-    loadImg("./assets/grad-cap.png"),
-    loadImg("./assets/grad-emblem.webp"),
-    loadImg("./assets/grad-diploma.png"),
-    loadImg(s.photoDataUrl),
-    Promise.allSettled([
-      document.fonts.load(`700 56px ${uiFont}`, "مبارك التخرج Graduation"),
-      document.fonts.load(`600 32px ${uiFont}`, "عنوان البحث"),
-      document.fonts.load(`500 30px ${uiFont}`, "منصة بحثي"),
-      document.fonts.load(`700 28px ${codeFont}`, "bahth.iq/@grad"),
-    ]),
-  ]);
-
-  if (capImg) ctx.drawImage(capImg, 54, 54, 190, 160);
-  if (emblemImg) ctx.drawImage(emblemImg, W - 180, 62, 125, 145);
-  if (dipImg) ctx.drawImage(dipImg, 40, H - 290, 310, 195);
-
-  // Header text
-  ctx.fillStyle = inkSoft;
-  ctx.textAlign = "center";
-  ctx.font = `700 28px ${uiFont}`;
-  const editionStart = isNavy ? "CLASS OF 2027" : "GRADUATION EDITION";
-  const editionEnd = isNavy ? "ROYAL EDITION" : "";
-  const iconSize = 22;
-  const gap = 10;
-  const startWidth = ctx.measureText(editionStart).width;
-  const endWidth = ctx.measureText(editionEnd).width;
-  const editionWidth = startWidth + gap + iconSize + (editionEnd ? gap + endWidth : 0);
-  const editionX = (W - editionWidth) / 2;
-  ctx.fillText(editionStart, editionX + startWidth / 2, 230);
-  drawIcon(ctx, "sparkle", editionX + startWidth + gap, 212, iconSize);
-  if (editionEnd) ctx.fillText(editionEnd, editionX + editionWidth - endWidth / 2, 230);
-
-  ctx.fillStyle = ink;
-  ctx.font = `700 56px ${uiFont}`;
-  ctx.fillText("مبارك التخرّج — دفعة 2027", W / 2, 310);
-
-  // Photo frame
-  ctx.save();
-  ctx.translate(W / 2, 870);
-  if (isNavy) ctx.rotate(-0.06);
-  const fw = 720;
-  const fh = 880;
-  ctx.fillStyle = "#FFFFFF";
-  ctx.shadowColor = "rgba(0,0,0,0.28)";
-  ctx.shadowBlur = 45;
-  ctx.fillRect(-fw / 2 - 20, -fh / 2 - 20, fw + 40, fh + 40);
-  ctx.shadowBlur = 0;
-
-  if (userImg) {
-    const scale = Math.max(fw / userImg.width, fh / userImg.height);
-    const dw = userImg.width * scale;
-    const dh = userImg.height * scale;
-    ctx.beginPath();
-    ctx.rect(-fw / 2, -fh / 2, fw, fh);
-    ctx.clip();
-    ctx.drawImage(userImg, -dw / 2, -dh / 2, dw, dh);
-  } else {
-    ctx.fillStyle = "#F5F5F7";
-    ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
-    ctx.fillStyle = "#6E6E73";
-    ctx.font = `700 36px ${uiFont}`;
-    ctx.fillText("دفعة 2027", 0, 10);
-    drawIcon(ctx, "graduation-cap", -21, -67, 42);
-  }
-  ctx.restore();
-
-  // Footer details
-  ctx.fillStyle = ink;
-  ctx.font = `700 54px ${uiFont}`;
-  ctx.fillText(s.displayName || "الخريج", W / 2, 1495);
-
-  if (s.showResearchTitle && s.researchTitle) {
-    ctx.fillStyle = inkSoft;
-    ctx.font = `600 32px ${uiFont}`;
-    ctx.fillText(`«${s.researchTitle.slice(0, 62)}»`, W / 2, 1565);
-  }
-
-  ctx.fillStyle = inkSoft;
-  ctx.font = `500 30px ${uiFont}`;
-  ctx.fillText(s.universityLine || "منصة بحثي — العراق", W / 2, 1650);
-
-  ctx.font = `700 28px ${codeFont}`;
-  ctx.fillText(`bahth.iq/@${s.handleSlug || "grad"}`, W / 2, 1715);
-
-  return canvas;
-}
-
 function bindEvents() {
   // Generic data-go & data-guide
   document.querySelectorAll("[data-go]").forEach((el) => {
@@ -2101,8 +1829,6 @@ function bindEvents() {
   };
   const landEarn = document.getElementById("land-go-earn");
   if (landEarn) landEarn.onclick = () => navigate("earn");
-  const landStory = document.getElementById("land-go-story");
-  if (landStory) landStory.onclick = () => navigate("story");
   const footOrder = document.getElementById("foot-order-btn");
   if (footOrder) footOrder.onclick = () => navigate("wizard-1");
   const footLogin = document.getElementById("foot-login-btn");
@@ -2566,146 +2292,6 @@ function bindEvents() {
       render();
       feedback.success(document.getElementById("payout-submit-btn") || document.querySelector("#screen-root .topbar"), `وصل طلب سحب ${fmtIQD(data?.amount_iqd)}.`);
     };
-  }
-
-  // GRADUATION STORY STUDIO
-  document.querySelectorAll("[data-stpl]").forEach((b) => {
-    b.onclick = () => {
-      state.story.template = b.dataset.stpl;
-      state.story.bgColor = b.dataset.stpl === "navy" ? "#122347" : "#EFECE3";
-      state.story.viewMode = "edit";
-      render();
-    };
-  });
-  const storyReadyBtn = document.getElementById("story-mode-ready");
-  if (storyReadyBtn) storyReadyBtn.onclick = () => { state.story.viewMode = "ready"; render(); };
-  const storyBackEdit = document.getElementById("story-back-edit");
-  if (storyBackEdit) storyBackEdit.onclick = () => { state.story.viewMode = "edit"; render(); };
-
-  const storyPhotoInput = document.getElementById("story-photo-input");
-  if (storyPhotoInput) {
-    storyPhotoInput.onchange = async () => {
-      const f = storyPhotoInput.files?.[0];
-      if (!f) return;
-      state.story.photoFile = f;
-      const reader = new FileReader();
-      reader.onload = () => {
-        state.story.photoDataUrl = reader.result;
-        state.story.viewMode = "ready";
-        render();
-        feedback.success(document.querySelector(".story-photo-box"), "اخترت الصورة");
-      };
-      reader.readAsDataURL(f);
-    };
-  }
-  const colorPicker = document.getElementById("story-color-picker");
-  if (colorPicker) {
-    colorPicker.oninput = () => {
-      state.story.bgColor = colorPicker.value;
-      const stage = document.querySelector(".story-stage");
-      if (stage) stage.style.background = colorPicker.value;
-    };
-  }
-  document.querySelectorAll("[data-swatch]").forEach((b) => {
-    b.onclick = () => { state.story.bgColor = b.dataset.swatch; render(); };
-  });
-  const sName = document.getElementById("story-name");
-  if (sName) sName.oninput = () => { state.story.displayName = sName.value; };
-  const sRtitle = document.getElementById("story-rtitle");
-  if (sRtitle) sRtitle.oninput = () => { state.story.researchTitle = sRtitle.value; };
-  const sUni = document.getElementById("story-uni");
-  if (sUni) sUni.oninput = () => { state.story.universityLine = sUni.value; };
-  const sShow = document.getElementById("story-show-title");
-  if (sShow) sShow.onchange = () => { state.story.showResearchTitle = sShow.checked; render(); };
-
-  const storySaveReady = document.getElementById("story-save-ready");
-  if (storySaveReady) {
-    const saveStory = async () => {
-      let photoError;
-      let saveError;
-      state.story.viewMode = "ready";
-      if (state.user) {
-        let photo_path = null;
-        if (state.story.photoFile) {
-          const path = `${state.user.id}/grad-${Date.now()}.jpg`;
-          const { error: uErr } = await supabase.storage.from("graduation-photos").upload(path, state.story.photoFile, { upsert: true });
-          if (!uErr) photo_path = path;
-          else photoError = uErr;
-        }
-        const { error } = await supabase.from("graduation_stories").upsert({
-          student_id: state.user.id,
-          template_id: state.story.template,
-          bg_color: state.story.bgColor,
-          show_research_title: state.story.showResearchTitle,
-          display_name: state.story.displayName || "خريج 2027",
-          research_title: state.story.researchTitle || null,
-          university_line: state.story.universityLine || null,
-          handle_slug: state.story.handleSlug || "grad-2027",
-          ...(photo_path ? { photo_path } : {}),
-        }, { onConflict: "student_id" });
-        saveError = error;
-      }
-      render();
-      const result = document.getElementById("story-save-ready") || document.getElementById("story-mode-ready");
-      if (saveError) feedback.error(result, "ما كدرنا نحفظ إعدادات الستوري.", saveStory);
-      else if (photoError) feedback.error(result, "حفظنا الإعدادات، بس الصورة ما انرفعت.", saveStory);
-      else feedback.success(result, "حفظنا إعدادات الستوري");
-    };
-    storySaveReady.onclick = saveStory;
-  }
-
-  const dlHd = document.getElementById("story-download-hd");
-  if (dlHd) {
-    dlHd.onclick = async () => {
-      if (!feedback.busy(dlHd, "دا ننزّل الملف", true)) return;
-      const retry = () => dlHd.click();
-      const task = startIslandTask("دا نجهّز صورة الستوري", "PNG · HD", dlHd, retry);
-      try {
-        const canvas = await exportStoryCanvasHD();
-        const a = document.createElement("a");
-        a.download = `bahth-graduation-story-${Date.now()}.png`;
-        a.href = canvas.toDataURL("image/png");
-        a.click();
-        feedback.downloaded(dlHd);
-        task.done("تم تنزيل صورة الستوري");
-      } catch {
-        const message = "ما كدرنا ننزّل صورة الستوري.";
-        task.error(message);
-        feedback.error(dlHd, message, retry);
-      }
-    };
-  }
-  const shareBtn = document.getElementById("story-share-btn");
-  if (shareBtn) {
-    shareBtn.onclick = async () => {
-      if (!feedback.busy(shareBtn, "دا نجهّز الصورة", true)) return;
-      try {
-        const canvas = await exportStoryCanvasHD();
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-        if (!blob) throw new Error("Image export failed");
-        const file = new File([blob], "bahth-graduation-2027.png", { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ title: "ستوري التخرج الرسمي — منصة بحثي", files: [file] });
-            feedback.success(shareBtn, "تشاركت الصورة");
-            return;
-          } catch (_) {}
-        }
-        const a = document.createElement("a");
-        a.download = "bahth-graduation-2027.png";
-        const url = URL.createObjectURL(blob);
-        a.href = url;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60_000);
-        feedback.success(shareBtn, "الصورة جاهزة تشاركها على إنستغرام أو واتساب أو سناب");
-      } catch {
-        feedback.error(shareBtn, "ما كدرنا نجهّز الصورة.", () => shareBtn.click());
-      }
-    };
-  }
-  const copyHandle = document.getElementById("story-copy-handle");
-  if (copyHandle) {
-    copyHandle.onclick = () => feedback.copy(copyHandle, `https://bahth.iq/@${state.story.handleSlug}`);
   }
 }
 

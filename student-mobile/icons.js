@@ -16,7 +16,6 @@ const paths = {
   documents: "M9 3h7l4 4v11H9Zm7 0v4h4M5 7H4v15h12v-1M12 11h5m-5 3h5",
   download: "M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5",
   edit: "m14 5 5 5m-13 3L17 2l5 5-11 11-6 1ZM4 22h16",
-  "graduation-cap": "m2 9 10-5 10 5-10 5Zm4 2v5c3 3 9 3 12 0v-5m4-2v7",
   home: "m3 10 9-7 9 7v11h-6v-7H9v7H3Z",
   link: "M10 13a4 4 0 0 0 5.7 0l4.2-4.2a4 4 0 0 0-5.7-5.7L12 5.3m2 5.7a4 4 0 0 0-5.7 0l-4.2 4.2a4 4 0 0 0 5.7 5.7l2.2-2.2",
   lock: "M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Zm2 0V7a4 4 0 0 1 8 0v3m-4 4v3",
@@ -32,18 +31,6 @@ const paths = {
 
 export function icon(name) {
   return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${paths[name]}"/></svg>`;
-}
-
-export function drawIcon(ctx, name, x, y, size) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / 24, size / 24);
-  ctx.strokeStyle = ctx.fillStyle;
-  ctx.lineWidth = 1.8;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.stroke(new Path2D(paths[name]));
-  ctx.restore();
 }
 
 export function mountStaticIcons() {
