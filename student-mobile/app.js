@@ -46,7 +46,7 @@ function renderThemeToggleBtn(darkSurface = false) {
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
-const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages", "my-reports"]);
+const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages", "my-reports", "report-studio"]);
 const FREE_ORDER_MODE = "free_6pages";
 const FREE_ORDER_TITLE = "سوي 6 صفحات من بحثك مجاناً";
 const FREE_COVER_FIELDS = [
@@ -599,6 +599,7 @@ function navigate(screen, opts = {}) {
     "thank-you",
     "my-orders",
     "my-reports",
+    "report-studio",
     "preview",
     "payment",
     "order-unlocked",
@@ -2414,6 +2415,7 @@ function render() {
     "order-unlocked": renderOrderUnlocked,
     earn: renderEarn,
     "report-studio": () => {
+      if (!state.user) return renderAuth();
       setReportStudioContext({
         supabase,
         user: state.user,
@@ -2423,8 +2425,8 @@ function render() {
       return renderReportStudio({
         renderTopbar: (opts) => renderTopbar({
           ...opts,
-          backScreen: state.user ? "my-reports" : "landing",
-          backLabel: state.user ? "تقاريري" : "رجوع",
+          backScreen: "my-reports",
+          backLabel: "تقاريري",
         }),
       });
     },
@@ -2436,7 +2438,7 @@ function render() {
   unmountDueDatePicker?.();
   unmountDueDatePicker = null;
   root.innerHTML = (views[state.screen] || renderLanding)();
-  if (state.screen === "report-studio") {
+  if (state.screen === "report-studio" && state.user) {
     mountReportStudio(root, render);
   }
   if (state.screen === "landing") {
@@ -3187,8 +3189,8 @@ async function init() {
     callbackUrl.hash === "#report-studio" ||
     callbackUrl.searchParams.get("service") === "report-studio";
   // Instant first paint with default packages & services so visitors never see a blank shell.
-  if (!returnScreen && !oauthError) {
-    state.screen = wantReportStudio ? "report-studio" : "landing";
+  if (!returnScreen && !oauthError && !wantReportStudio) {
+    state.screen = "landing";
     render();
   }
   await loadPublicConfig();
@@ -3201,8 +3203,8 @@ async function init() {
     if (!oauthError && (isGoogleCallback || isSignupCallback)) queueWelcomeBurst();
     state.screen = wantReportStudio ? "report-studio" : (returnScreen || "home");
   } else {
-    state.screen = wantReportStudio ? "report-studio" : (returnScreen || oauthError ? "auth" : "landing");
-    state.pendingScreen = returnScreen;
+    state.screen = wantReportStudio || returnScreen || oauthError ? "auth" : "landing";
+    state.pendingScreen = wantReportStudio ? "report-studio" : returnScreen;
   }
   render();
   if (oauthError && !session?.user) {
@@ -3225,7 +3227,10 @@ async function init() {
         await loadUserData();
         if (state.user !== sess.user) return;
         setupRealtime();
-        if (changedAccount || state.screen === "auth") state.screen = "home";
+        if (changedAccount || state.screen === "auth") {
+          state.screen = state.pendingScreen || "home";
+          state.pendingScreen = null;
+        }
         render();
       }, 0);
     } else if (event === "SIGNED_OUT") {

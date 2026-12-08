@@ -627,7 +627,8 @@ function buildAcademicPrompt(draft) {
 
 async function logStudentReportToSupabase(draft, blocks, exportFormat) {
   const sb = liveContext.supabase;
-  if (!sb) return;
+  const uid = liveContext.user?.id;
+  if (!sb || !uid) return;
   const titleAr = String(draft.titleAr || "").trim();
   if (!titleAr) return;
   const bodyPages = Math.max(1, paginateBlocks(blocks, draft.fontSizePt).length);
@@ -635,7 +636,7 @@ async function logStudentReportToSupabase(draft, blocks, exportFormat) {
   const words = (draft.rawMarkdown || "").trim() ? draft.rawMarkdown.trim().split(/\s+/).length : 0;
   try {
     await sb.from("student_reports").insert({
-      student_id: liveContext.user?.id || null,
+      student_id: uid,
       ministry: String(draft.ministry || "").trim() || "وزارة التعليم العالي والبحث العلمي",
       university_college: String(draft.universityCollege || "").trim(),
       department: String(draft.department || "").trim(),
