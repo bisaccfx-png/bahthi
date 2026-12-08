@@ -1,9 +1,10 @@
 // ============================================================================
-// BAHTHI APPLE TACTILE INTERACTIONS
+// BAHTHI APPLE INLINE MORPH CONFIRMATION & TACTILE PRESS
 // - Selectable chips (.choice-chip, .pkg-tile, .toggle-pill, .studio-chip):
-//   Apple Selection Pop + Crisp Expanding Hairline Ring (survives screen render)
+//   Shows crisp inline confirmation text + drawn checkmark RIGHT INSIDE the
+//   clicked button itself (zero layout shift, persists across screen renders).
 // - Action buttons (.btn, .pill-btn, .studio-mini-btn, etc.):
-//   Tactile Spring Press + Subtle Directional Ripple
+//   Tactile Spring Press + Subtle Directional Ripple.
 // ============================================================================
 
 const CHIP_SELECTOR = ".choice-chip, .pkg-tile, .toggle-pill, .studio-chip";
@@ -28,9 +29,7 @@ const LIGHT_RIPPLE_MATCH = [
   ".theme-toggle-btn.on-dark",
 ].join(", ");
 
-const CHIP_KEY_ATTRS = [
-  "data-pmethod",
-  "data-tier",
+const AUTO_CHIP_ATTRS = [
   "data-disc",
   "data-rtype",
   "data-pages",
@@ -40,37 +39,101 @@ const CHIP_KEY_ATTRS = [
   "data-rs-toggle",
 ];
 
+const CHECK_SVG = `<svg class="tp-inline-ico tp-inline-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <path d="M3.2 8.4 6.4 11.4 12.8 4.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+const SPIN_SVG = `<svg class="tp-inline-ico tp-inline-spin" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="2" opacity="0.25"/>
+  <path d="M13.5 8A5.5 5.5 0 0 0 8 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+
+const ERR_SVG = `<svg class="tp-inline-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+  <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.8"/>
+  <path d="M8 4.8v3.6M8 11.2h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+</svg>`;
+
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const activeTimers = new WeakMap();
 let initialized = false;
 let activePressed = null;
-let pendingChipSelector = null;
-let pendingChipExpiry = 0;
+let pendingInline = null;
 
-function getChipIdentitySelector(el) {
-  for (const attr of CHIP_KEY_ATTRS) {
-    const val = el.getAttribute(attr);
-    if (val !== null) return `[${attr}="${CSS.escape(val)}"]`;
-  }
-  return null;
+function esc(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
-function playChipSelectionEffect(el) {
-  if (!el || reducedMotion.matches) return;
-  el.classList.remove("tp-chip-selected");
-  void el.offsetWidth;
-  el.classList.add("tp-chip-selected");
+/**
+ * Displays confirmation/status text smoothly RIGHT INSIDE the clicked button
+ * without shifting its width or height, then glides back to the button's label.
+ */
+export function flashInlineChipStatus(el, {
+  label = "تم الاختيار",
+  tone = "blue", // "success" | "blue" | "pending" | "error"
+  duration = 1250,
+} = {}) {
+  if (!el) return;
+  const prevTimer = activeTimers.get(el);
+  if (prevTimer) clearTimeout(prevTimer);
 
-  const ring = document.createElement("span");
-  ring.className = "tp-chip-ring";
-  ring.setAttribute("aria-hidden", "true");
-  el.appendChild(ring);
+  el.querySelectorAll(".tp-inline-overlay").forEach((n) => n.remove());
 
-  const cleanup = () => {
-    ring.remove();
-    el.classList.remove("tp-chip-selected");
-  };
-  ring.addEventListener("animationend", cleanup, { once: true });
-  setTimeout(cleanup, 480);
+  const ico = tone === "pending"
+    ? SPIN_SVG
+    : tone === "error"
+      ? ERR_SVG
+      : CHECK_SVG;
+
+  const overlay = document.createElement("span");
+  overlay.className = `tp-inline-overlay tone-${tone}`;
+  overlay.setAttribute("aria-live", "polite");
+  overlay.innerHTML = `${ico}<span>${esc(label)}</span>`;
+  el.appendChild(overlay);
+
+  if (tone === "error" && !reducedMotion.matches) {
+    el.classList.remove("tp-chip-error-shake");
+    void el.offsetWidth;
+    el.classList.add("tp-chip-error-shake");
+    setTimeout(() => el.classList.remove("tp-chip-error-shake"), 360);
+  }
+
+  if (duration > 0) {
+    const timer = setTimeout(() => {
+      if (!overlay.isConnected) return;
+      if (reducedMotion.matches) {
+        overlay.remove();
+        return;
+      }
+      overlay.classList.add("is-leaving");
+      overlay.addEventListener("animationend", () => overlay.remove(), { once: true });
+      setTimeout(() => overlay.remove(), 240);
+    }, duration);
+    activeTimers.set(el, timer);
+  }
+}
+
+function getAutoChipInfo(el) {
+  for (const attr of AUTO_CHIP_ATTRS) {
+    const val = el.getAttribute(attr);
+    if (val !== null) {
+      const label = attr === "data-rs-uni"
+        ? "تم التحديد"
+        : attr === "data-tog" || attr === "data-rs-toggle"
+          ? "تم التحديث"
+          : "تم الاختيار";
+      return {
+        selector: `[${attr}="${CSS.escape(val)}"]`,
+        label,
+        tone: "blue",
+        duration: 1050,
+      };
+    }
+  }
+  return null;
 }
 
 function isDarkOrFilledSurface(el) {
@@ -115,7 +178,7 @@ function spawnRipple(el, clientX, clientY) {
   clip.appendChild(wave);
   el.appendChild(clip);
   wave.addEventListener("animationend", () => clip.remove(), { once: true });
-  setTimeout(() => clip.remove(), 560);
+  setTimeout(() => clip.remove(), 520);
 }
 
 function releasePressed() {
@@ -124,15 +187,16 @@ function releasePressed() {
   activePressed = null;
 }
 
-function replayPendingChipAfterRender() {
-  if (!pendingChipSelector || Date.now() > pendingChipExpiry) {
-    pendingChipSelector = null;
+function replayPendingInline() {
+  if (!pendingInline || Date.now() > pendingInline.expiry) {
+    pendingInline = null;
     return;
   }
-  const target = document.querySelector(pendingChipSelector);
+  const target = document.querySelector(pendingInline.selector);
   if (target) {
-    pendingChipSelector = null;
-    requestAnimationFrame(() => playChipSelectionEffect(target));
+    const info = pendingInline;
+    pendingInline = null;
+    requestAnimationFrame(() => flashInlineChipStatus(target, info));
   }
 }
 
@@ -140,11 +204,9 @@ export function initTactilePress() {
   if (initialized) return;
   initialized = true;
 
-  // Observe screen-root rerenders so chip selection pop + hairline ring
-  // plays cleanly right after state-driven re-renders (e.g. زين كاش / كي كارد)
   const screenRoot = document.getElementById("screen-root");
   if (screenRoot) {
-    const observer = new MutationObserver(() => replayPendingChipAfterRender());
+    const observer = new MutationObserver(() => replayPendingInline());
     observer.observe(screenRoot, { childList: true });
   }
 
@@ -176,16 +238,15 @@ export function initTactilePress() {
   document.addEventListener("click", (e) => {
     const chip = e.target?.closest?.(CHIP_SELECTOR);
     if (!chip || chip.disabled) return;
-    const selector = getChipIdentitySelector(chip);
-    if (selector) {
-      pendingChipSelector = selector;
-      pendingChipExpiry = Date.now() + 900;
-    }
-    // For chips that don't replace the DOM (e.g. studio-chip), play immediately
+    // Skip auto-confirm for async chips that drive their own pending/success/error inline text
+    if (chip.hasAttribute("data-pmethod") || chip.hasAttribute("data-tier")) return;
+    const info = getAutoChipInfo(chip);
+    if (!info) return;
+    pendingInline = { ...info, expiry: Date.now() + 900 };
     requestAnimationFrame(() => {
       if (document.contains(chip)) {
-        pendingChipSelector = null;
-        playChipSelectionEffect(chip);
+        pendingInline = null;
+        flashInlineChipStatus(chip, info);
       }
     });
   }, { passive: true });
@@ -194,7 +255,6 @@ export function initTactilePress() {
   document.addEventListener("pointercancel", releasePressed, { passive: true });
   window.addEventListener("blur", releasePressed, { passive: true });
 
-  // Keyboard activation (Enter / Space)
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const chip = document.activeElement?.closest?.(CHIP_SELECTOR);

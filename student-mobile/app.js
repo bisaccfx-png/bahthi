@@ -4,7 +4,7 @@ import { mountFlickCards, renderFlickCard } from "./flick-card.js";
 import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { mountHeroThesis3D } from "./hero-3d-thesis.js";
-import { initTactilePress } from "./tactile-press.js";
+import { flashInlineChipStatus, initTactilePress } from "./tactile-press.js";
 import { loadReportIntoStudio, mountReportStudio, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
@@ -3088,23 +3088,31 @@ function bindEvents() {
   document.querySelectorAll("[data-tier]").forEach((b) => {
     b.onclick = async () => {
       const tier = b.dataset.tier;
+      flashInlineChipStatus(b, { label: "دا نحفظ…", tone: "pending", duration: 0 });
       const { error } = await supabase.from("profiles").update({ partner_tier: tier }).eq("id", state.user.id);
       await loadUserData();
       render();
       const choice = document.querySelector(`[data-tier="${CSS.escape(tier)}"]`);
-      if (error) feedback.error(choice, "ما كدرنا نغيّر نوع حساب الشراكة.", () => choice?.click());
-      else feedback.success(choice, "غيّرنا نوع حساب الشراكة");
+      if (error) {
+        flashInlineChipStatus(choice, { label: "حاول ثانية", tone: "error", duration: 2000 });
+      } else {
+        flashInlineChipStatus(choice, { label: "انحفظت", tone: "success", duration: 1400 });
+      }
     };
   });
   document.querySelectorAll("[data-pmethod]").forEach((b) => {
     b.onclick = async () => {
       const m = b.dataset.pmethod;
+      flashInlineChipStatus(b, { label: "دا نحفظ…", tone: "pending", duration: 0 });
       if (state.partner) state.partner.payout_method = m;
       const { error } = await supabase.from("profiles").update({ payout_method: m }).eq("id", state.user.id);
       render();
       const choice = document.querySelector(`[data-pmethod="${CSS.escape(m)}"]`);
-      if (error) feedback.error(choice, "ما كدرنا نحفظ طريقة السحب.", () => choice?.click());
-      else feedback.success(choice, "حفظنا طريقة السحب");
+      if (error) {
+        flashInlineChipStatus(choice, { label: "حاول ثانية", tone: "error", duration: 2000 });
+      } else {
+        flashInlineChipStatus(choice, { label: "انحفظت", tone: "success", duration: 1400 });
+      }
     };
   });
   const payoutForm = document.getElementById("payout-form");
