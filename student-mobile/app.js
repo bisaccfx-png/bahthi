@@ -78,8 +78,6 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 const DISCIPLINES = [
   "إدارة واقتصاد",
   "إنسانية وتربية",
-  "هندسة وحاسوب",
-  "طبية وصحية",
   "علوم صرفة",
   "قانون / زراعة / أخرى",
 ];
