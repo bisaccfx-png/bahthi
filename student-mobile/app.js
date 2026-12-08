@@ -5,7 +5,7 @@ import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { initTactilePress } from "./tactile-press.js";
-import { mountReportStudio, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
+import { loadReportIntoStudio, mountReportStudio, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
@@ -46,7 +46,7 @@ function renderThemeToggleBtn(darkSurface = false) {
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
-const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages"]);
+const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages", "my-reports"]);
 const FREE_ORDER_MODE = "free_6pages";
 const FREE_ORDER_TITLE = "سوي 6 صفحات من بحثك مجاناً";
 const FREE_COVER_FIELDS = [
@@ -238,6 +238,13 @@ const SCREEN_GUIDES = {
       "اضغط «حفظ PDF» أو «نزّل Word» ويصير تقريرك جاهز للطباعة والتعديل.",
     ],
   },
+  "my-reports": {
+    title: "شنو تلكى بقسم تقاريري؟",
+    steps: [
+      "من زر «سوّي تقرير جديد» تكدر تجهّز تقرير جديد بغلاف جامعي مرتّب خلال ثواني.",
+      "كل تقرير تحفظه PDF أو تنزّله Word ينحفظ إلك هنانا بحسابك وتكدر ترجع تفتحه وتعدّل عليه بأي وقت.",
+    ],
+  },
 };
 
 // ============================================================================
@@ -300,6 +307,7 @@ const state = {
   },
   reportStudioSettings: null,
   orders: [],
+  myReports: [],
   notifications: [],
   partner: null,
   freeDraft: null,
@@ -467,12 +475,13 @@ async function loadUserData() {
   const user = state.user;
   if (!user) return;
   const uid = user.id;
-  const [{ data: prof }, { data: orders }, { data: notifs }, { data: partner }] =
+  const [{ data: prof }, { data: orders }, { data: notifs }, { data: partner }, { data: reports }] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
       supabase.from("research_orders").select("*").eq("student_id", uid).order("created_at", { ascending: false }),
       supabase.from("notifications").select("*").eq("user_id", uid).in("kind", STUDENT_NOTIFICATION_KINDS).order("created_at", { ascending: false }).limit(25),
       supabase.rpc("get_partner_summary"),
+      supabase.from("student_reports").select("*").eq("student_id", uid).order("created_at", { ascending: false }).limit(50),
     ]);
 
   if (state.user !== user) return;
@@ -484,6 +493,7 @@ async function loadUserData() {
     if (!state.wizard.whatsapp_phone) state.wizard.whatsapp_phone = prof.phone || "";
   }
   state.orders = orders || [];
+  state.myReports = reports || [];
   state.notifications = (notifs || []).filter((notice) => notice.user_id === uid && STUDENT_NOTIFICATION_KINDS.includes(notice.kind));
   if (partner) state.partner = partner;
 }
@@ -562,6 +572,15 @@ function setupRealtime() {
         render();
       }
     )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "student_reports", filter: `student_id=eq.${uid}` },
+      async () => {
+        await loadUserData();
+        if (state.user?.id !== uid) return;
+        render();
+      }
+    )
     .subscribe();
 }
 
@@ -579,6 +598,7 @@ function navigate(screen, opts = {}) {
     "free-6pages",
     "thank-you",
     "my-orders",
+    "my-reports",
     "preview",
     "payment",
     "order-unlocked",
@@ -628,6 +648,7 @@ function clearStudentSession() {
   state.user = null;
   state.profile = null;
   state.orders = [];
+  state.myReports = [];
   state.notifications = [];
   state.partner = null;
   state.freeDraft = null;
@@ -924,8 +945,10 @@ document.addEventListener("keydown", (e) => {
 // ============================================================================
 function updateBottomNav() {
   const nav = document.getElementById("bottom-nav");
-  const showNav = Boolean(state.user) && ["home", "my-orders", "order-unlocked", "earn"].includes(state.screen);
+  const showNav = Boolean(state.user) && ["home", "my-orders", "my-reports", "order-unlocked", "earn"].includes(state.screen);
   nav.classList.toggle("hidden", !showNav);
+  const reportsBtn = document.getElementById("bnav-reports-btn");
+  if (reportsBtn) reportsBtn.classList.toggle("hidden", !getReportServiceOffering());
   nav.querySelectorAll(".bnav-item").forEach((b) => {
     const key = b.dataset.nav;
     const active =
@@ -939,6 +962,15 @@ function updateBottomNav() {
     badge.classList.remove("hidden");
   } else {
     badge.classList.add("hidden");
+  }
+  const repBadge = document.getElementById("bnav-reports-badge");
+  if (repBadge) {
+    if (state.myReports.length > 0) {
+      repBadge.textContent = String(state.myReports.length);
+      repBadge.classList.remove("hidden");
+    } else {
+      repBadge.classList.add("hidden");
+    }
   }
   window.bahthiMotion?.animateBottomNav(nav, showNav, state.screen);
 }
@@ -1342,11 +1374,14 @@ function renderHome() {
       ${getReportServiceOffering() ? `<article class="card" style="margin-bottom:12px;">
         <div class="row-between" style="margin-bottom:6px;">
           <span class="badge badge-dark-soft">${esc(getReportServiceOffering().badge_ar || "غلاف وترتيب فوري")}</span>
-          <span class="sub" style="margin:0;font-size:11.5px;">PDF و Word</span>
+          <span class="sub tabular-num" style="margin:0;font-size:11.5px;">${state.myReports.length ? `${state.myReports.length} تقرير محفوظ` : "PDF و Word"}</span>
         </div>
         <h2 class="h3">${esc(getReportServiceOffering().title_ar)}</h2>
         <p class="sub" style="margin:5px 0 12px;">${esc(getReportServiceOffering().subtitle_ar)}</p>
-        <button type="button" class="btn btn-outline" data-go="report-studio">${esc(getReportServiceOffering().cta_label_ar || "سوّي تقريرك هسه")}</button>
+        <div class="grid-2" style="gap:8px;">
+          <button type="button" class="btn btn-blue" data-go="report-studio">سوّي تقرير جديد</button>
+          <button type="button" class="btn btn-outline" data-go="my-reports">قسم تقاريري</button>
+        </div>
       </article>` : ""}
     </div>
   `;
@@ -2289,6 +2324,68 @@ function renderEarn() {
   `;
 }
 
+// SCREEN: MY REPORTS (DEDICATED AUTHENTICATED REPORT SERVICE SECTION)
+function renderMyReports() {
+  const reports = state.myReports || [];
+  const svc = getReportServiceOffering();
+  const fmtReportDate = (iso) => {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-IQ", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+    } catch {
+      return "";
+    }
+  };
+
+  return `
+    ${renderTopbar({ showHomeActions: true, guideKey: "my-reports" })}
+    <div class="page-pad">
+      <h1 class="h1" style="font-size:23px;margin-bottom:4px;">تقاريري</h1>
+      <p class="sub" style="margin-bottom:14px;">سوّي تقرير جديد بغلاف جامعي جاهز أو ارجع عدّل تقاريرك المحفوظة.</p>
+
+      <article class="card home-free-card" style="margin-bottom:14px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <span class="badge badge-emerald">غلاف وترتيب فوري · مجاناً</span>
+          <span class="sub" style="margin:0;font-size:11.5px;">PDF و Word</span>
+        </div>
+        <h2 class="h3" style="font-size:17px;">${esc(svc?.title_ar || "سوّي تقريرك بغلاف جامعي جاهز")}</h2>
+        <p class="sub" style="margin:5px 0 12px;">الصق التقرير من Gemini أو ChatGPT، عدّل اسمك وجامعتك والمشرف، ونزّله جاهز للطباعة والتعديل.</p>
+        <button type="button" class="btn btn-blue" data-go="report-studio">${icon("plus")} سوّي تقرير جديد هسه</button>
+      </article>
+
+      <div class="row-between" style="margin-bottom:10px;">
+        <h2 class="h3">تقاريرك المحفوظة</h2>
+        <span class="sub tabular-num" style="margin:0;">${reports.length} تقرير</span>
+      </div>
+
+      ${reports.length === 0
+        ? `<div class="card" style="text-align:center;padding:22px 16px;">
+            <div style="font-weight:800;font-size:15px;margin-bottom:6px;">بعد ما عندك تقارير محفوظة</div>
+            <p class="sub" style="margin-bottom:14px;">أول ما تحفظ تقريرك PDF أو تنزّله Word من هنانا، ينحفظ تلقائياً بحسابك حتى تكدر ترجع له وتعدّل عليه بأي وقت.</p>
+            <button type="button" class="btn btn-outline" data-go="report-studio">ابدأ أول تقرير إلك</button>
+          </div>`
+        : `<div class="stack-8">
+            ${reports.map((r) => `
+              <article class="card" style="margin-bottom:0;">
+                <div class="row-between" style="gap:8px;margin-bottom:6px;">
+                  <span class="badge ${r.export_format === "docx" ? "badge-emerald" : "badge-blue"}">${r.export_format === "docx" ? "Word" : "PDF"}</span>
+                  <span class="sub mono" style="margin:0;font-size:11.5px;">${esc(r.report_code)}</span>
+                </div>
+                <h3 class="h3" style="font-size:15.5px;margin-bottom:2px;">${esc(r.title_ar)}</h3>
+                ${r.title_en ? `<div class="sub ltr" style="text-align:right;margin-bottom:4px;">${esc(r.title_en)}</div>` : ""}
+                <div class="sub" style="margin-bottom:10px;">
+                  ${esc(r.university_college || "غلاف جامعي")} · ${Number(r.pages_count || 1)} صفحات · ${esc(fmtReportDate(r.created_at))}
+                </div>
+                <button type="button" class="btn btn-outline" data-open-student-report="${esc(r.id)}">
+                  ${icon("edit")} افتح وعدّل التقرير
+                </button>
+              </article>
+            `).join("")}
+          </div>`}
+    </div>
+  `;
+}
+
 // ============================================================================
 // 9. RENDER & EVENT WIRING
 // ============================================================================
@@ -2311,6 +2408,7 @@ function render() {
     "free-6pages": renderFreeRequest,
     "thank-you": renderThankYou,
     "my-orders": renderMyOrders,
+    "my-reports": renderMyReports,
     preview: renderPreview,
     payment: renderPayment,
     "order-unlocked": renderOrderUnlocked,
@@ -2325,8 +2423,8 @@ function render() {
       return renderReportStudio({
         renderTopbar: (opts) => renderTopbar({
           ...opts,
-          backScreen: state.user ? "home" : "landing",
-          backLabel: state.user ? "الرئيسية" : "رجوع",
+          backScreen: state.user ? "my-reports" : "landing",
+          backLabel: state.user ? "تقاريري" : "رجوع",
         }),
       });
     },
@@ -2853,12 +2951,19 @@ function bindEvents() {
     };
   }
 
-  // MY ORDERS
+  // MY ORDERS & MY REPORTS
   document.querySelectorAll("[data-open-preview]").forEach((b) => {
     b.onclick = () => navigate("preview", { orderId: b.dataset.openPreview });
   });
   document.querySelectorAll("[data-open-unlocked]").forEach((b) => {
     b.onclick = () => navigate("order-unlocked", { orderId: b.dataset.openUnlocked });
+  });
+  document.querySelectorAll("[data-open-student-report]").forEach((b) => {
+    b.onclick = () => {
+      const report = state.myReports.find((r) => r.id === b.dataset.openStudentReport);
+      if (report) loadReportIntoStudio(report);
+      navigate("report-studio");
+    };
   });
 
   // PREVIEW

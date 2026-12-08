@@ -40,6 +40,26 @@ export function setReportStudioContext({ supabase = null, user = null, profile =
   if (settings) liveContext.settings = settings;
 }
 
+export function loadReportIntoStudio(report) {
+  if (!report) return;
+  studioState.draft = {
+    ...createDefaultDraft(),
+    ministry: report.ministry || "وزارة التعليم العالي والبحث العلمي",
+    universityCollege: report.university_college || "",
+    department: report.department || "",
+    titleAr: report.title_ar || "",
+    titleEn: report.title_en || "",
+    studentName: report.student_name || liveContext.profile?.full_name || "",
+    supervisorName: report.supervisor_name || "",
+    rawMarkdown: report.report_markdown || "",
+  };
+  studioState.activeTab = "ai";
+  studioState.mobileView = "preview";
+  studioState.lastClearedMarkdown = "";
+  saveLocalDraft(studioState.draft);
+  syncBlocksFromMarkdown();
+}
+
 function getActivePresets() {
   const presets = liveContext.settings?.university_presets;
   if (Array.isArray(presets) && presets.length) return presets;
