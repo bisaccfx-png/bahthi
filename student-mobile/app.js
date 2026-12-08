@@ -1654,25 +1654,10 @@ function renderWizard2A() {
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <label for="w-struct">ترتيب المباحث</label>
-            <select id="w-struct" class="select">
-              ${["4 مباحث (قياسي)", "3 مباحث (مختصر)", "فصلان ومباحث"].map((s) => `<option ${w.chapters_structure === s ? "selected" : ""}>${s}</option>`).join("")}
-            </select>
-          </div>
-          <div class="field">
-            <label for="w-meth">المنهج العلمي</label>
-            <select id="w-meth" class="select">
-              ${["حسب البحث", "المنهج الوصفي التحليلي", "المنهج الاستقرائي", "المنهج التجريبي", "دراسة حالة"].map((m) => `<option ${w.methodology === m ? "selected" : ""}>${m}</option>`).join("")}
-            </select>
-          </div>
-        </div>
-
         <div class="field">
-          <label for="w-cite">طريقة التوثيق بالمبحث الثاني</label>
-          <select id="w-cite" class="select">
-            ${["APA", "داخل المتن (النجفي، 1988، ص222)", "تهميش أسفل كل صفحة", "IEEE المرقم [1]"].map((c) => `<option ${w.citation_style === c ? "selected" : ""}>${c}</option>`).join("")}
+          <label for="w-struct">ترتيب المباحث</label>
+          <select id="w-struct" class="select">
+            ${["4 مباحث (قياسي)", "3 مباحث (مختصر)", "فصلان ومباحث"].map((s) => `<option ${w.chapters_structure === s ? "selected" : ""}>${s}</option>`).join("")}
           </select>
         </div>
 
@@ -1853,14 +1838,14 @@ function renderWizard4() {
 
       <div class="card">
         <div class="row-between" style="margin-bottom:6px;">
-          <span style="font-weight:800;font-size:13.5px;">${isQuick ? "تفاصيل التقديم السريع" : "تفاصيل البحث والتوثيق"}</span>
+          <span style="font-weight:800;font-size:13.5px;">${isQuick ? "تفاصيل التقديم السريع" : "تفاصيل البحث"}</span>
           <button class="back-btn" data-go="${isQuick ? "wizard-2b" : "wizard-2a"}">تعديل</button>
         </div>
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
           <div>العنوان: <strong style="color:var(--ink);">${esc(w.title || "تقديم سريع: نقترح لك 3 عناوين")}</strong></div>
           <div>النوع: ${rtypeLabel} • <strong>${w.pages_count} صفحة</strong> • السعر: <strong style="color:#007A5B;">${fmtIQD(w.price_iqd)}</strong></div>
           <div>اللغة: ${esc(w.language)} • موعد التسليم: ${esc(w.due_date || "خلال 2–5 أيام")}</div>
-          ${isQuick ? `<div>رقم واتساب: <bdi>${esc(w.whatsapp_phone)}</bdi></div>` : `<div>التوثيق: ${esc(w.citation_style)} (بالمبحث الثاني)</div>`}
+          ${isQuick ? `<div>رقم واتساب: <bdi>${esc(w.whatsapp_phone)}</bdi></div>` : ""}
           ${w.attachmentName ? `<div>المرفق: ${icon("paperclip")} ${esc(w.attachmentName)}</div>` : ""}
         </div>
       </div>
@@ -2797,7 +2782,6 @@ function bindEvents() {
   // WIZARD 2A
   const saveResearchDetails = () => saveFields({
     title: "w-title", language: "w-lang", due_date: "w-due", chapters_structure: "w-struct",
-    methodology: "w-meth", citation_style: "w-cite",
   });
   document.querySelectorAll("[data-rtype]").forEach((b) => {
     b.onclick = () => { saveResearchDetails(); state.wizard.research_type = b.dataset.rtype; render(); };
