@@ -1245,7 +1245,7 @@ function renderCatalogScreen() {
     <div class="page-head">
       <div>
         <h1 class="h1">الخدمات والباقات</h1>
-        <p class="sub">أي تعديل تحفظه هنا يتحدّث مباشرة بواجهة الطالب (<bdi class="mono" dir="ltr" translate="no">bahthi-student.pages.dev</bdi>).</p>
+        <p class="sub">أي تعديل تحفظه هنا يتحدّث مباشرة بواجهة الطالب (<bdi class="mono" dir="ltr" translate="no">bahthiapp.pages.dev</bdi>).</p>
       </div>
     </div>
 

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML, CSS, and vanilla ES Modules (`student-mobile/`) backed by Supabase (`@supabase/supabase-js`), GSAP 3.15 (`gsap-vendor.js` + `motion.js`), PDF.js + PageFlip (`pdf-book.js`), and a lazy procedural Three.js hero model (`hero-3d-thesis.js`). Deployed as static pages (`bahthi-student.pages.dev`).
+Static HTML, CSS, and vanilla ES Modules (`student-mobile/`) backed by Supabase (`@supabase/supabase-js`), GSAP 3.15 (`gsap-vendor.js` + `motion.js`), PDF.js + PageFlip (`pdf-book.js`), and a lazy procedural Three.js hero model (`hero-3d-thesis.js`). Deployed as static pages (`bahthiapp.pages.dev`).
 
 ## Users
 
