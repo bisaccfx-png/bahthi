@@ -42,7 +42,6 @@
   background: radial-gradient(ellipse at top right, #223c56 0%, transparent 72%), #151b25;
   transform: rotateY(180deg) translateZ(3px);
 }
-.flick-front > :first-child { max-inline-size: calc(100% - 36px); }
 .flick-front > .badge:first-child { white-space: normal; }
 
 .flick-edge,
@@ -71,35 +70,7 @@
   pointer-events: none;
 }
 
-.flick-toggle {
-  position: absolute;
-  z-index: 2;
-  inset: 8px auto auto 7px;
-  display: grid;
-  place-items: center;
-  inline-size: 44px;
-  block-size: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: #d7e8fa;
-  background: transparent;
-  font-size: 16px;
-  cursor: pointer;
-}
-.flick-toggle::before {
-  position: absolute;
-  inset: 7px;
-  border: 1px solid #ffffff25;
-  border-radius: inherit;
-  background: #ffffff10;
-  content: "";
-}
-.flick-toggle > svg { position: relative; }
-.flick-toggle:focus-visible { outline: 2px solid #a3d1ff; outline-offset: -5px; }
-.flick-toggle[aria-pressed="true"] { color: #b8e7ff; }
-
-.flick-request-options { display: grid; gap: 7px; padding-inline-end: 36px; }
+.flick-request-options { display: grid; gap: 7px; }
 .flick-request-options > div {
   display: grid;
   gap: 2px;

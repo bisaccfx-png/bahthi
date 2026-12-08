@@ -1,5 +1,4 @@
 // Adapted from Flick Card by @dorianbaffier (Kokonut UI, MIT).
-import { icon } from "./icons.js";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const interactive = "button, a, input, select, textarea, label, [data-no-flip]";
@@ -18,9 +17,6 @@ export function renderFlickCard(id, title, front, back) {
           <div class="card-dark flick-face flick-back" id="${id}-back" aria-hidden="true" inert>${back}</div>
         </div>
       </div>
-      <button type="button" class="flick-toggle" aria-label="اقلب بطاقة ${title}" aria-pressed="false" aria-controls="${id}-back">
-        ${icon("rotate-card")}
-      </button>
     </section>`;
 }
 
@@ -31,7 +27,6 @@ function bind(card, startBack) {
   const tilt = card.querySelector(".flick-tilt");
   const front = card.querySelector(".flick-front");
   const back = card.querySelector(".flick-back");
-  const toggle = card.querySelector(".flick-toggle");
   const abort = new AbortController();
   const { signal } = abort;
   const gsap = window.gsap;
@@ -54,12 +49,11 @@ function bind(card, startBack) {
     if (backVisible === visible) return;
     backVisible = visible;
     const leaving = visible ? front : back;
-    if (leaving.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    if (leaving.contains(document.activeElement)) document.activeElement?.blur();
     front.inert = visible;
     back.inert = !visible;
     front.setAttribute("aria-hidden", String(visible));
     back.setAttribute("aria-hidden", String(!visible));
-    toggle.setAttribute("aria-pressed", String(visible));
   }
 
   function settle(angle) {
@@ -107,11 +101,6 @@ function bind(card, startBack) {
     settle(drag.face + (shouldFlip ? Math.sign(projected || velocity) * 180 : 0));
   }
 
-  toggle.addEventListener("click", () => {
-    gesture = null;
-    setTilt();
-    settle(target - 180);
-  }, { signal });
   card.addEventListener("pointerdown", (event) => {
     if (gesture || !event.isPrimary || event.button !== 0 || event.target.closest(interactive)) return;
     const rect = card.getBoundingClientRect();
