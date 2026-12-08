@@ -103,12 +103,12 @@ function xmlEsc(str) {
 }
 
 function getDocxFontName(fontChoice) {
-  if (fontChoice === "ibm") return "Arial";
-  if (fontChoice === "cairo") return "Calibri";
-  return "Traditional Arabic";
+  if (fontChoice === "amiri") return "Traditional Arabic";
+  if (fontChoice === "ibm") return "Calibri";
+  return "Arial";
 }
 
-function buildRun(text, { sizePt = 14, bold = false, underline = false, rtl = true, font = "Traditional Arabic" } = {}) {
+function buildRun(text, { sizePt = 14, bold = false, underline = false, rtl = true, font = "Arial" } = {}) {
   const halfPt = Math.round(sizePt * 2);
   const rPr = [
     `<w:rFonts w:ascii="${xmlEsc(font)}" w:hAnsi="${xmlEsc(font)}" w:cs="${xmlEsc(font)}"/>`,

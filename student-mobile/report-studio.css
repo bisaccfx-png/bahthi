@@ -702,7 +702,7 @@
   padding: 49px;
   direction: rtl;
   text-align: right;
-  font-family: var(--report-font, 'Amiri', 'Traditional Arabic', 'IBM Plex Sans Arabic', serif);
+  font-family: var(--report-font, Arial, 'IBM Plex Sans Arabic', sans-serif);
   font-size: var(--report-size, 14pt);
   line-height: 1.75;
 }

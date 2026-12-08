@@ -119,7 +119,8 @@ function createDefaultDraft() {
     showHeaderBox: true,
     bodyPageBorder: true,
     includePageNumbers: true,
-    fontFamily: "amiri",
+    fontFamily: "arial",
+    fontChosenByUser: false,
     fontSizePt: 14,
     rawMarkdown: SAMPLE_AI_REPORT,
   };
@@ -131,6 +132,7 @@ function loadLocalDraft() {
     if (!raw) return createDefaultDraft();
     const parsed = JSON.parse(raw);
     const merged = { ...createDefaultDraft(), ...parsed };
+    if (!parsed.fontChosenByUser) merged.fontFamily = "arial";
     if (merged.logoMode === "default") merged.logoDataUrl = DEFAULT_LOGO_SRC;
     return merged;
   } catch {
@@ -155,8 +157,9 @@ function esc(str) {
 }
 
 function getFontStack(fontFamily) {
+  if (fontFamily === "amiri") return "'Amiri', 'Traditional Arabic', 'IBM Plex Sans Arabic', serif";
   if (fontFamily === "ibm") return "'IBM Plex Sans Arabic', 'Segoe UI', sans-serif";
-  return "'Amiri', 'Traditional Arabic', 'IBM Plex Sans Arabic', serif";
+  return "Arial, 'IBM Plex Sans Arabic', sans-serif";
 }
 
 // ============================================================================
@@ -842,6 +845,7 @@ export function renderReportStudio({ renderTopbar }) {
               <div class="field">
                 <label for="rs-font">نوع الخط</label>
                 <select id="rs-font" name="font_family" class="select" data-rs-field="fontFamily">
+                  <option value="arial" ${d.fontFamily === "arial" ? "selected" : ""}>Arial (الأساسي)</option>
                   <option value="amiri" ${d.fontFamily === "amiri" ? "selected" : ""}>خط جامعي كلاسيكي</option>
                   <option value="ibm" ${d.fontFamily === "ibm" ? "selected" : ""}>خط حديث واضح</option>
                 </select>
@@ -1074,6 +1078,7 @@ export function mountReportStudio(root, triggerFullRerender) {
     input.addEventListener(evt, () => {
       const key = input.dataset.rsField;
       studioState.draft[key] = key === "fontSizePt" ? Number(input.value) : input.value;
+      if (key === "fontFamily") studioState.draft.fontChosenByUser = true;
       refreshPreviewOnly();
     });
   });
