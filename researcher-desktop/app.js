@@ -1,6 +1,13 @@
 import { feedback } from "./feedback.js";
 import { icon } from "./icons.js";
 import { mountResearcherTools, mountWorkspaceWidgets, normalizeSearch } from "./researcher-tools.js";
+import {
+  bindReportServiceEvents,
+  getReportServiceCounts,
+  renderReportsListScreen,
+  renderReportsPromptsScreen,
+  renderReportsTemplatesScreen,
+} from "./report-service-sections.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 // ============================================================================
@@ -94,6 +101,10 @@ const state = {
   followups: [],
   serviceOfferings: [],
   pricingPackages: [],
+  studentReports: [],
+  reportStudioSettings: null,
+  reportStatusFilter: "all",
+  reportSearchQuery: "",
   paymentSettings: {
     account_name: "حساب منصة بحثي للبحوث العلمية",
     payment_methods_label: "زين كاش • ماستر كارد • كي كارد",
@@ -173,7 +184,7 @@ async function loadWorkspaceData() {
   if (!isStaff()) return;
   const user = state.user;
 
-  const [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes, offeringsRes, packagesRes] = await Promise.all([
+  const [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes, offeringsRes, packagesRes, reportsRes, reportSettingsRes] = await Promise.all([
     supabase
       .from("research_orders")
       .select("*, student:profiles!research_orders_student_id_fkey(full_name, email, phone, university), researcher_trash:researcher_order_trash(in_trash)")
@@ -190,6 +201,12 @@ async function loadWorkspaceData() {
     supabase.rpc("get_staff_partners_overview"),
     supabase.from("service_offerings").select("*").order("sort_order", { ascending: true }),
     supabase.from("pricing_packages").select("*").order("sort_order", { ascending: true }),
+    supabase
+      .from("student_reports")
+      .select("*, student:profiles!student_reports_student_id_fkey(full_name, email, phone, university)")
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.from("report_studio_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
 
   if (user !== state.user) return;
@@ -202,7 +219,9 @@ async function loadWorkspaceData() {
   }
   if (Array.isArray(offeringsRes.data)) state.serviceOfferings = offeringsRes.data;
   if (Array.isArray(packagesRes.data)) state.pricingPackages = packagesRes.data;
-  return [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes, offeringsRes, packagesRes].every((result) => !result.error);
+  if (Array.isArray(reportsRes.data)) state.studentReports = reportsRes.data;
+  if (reportSettingsRes.data) state.reportStudioSettings = reportSettingsRes.data;
+  return [ordersRes, receiptsRes, followupsRes, settingsRes, partnersRes, offeringsRes, packagesRes, reportsRes, reportSettingsRes].every((result) => !result.error);
 }
 
 function setupRealtime() {
@@ -253,6 +272,17 @@ function setupRealtime() {
       render();
     })
     .on("postgres_changes", { event: "*", schema: "public", table: "pricing_packages" }, async () => {
+      await loadWorkspaceData();
+      render();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "student_reports" }, async (payload) => {
+      await loadWorkspaceData();
+      if (payload.eventType === "INSERT") {
+        feedback.softNotice(`وصل تقرير جديد من خدمة التقارير: ${payload.new.report_code}`);
+      }
+      render();
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "report_studio_settings" }, async () => {
       await loadWorkspaceData();
       render();
     })
@@ -377,6 +407,7 @@ function renderAuthGate() {
 // ============================================================================
 function renderShell(mainHtml, breadcrumbHtml, topPillText) {
   const c = getCounts();
+  const rc = getReportServiceCounts(state.studentReports, state.reportStudioSettings);
   return `
     <div class="workspace">
       <aside class="sidebar">
@@ -413,6 +444,21 @@ function renderShell(mainHtml, breadcrumbHtml, topPillText) {
           <button class="nav-item ${state.screen === "catalog" ? "active" : ""}" data-screen="catalog">
             <span class="nav-label">${icon("layers")} الخدمات والباقات</span>
             <span class="nav-count">${c.catalogCount}</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-section-label"><span>خدمة التقارير</span></div>
+        <nav class="nav-list" aria-label="أقسام خدمة التقارير">
+          <button class="nav-item ${state.screen === "reports-list" ? "active" : ""}" data-screen="reports-list">
+            <span class="nav-label">${icon("document")} تقارير الطلاب</span>
+            <span class="nav-count ${rc.newCount ? "alert" : ""}">${rc.total}</span>
+          </button>
+          <button class="nav-item ${state.screen === "reports-templates" ? "active" : ""}" data-screen="reports-templates">
+            <span class="nav-label">${icon("layers")} قوالب الجامعات والغلاف</span>
+            <span class="nav-count">${rc.presetsCount}</span>
+          </button>
+          <button class="nav-item ${state.screen === "reports-prompts" ? "active" : ""}" data-screen="reports-prompts">
+            <span class="nav-label">${icon("sparkle")} برومبت Gemini و ChatGPT</span>
           </button>
         </nav>
 
@@ -1357,9 +1403,13 @@ function render(restoreRefreshFocus = false) {
     partners: renderPartnersScreen,
     followups: renderFollowupsScreen,
     catalog: renderCatalogScreen,
+    "reports-list": () => renderReportsListScreen({ state, icon, renderShell }),
+    "reports-templates": () => renderReportsTemplatesScreen({ state, icon, renderShell }),
+    "reports-prompts": () => renderReportsPromptsScreen({ state, icon, renderShell }),
   };
   root.innerHTML = (views[state.screen] || renderOrdersScreen)();
   bindWorkspaceEvents();
+  bindReportServiceEvents({ state, supabase, feedback, loadWorkspaceData, render, openModal, closeModal, icon, waUrl });
   const showReceipts = bindReceiptFilter();
   workspaceWidgets = mountWorkspaceWidgets(root, {
     theme: state.theme,

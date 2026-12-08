@@ -4,6 +4,8 @@ import { mountFlickCards, renderFlickCard } from "./flick-card.js";
 import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { mountHeroThesis3D } from "./hero-3d-thesis.js";
+import { initTactilePress } from "./tactile-press.js";
+import { mountReportStudio, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
@@ -228,6 +230,14 @@ const SCREEN_GUIDES = {
       "من يدفع زميلك على طلب قدّمه برابطك، تنضاف لك 20% من قيمته. تكدر تسحب من يوصل رصيدك للحد الأدنى الظاهر بالحساب.",
     ],
   },
+  "report-studio": {
+    title: "شلون تسوّي تقريرك بغلاف جامعي؟",
+    steps: [
+      "الصق التقرير اللي جبته من Gemini أو ChatGPT، أو افتحهم مباشرة من الأزرار الجاهزة.",
+      "عبّي بيانات الغلاف (جامعتك، قسمك، العنوان، اسمك، والمشرف) وتكدر تبدّل الشعار براحتك.",
+      "اضغط «حفظ PDF» أو «نزّل Word» ويصير تقريرك جاهز للطباعة والتعديل.",
+    ],
+  },
 };
 
 // ============================================================================
@@ -288,6 +298,7 @@ const state = {
     min_payout_iqd: 10000,
     free_research_referrals_target: 5,
   },
+  reportStudioSettings: null,
   orders: [],
   notifications: [],
   partner: null,
@@ -434,14 +445,22 @@ function generateFallbackQrSvg(label) {
 // 5. DATA LOADING & REALTIME SYNC (SUPABASE)
 // ============================================================================
 async function loadPublicConfig() {
-  const [{ data: pkgs }, { data: ps }, { data: svcs }] = await Promise.all([
+  const [{ data: pkgs }, { data: ps }, { data: svcs }, { data: rss }] = await Promise.all([
     supabase.from("pricing_packages").select("*").order("sort_order", { ascending: true }),
     supabase.from("payment_settings").select("*").eq("id", 1).maybeSingle(),
     supabase.from("service_offerings").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
+    supabase.from("report_studio_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
   if (pkgs && pkgs.length) state.packages = pkgs;
   if (ps) state.paymentSettings = { ...state.paymentSettings, ...ps };
   if (svcs && svcs.length) state.services = svcs;
+  if (rss) state.reportStudioSettings = rss;
+  setReportStudioContext({
+    supabase,
+    user: state.user,
+    profile: state.profile,
+    settings: state.reportStudioSettings,
+  });
 }
 
 async function loadUserData() {
@@ -530,6 +549,14 @@ function setupRealtime() {
     .on(
       "postgres_changes",
       { event: "*", schema: "public", table: "service_offerings" },
+      async () => {
+        await loadPublicConfig();
+        render();
+      }
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "report_studio_settings" },
       async () => {
         await loadPublicConfig();
         render();
@@ -916,11 +943,11 @@ function updateBottomNav() {
   window.bahthiMotion?.animateBottomNav(nav, showNav, state.screen);
 }
 
-function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark = false, showHomeActions = false }) {
+function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark = false, showHomeActions = false, extraClass = "" }) {
   const unreadCount = state.notifications.filter((n) => !n.is_read).length;
   if (showHomeActions) {
     return `
-      <header class="topbar">
+      <header class="topbar ${esc(extraClass)}">
         <button type="button" class="brand-wrap" data-go="home" aria-label="الرئيسية — منصة بحثي">
           <img src="./assets/logo-mobile.png" width="28" height="28" alt="" />
           <span class="brand-title">منصة بحثي</span>
@@ -936,7 +963,7 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
       </header>`;
   }
   return `
-    <header class="topbar ${dark ? "topbar-dark" : ""}">
+    <header class="topbar ${dark ? "topbar-dark" : ""} ${esc(extraClass)}">
       <button type="button" class="back-btn" data-go="${esc(backScreen || "home")}">${esc(backLabel || "الرئيسية")} ${icon("chevron-back")}</button>
       <div class="topbar-center" style="${dark ? "color:#fff;" : ""}">${esc(title || "")}${titleIcon ? ` ${icon(titleIcon)}` : ""}</div>
       <div class="topbar-actions">
@@ -947,10 +974,25 @@ function renderTopbar({ title, titleIcon, backScreen, backLabel, guideKey, dark 
 }
 
 // SCREEN 00: STUDENT LANDING PAGE
+function getReportServiceOffering() {
+  const enabled = state.reportStudioSettings?.is_enabled !== false;
+  if (!enabled) return null;
+  const row = state.services.find((s) => s.id === "report_studio");
+  if (row && row.is_active === false) return null;
+  return row || {
+    id: "report_studio",
+    title_ar: "سوّي تقريرك بغلاف جامعي جاهز",
+    subtitle_ar: "الصق التقرير اللي جبته من Gemini أو ChatGPT، اكتب اسمك وجامعتك والمشرف، ونزّله مرتّب وجاهز للطباعة بصيغة PDF أو Word.",
+    badge_ar: "غلاف وترتيب فوري · مجاناً",
+    cta_label_ar: "يلا سوّي تقريرك",
+    target_screen: "report-studio",
+  };
+}
 function renderLanding() {
   const packages = state.packages;
   const startingPrice = Math.min(...packages.map((pkg) => pkg.price_iqd));
   const services = state.services.length ? state.services : [];
+  const reportSvc = getReportServiceOffering();
   const freeService = services.find((s) => s.id === "free_6pages") || {
     id: "free_6pages",
     title_ar: FREE_ORDER_TITLE,
@@ -981,6 +1023,7 @@ function renderLanding() {
       </div>
       <nav class="topbar-actions" aria-label="روابط الصفحة">
         ${renderThemeToggleBtn(true)}
+        ${reportSvc ? `<button type="button" class="pill-btn pill-btn-ghost-dark landing-report-nav-btn" data-go="report-studio">سوّي تقريرك</button>` : ""}
         ${renderTopbarGuide("landing")}
         ${state.user
           ? `<button type="button" class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
@@ -998,6 +1041,9 @@ function renderLanding() {
           <button type="button" class="btn btn-blue" id="hero-cta-order">${esc(fullService.title_ar)}</button>
         </div>
         <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}الـ 6 صفحات مجانية (<bdi class="tabular-num">0 د.ع</bdi>) · والبحث الكامل يبدي من <bdi class="tabular-num">${fmtIQD(startingPrice)}</bdi></p>
+        ${reportSvc ? `<button type="button" class="landing-hero-exp-link" data-go="report-studio">
+          ${icon("document")} ${esc(reportSvc.title_ar)}
+        </button>` : ""}
       </div>
 
       <div class="hero-3d-panel">
@@ -1092,6 +1138,12 @@ function renderLanding() {
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
       <h2 class="h2" id="landing-extras-title">شنو بعد موجود ببحثي؟</h2>
       <div class="landing-extras-grid">
+        ${reportSvc ? `<article class="landing-extra">
+          <span class="landing-extra-icon">PDF</span>
+          <h3 class="h3">${esc(reportSvc.title_ar)}</h3>
+          <p class="sub">${esc(reportSvc.subtitle_ar)}</p>
+          <button type="button" class="btn btn-blue" data-go="report-studio">${esc(reportSvc.cta_label_ar)}</button>
+        </article>` : ""}
         <article class="landing-extra">
           <span class="landing-extra-icon tabular-num">20%</span>
           <h3 class="h3">اربح ويّانا</h3>
@@ -1286,6 +1338,16 @@ function renderHome() {
           <div class="text-blue-ink" style="font-size:12px;font-weight:700;">${icon("chevron-next")} شوف كود دعوتك</div>
         </button>
       </div>
+
+      ${getReportServiceOffering() ? `<article class="card" style="margin-bottom:12px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <span class="badge badge-dark-soft">${esc(getReportServiceOffering().badge_ar || "غلاف وترتيب فوري")}</span>
+          <span class="sub" style="margin:0;font-size:11.5px;">PDF و Word</span>
+        </div>
+        <h2 class="h3">${esc(getReportServiceOffering().title_ar)}</h2>
+        <p class="sub" style="margin:5px 0 12px;">${esc(getReportServiceOffering().subtitle_ar)}</p>
+        <button type="button" class="btn btn-outline" data-go="report-studio">${esc(getReportServiceOffering().cta_label_ar || "سوّي تقريرك هسه")}</button>
+      </article>` : ""}
     </div>
   `;
 }
@@ -2253,13 +2315,32 @@ function render() {
     payment: renderPayment,
     "order-unlocked": renderOrderUnlocked,
     earn: renderEarn,
+    "report-studio": () => {
+      setReportStudioContext({
+        supabase,
+        user: state.user,
+        profile: state.profile,
+        settings: state.reportStudioSettings,
+      });
+      return renderReportStudio({
+        renderTopbar: (opts) => renderTopbar({
+          ...opts,
+          backScreen: state.user ? "home" : "landing",
+          backLabel: state.user ? "الرئيسية" : "رجوع",
+        }),
+      });
+    },
   };
   window.bahthiMotion?.clearScreen();
+  unmountReportStudio();
   hero3dHandle?.destroy();
   hero3dHandle = null;
   unmountDueDatePicker?.();
   unmountDueDatePicker = null;
   root.innerHTML = (views[state.screen] || renderLanding)();
+  if (state.screen === "report-studio") {
+    mountReportStudio(root, render);
+  }
   if (state.screen === "landing") {
     const hero3dHost = root.querySelector("[data-hero-3d-thesis]");
     if (hero3dHost) {
@@ -2997,9 +3078,12 @@ async function init() {
   const isGoogleCallback = returnScreen &&
     (callbackHash.has("access_token") || callbackUrl.searchParams.has("code"));
   const isSignupCallback = callbackHash.get("type") === "signup" && callbackHash.has("access_token");
+  const wantReportStudio =
+    callbackUrl.hash === "#report-studio" ||
+    callbackUrl.searchParams.get("service") === "report-studio";
   // Instant first paint with default packages & services so visitors never see a blank shell.
   if (!returnScreen && !oauthError) {
-    state.screen = "landing";
+    state.screen = wantReportStudio ? "report-studio" : "landing";
     render();
   }
   await loadPublicConfig();
@@ -3010,9 +3094,9 @@ async function init() {
     await loadUserData();
     setupRealtime();
     if (!oauthError && (isGoogleCallback || isSignupCallback)) queueWelcomeBurst();
-    state.screen = returnScreen || "home";
+    state.screen = wantReportStudio ? "report-studio" : (returnScreen || "home");
   } else {
-    state.screen = returnScreen || oauthError ? "auth" : "landing";
+    state.screen = wantReportStudio ? "report-studio" : (returnScreen || oauthError ? "auth" : "landing");
     state.pendingScreen = returnScreen;
   }
   render();
@@ -3049,6 +3133,7 @@ async function init() {
 }
 
 mountStaticIcons();
+initTactilePress();
 init();
 
 window.addEventListener("pageshow", (event) => {
