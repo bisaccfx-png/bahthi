@@ -80,7 +80,7 @@
     scrollbar-color: var(--ink-3) var(--surface-soft);
   }
 
-  :root, .sidebar, .modal-card {
+  :root, .main-area, .modal-card {
     scrollbar-width: thin;
   }
 }
@@ -95,6 +95,16 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+html.workspace-active,
+html.workspace-active body,
+html.workspace-active #app-root,
+html:has(.workspace),
+body:has(.workspace),
+#app-root:has(.workspace) {
+  height: 100%;
+  overflow: hidden;
+}
+
 .hidden { display: none !important; }
 button, input, select, textarea { font-family: inherit; }
 code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
@@ -106,7 +116,10 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
    ========================================================================= */
 .workspace {
   display: flex;
-  min-height: 100vh;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--bg);
 }
 
@@ -117,11 +130,15 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 18px 16px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  padding: 14px 14px;
+  height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.sidebar::-webkit-scrollbar {
+  display: none;
 }
 
 .brand-header {
@@ -129,7 +146,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .brand-id {
@@ -187,7 +204,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 #researcher-tools {
   flex: 0 0 auto;
   min-height: 36px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .order-search-filter {
@@ -203,8 +220,8 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .nav-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-bottom: 16px;
+  gap: 2px;
+  margin-bottom: 10px;
 }
 
 .nav-item {
@@ -213,7 +230,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-radius: 10px;
   border: none;
   background: transparent;
@@ -262,7 +279,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   font-size: 11px;
   font-weight: 700;
   color: var(--muted);
-  padding: 4px 10px 6px;
+  padding: 2px 10px 4px;
 }
 
 .folder-dot {
@@ -275,23 +292,29 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 
 .sidebar-footer {
   margin-top: auto;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Main Area */
 .main-area {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
 
 .topbar {
   height: 56px;
+  flex-shrink: 0;
   padding: 0 clamp(18px, 2.8vw, 40px);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -335,6 +358,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .content {
+  flex: 1 0 auto;
   padding: 20px clamp(18px, 2.8vw, 40px) 40px;
   max-width: 1220px;
   width: 100%;
@@ -620,13 +644,33 @@ tbody tr:hover { background: var(--card-selected); }
 }
 
 @media (max-width: 760px) {
-  .workspace { flex-direction: column; }
+  html.workspace-active,
+  html.workspace-active body,
+  html.workspace-active #app-root,
+  html:has(.workspace),
+  body:has(.workspace),
+  #app-root:has(.workspace) {
+    height: auto;
+    overflow: visible;
+  }
+  .workspace {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
   .sidebar {
     width: 100%;
     height: auto;
     position: static;
+    overflow: visible;
     border-left: 0;
     border-bottom: 1px solid var(--border);
+  }
+  .main-area {
+    height: auto;
+    overflow: visible;
+    scrollbar-gutter: auto;
   }
   .sidebar .nav-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
   .topbar { height: auto; min-height: 56px; flex-wrap: wrap; padding-block: 8px; }

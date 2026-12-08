@@ -1381,6 +1381,7 @@ function renderCatalogScreen() {
 // ============================================================================
 let unmountResearcherTools;
 let workspaceWidgets;
+let lastRenderedScreen = null;
 
 function render(restoreRefreshFocus = false) {
   unmountResearcherTools?.();
@@ -1390,11 +1391,19 @@ function render(restoreRefreshFocus = false) {
   active3DController = null;
   const root = document.getElementById("app-root");
   if (!state.user || !isStaff()) {
+    document.documentElement.classList.remove("workspace-active");
+    lastRenderedScreen = null;
     root.innerHTML = renderAuthGate();
     workspaceWidgets = mountWorkspaceWidgets(root, { theme: state.theme, changeTheme });
     bindAuthEvents();
     return;
   }
+
+  document.documentElement.classList.add("workspace-active");
+  const prevSidebarScroll = root.querySelector(".sidebar")?.scrollTop || 0;
+  const prevMainScroll = root.querySelector(".main-area")?.scrollTop || 0;
+  const sameScreen = lastRenderedScreen === state.screen;
+  lastRenderedScreen = state.screen;
 
   const views = {
     orders: renderOrdersScreen,
@@ -1408,6 +1417,10 @@ function render(restoreRefreshFocus = false) {
     "reports-prompts": () => renderReportsPromptsScreen({ state, icon, renderShell }),
   };
   root.innerHTML = (views[state.screen] || renderOrdersScreen)();
+  const nextSidebar = root.querySelector(".sidebar");
+  const nextMain = root.querySelector(".main-area");
+  if (nextSidebar && prevSidebarScroll) nextSidebar.scrollTop = prevSidebarScroll;
+  if (nextMain) nextMain.scrollTop = sameScreen ? prevMainScroll : 0;
   bindWorkspaceEvents();
   bindReportServiceEvents({ state, supabase, feedback, loadWorkspaceData, render, openModal, closeModal, icon, waUrl });
   const showReceipts = bindReceiptFilter();
