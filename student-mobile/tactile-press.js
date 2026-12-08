@@ -239,7 +239,7 @@ export function initTactilePress() {
     const chip = e.target?.closest?.(CHIP_SELECTOR);
     if (!chip || chip.disabled) return;
     // Skip auto-confirm for async chips that drive their own pending/success/error inline text
-    if (chip.hasAttribute("data-pmethod") || chip.hasAttribute("data-tier")) return;
+    if (chip.hasAttribute("data-pmethod")) return;
     const info = getAutoChipInfo(chip);
     if (!info) return;
     pendingInline = { ...info, expiry: Date.now() + 900 };

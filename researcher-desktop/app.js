@@ -44,13 +44,6 @@ const PAYOUT_LABELS = {
   asia: "آسيا",
 };
 
-const TIER_LABELS = {
-  student: "تحدي 5 زملاء",
-  class_rep: "ممثل مرحلة",
-  college_page: "صفحة كلية",
-  alumni: "مجرّب",
-};
-
 const ORDER_FOLDERS = {
   all: { label: "كل الطلبات", count: "all", color: "#8E8E93" },
   new: { label: "طلبات جديدة", count: "newCount", color: "#A594F9" },
@@ -721,7 +714,10 @@ function renderDetailScreen() {
             <div style="padding:12px;border-radius:12px;background:var(--surface-soft);">
               <div class="row-between" style="margin-bottom:4px;">
                 <strong>المواصفات والباقة</strong>
-                <span class="badge badge-emerald">${free ? "مجاني" : fmtIQD(o.price_iqd)}</span>
+                <span class="row" style="gap:6px;">
+                  ${Number(o.referral_discount_iqd) > 0 ? `<span class="badge badge-blue">خصم دعوة -${fmtIQD(o.referral_discount_iqd)}</span>` : ""}
+                  <span class="badge badge-emerald">${free ? "مجاني" : fmtIQD(o.price_iqd)}</span>
+                </span>
               </div>
               <div class="sub" style="color:var(--ink-2);">
                 ${free ? "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة، وفهرس مقترح. التسليم Word وPDF." : `نوع البحث: ${o.research_type === "applied" ? "ميداني / تطبيقي" : o.research_type === "theoretical" ? "نظري / مكتبي" : "حسب الأنسب"} •
@@ -955,6 +951,10 @@ function renderPaymentsScreen() {
             <label for="qs-wa" style="color:#D1D1D6;">رقم واتساب الدعم (دولي)</label>
             <input id="qs-wa" class="input ltr" value="${esc(ps.whatsapp_support)}" />
           </div>
+          <div class="field">
+            <label for="qs-ref-discount" style="color:#D1D1D6;">خصم كود الدعوة لزميل الطالب (د.ع)</label>
+            <input id="qs-ref-discount" type="number" min="0" max="25000" step="1000" class="input ltr" value="${Number(ps.referral_discount_iqd ?? 5000)}" />
+          </div>
           <div class="row-between" style="margin:10px 0 12px;font-size:12px;color:#34D399;font-weight:700;">
             <label for="qs-lock">خلّي التنزيل مقفول قبل الدفع</label>
             <input type="checkbox" id="qs-lock" ${ps.lock_download_before_payment ? "checked" : ""} />
@@ -1008,7 +1008,7 @@ function renderPartnersScreen() {
               <span class="badge ${p.has_pending_payout ? "badge-amber" : "badge-emerald"}">${p.has_pending_payout ? "طلب سحب" : esc(PAYOUT_LABELS[p.payout_method] || "زين كاش")}</span>
             </span>
             <span style="display:block;font-weight:800;font-size:14.5px;">${esc(p.full_name)}</span>
-            <span class="sub" style="display:block;">${esc(TIER_LABELS[p.partner_tier] || "طالب")} • ${p.total_referrals} مسجّلين (${p.paid_referrals} مدفوع)</span>
+            <span class="sub" style="display:block;">${p.total_referrals} مسجّلين (${p.paid_referrals} مدفوع)</span>
             <span style="display:block;font-size:18px;font-weight:800;margin-top:8px;color:${active?.id === p.id ? "#34D399" : "var(--emerald)"};">${fmtIQD(p.available_iqd)}</span>
           </button>`
           )
@@ -1021,7 +1021,7 @@ function renderPartnersScreen() {
               <div class="page-head" style="margin-bottom:14px;">
                 <div>
                   <h2 class="h2" style="font-size:16px;">
-                    الطلاب اللي سجّلوا بكود <bdi class="mono" dir="ltr">${esc(active.referral_code)}</bdi> — ${esc(active.full_name)} (${esc(TIER_LABELS[active.partner_tier] || "طالب")})
+                    الطلاب اللي سجّلوا بكود <bdi class="mono" dir="ltr">${esc(active.referral_code)}</bdi> — ${esc(active.full_name)}
                   </h2>
                   <p class="sub">
                     طريقة السحب: <strong>${esc(PAYOUT_LABELS[active.payout_method] || "زين كاش")}</strong>
@@ -2244,6 +2244,8 @@ function bindWorkspaceEvents() {
   if (qrForm) {
     qrForm.onsubmit = async (e) => {
       e.preventDefault();
+      const rawDiscount = Number(document.getElementById("qs-ref-discount")?.value ?? 5000);
+      const referralDiscount = Number.isFinite(rawDiscount) ? Math.min(25000, Math.max(0, Math.round(rawDiscount))) : 5000;
       const { error } = await supabase
         .from("payment_settings")
         .update({
@@ -2251,6 +2253,7 @@ function bindWorkspaceEvents() {
           payment_methods_label: document.getElementById("qs-methods").value.trim(),
           wallet_number: document.getElementById("qs-wallet").value.trim(),
           whatsapp_support: document.getElementById("qs-wa").value.trim(),
+          referral_discount_iqd: referralDiscount,
           lock_download_before_payment: document.getElementById("qs-lock").checked,
         })
         .eq("id", 1);

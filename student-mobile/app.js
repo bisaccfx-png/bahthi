@@ -94,13 +94,6 @@ const STATUS_META = {
   completed: { label: "مكتمل ومستلم", cls: "badge-emerald", icon: "check" },
 };
 
-const PARTNER_TIERS = [
-  { id: "student", label: "تحدي 5 زملاء" },
-  { id: "class_rep", label: "ممثل مرحلة" },
-  { id: "college_page", label: "صفحة كلية" },
-  { id: "alumni", label: "مجرّب" },
-];
-
 const PAYOUT_METHODS = [
   { id: "zaincash", label: "زين كاش" },
   { id: "kicard", label: "كي كارد" },
@@ -222,10 +215,10 @@ const SCREEN_GUIDES = {
     ],
   },
   earn: {
-    title: "شلون تربح ويّانا؟",
+    title: "شلون تربح ويّانا وتفيد زملاءك؟",
     steps: [
-      "انسخ رابط دعوتك أو شاركه بكروب مرحلتك عالواتساب أو بالتليجرام.",
-      "من يدفع زميلك على طلب قدّمه برابطك، تنضاف لك 20% من قيمته. تكدر تسحب من يوصل رصيدك للحد الأدنى الظاهر بالحساب.",
+      "شارك رابطك أو كود دعوتك ويّا زميلك أو بكروب مرحلتك عالواتساب والتليجرام.",
+      "زميلك يحصل خصم فوري على بحثه من يستخدم كودك، وأول ما يدفع طلبه ينضاف لك 20% كاش برصيدك وتسحبه بأي وقت.",
     ],
   },
   "report-studio": {
@@ -302,6 +295,7 @@ const state = {
     lock_download_before_payment: true,
     min_payout_iqd: 10000,
     free_research_referrals_target: 5,
+    referral_discount_iqd: 5000,
   },
   reportStudioSettings: null,
   orders: [],
@@ -390,6 +384,34 @@ function getWhatsAppUrl(text) {
 
 function getReferralCode() {
   return state.profile?.referral_code || "";
+}
+
+function getReferralDiscountIQD() {
+  const raw = Number(state.paymentSettings?.referral_discount_iqd ?? 5000);
+  return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+}
+
+function getActiveOrderReferralCode() {
+  const myCode = (state.profile?.referral_code || "").trim().toUpperCase();
+  const candidates = [
+    state.wizard?.applied_referral_code,
+    state.profile?.referred_by_code,
+    localStorage.getItem("bahth_ref_code"),
+  ];
+  for (const raw of candidates) {
+    const clean = (raw || "").trim();
+    if (!clean) continue;
+    if (myCode && clean.toUpperCase() === myCode) continue;
+    return clean;
+  }
+  return "";
+}
+
+function getOrderPricingSummary(basePrice, hasReferral) {
+  const base = Number(basePrice) || 55000;
+  const maxDiscount = hasReferral ? getReferralDiscountIQD() : 0;
+  const discount = Math.min(maxDiscount, Math.max(base - 15000, 0));
+  return { base, discount, final: base - discount };
 }
 
 function getReferralLink(code) {
@@ -1177,9 +1199,9 @@ function renderLanding() {
         </article>` : ""}
         <article class="landing-extra">
           <span class="landing-extra-icon tabular-num">20%</span>
-          <h3 class="h3">اربح ويّانا</h3>
-          <p class="sub">من يطلب زميلك برابطك ويدفع، يوصلك 20% من قيمة طلبه. إذا 5 زملاء اختاروا باقة بنفس سعر باقتك ودفعوا، أرباحك تغطّي سعر بحثك كلّه.</p>
-          <p class="sub">تكدر تسحب أرباحك بزين كاش، كي كارد، ماستر كارد أو آسيا.</p>
+          <h3 class="h3">خصم لزميلك + ربح 20% إلك</h3>
+          <p class="sub">شارك كودك ويّا زملائك: زميلك يحصل <strong>خصم فوري ${fmtIQD(getReferralDiscountIQD())}</strong> على بحثه، وإنت يوصلك 20% كاش من قيمة طلبه. إذا 5 زملاء طلبوا من رابطك، أرباحك تغطّي سعر بحثك كلّه.</p>
+          <p class="sub">تسحب أرباحك بزين كاش، كي كارد، ماستر كارد أو آسيا.</p>
           <button type="button" class="btn landing-outline" id="land-go-earn">${state.user ? "شوف كود دعوتك" : "ادخل حتى تشوف كود دعوتك"}</button>
         </article>
       </div>
@@ -1235,7 +1257,7 @@ function renderAuth() {
       ${
         savedRef && isSignup
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);padding:10px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#007A5B;">${icon("check")} ضفنا كود الدعوة من الرابط: <bdi class="mono" dir="ltr">${esc(savedRef)}</bdi></div>
+              <div style="font-size:12px;font-weight:700;color:#007A5B;">${icon("check")} ضفنا كود الدعوة <bdi class="mono" dir="ltr">${esc(savedRef)}</bdi> — إلك خصم فوري ${fmtIQD(getReferralDiscountIQD())} على بحثك الكامل!</div>
              </div>`
           : ""
       }
@@ -1265,9 +1287,9 @@ function renderAuth() {
             <input id="a-uni" class="input" placeholder="مثال: جامعة بغداد / تكريت" />
           </div>
           <div class="field">
-            <label for="a-ref">كود الدعوة (اختياري)</label>
+            <label for="a-ref">كود الدعوة من صديق (اختياري — خصم ${fmtIQD(getReferralDiscountIQD())})</label>
             <input id="a-ref" class="input mono" dir="ltr" value="${esc(savedRef)}" placeholder="B-001" spellcheck="false" autocapitalize="characters" aria-describedby="a-ref-hint" />
-            <small class="sub" id="a-ref-hint">تكدر تكتب الكود كامل أو تكتب الرقم بس.</small>
+            <small class="sub" id="a-ref-hint">إذا عندك كود من زميل، اكتبه حتى ينخصم ${fmtIQD(getReferralDiscountIQD())} تلقائياً من سعر بحثك.</small>
           </div>
           `
             : `
@@ -1841,13 +1863,38 @@ function renderWizard4() {
           <span style="font-weight:800;font-size:13.5px;">${isQuick ? "تفاصيل التقديم السريع" : "تفاصيل البحث"}</span>
           <button class="back-btn" data-go="${isQuick ? "wizard-2b" : "wizard-2a"}">تعديل</button>
         </div>
+        ${(() => {
+          const activeRef = getActiveOrderReferralCode();
+          const pricing = getOrderPricingSummary(w.price_iqd, Boolean(activeRef));
+          return `
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
           <div>العنوان: <strong style="color:var(--ink);">${esc(w.title || "تقديم سريع: نقترح لك 3 عناوين")}</strong></div>
-          <div>النوع: ${rtypeLabel} • <strong>${w.pages_count} صفحة</strong> • السعر: <strong style="color:#007A5B;">${fmtIQD(w.price_iqd)}</strong></div>
+          <div>النوع: ${rtypeLabel} • <strong>${w.pages_count} صفحة</strong> • السعر: ${
+            pricing.discount > 0
+              ? `<span style="text-decoration:line-through;opacity:0.6;margin-inline-end:6px;">${fmtIQD(pricing.base)}</span><strong style="color:#007A5B;">${fmtIQD(pricing.final)}</strong>`
+              : `<strong style="color:#007A5B;">${fmtIQD(pricing.base)}</strong>`
+          }</div>
           <div>اللغة: ${esc(w.language)} • موعد التسليم: ${esc(w.due_date || "خلال 2–5 أيام")}</div>
           ${isQuick ? `<div>رقم واتساب: <bdi>${esc(w.whatsapp_phone)}</bdi></div>` : ""}
           ${w.attachmentName ? `<div>المرفق: ${icon("paperclip")} ${esc(w.attachmentName)}</div>` : ""}
         </div>
+        ${
+          activeRef && pricing.discount > 0
+            ? `<div class="earn-ref-applied">
+                <span>${icon("check")} تم تطبيق كود الدعوة <bdi class="mono" dir="ltr">${esc(activeRef)}</bdi> — خصم فوري <strong>${fmtIQD(pricing.discount)}</strong></span>
+                ${state.wizard.applied_referral_code ? `<button type="button" class="back-btn" id="w4-ref-clear" style="font-size:11.5px;">إزالة</button>` : ""}
+               </div>`
+            : getReferralDiscountIQD() > 0
+              ? `<div class="earn-ref-box">
+                  <label for="w4-ref-input" style="font-size:12px;font-weight:700;color:var(--ink);display:block;margin-bottom:6px;">عندك كود دعوة من صديق؟ احصل على خصم فوري ${fmtIQD(getReferralDiscountIQD())}</label>
+                  <div class="row" style="gap:8px;">
+                    <input id="w4-ref-input" class="input mono" dir="ltr" placeholder="مثال: B-001" spellcheck="false" autocapitalize="characters" style="flex:1;min-height:40px;" />
+                    <button type="button" class="btn btn-sm btn-emerald" id="w4-ref-apply" style="width:auto;min-height:40px;padding:0 14px;">تطبيق</button>
+                  </div>
+                 </div>`
+              : ""
+        }`;
+        })()}
       </div>
 
       <div class="card" style="background:var(--surface-soft);">
@@ -2177,18 +2224,17 @@ function renderOrderUnlocked() {
 
       <div class="card-dark">
         <span class="badge badge-emerald">اربح ويّانا 20%</span>
-        <h3 class="h3" style="color:#fff;margin-top:8px;">شارك رابطك واربح ويّانا</h3>
-        <p class="sub" style="margin:4px 0 12px;">من يدفع زميل طلبه برابطك، يوصلك 20% من قيمته.</p>
+        <h3 class="h3" style="color:#fff;margin-top:8px;">هديّة لزملائك وربح 20% إلك</h3>
+        <p class="sub" style="margin:4px 0 12px;">زميلك يحصل خصم فوري ${fmtIQD(getReferralDiscountIQD())} بكودك، وإنت يوصلك 20% كاش أول ما يدفع طلبه.</p>
         <button class="btn btn-emerald" data-go="earn">شوف كود دعوتك</button>
       </div>
     </div>
   `;
 }
 
-// SCREEN 12: EARN 20% IQD PARTNERS
+// SCREEN 12: EARN 20% IQD PARTNERS (DUAL-SIDED REWARD: FRIEND DISCOUNT + 20% CASH)
 function renderEarn() {
   const pt = state.partner || {
-    partner_tier: state.profile?.partner_tier || "student",
     payout_method: state.profile?.payout_method || "zaincash",
     payout_account: state.profile?.payout_account || "",
     available_iqd: 0,
@@ -2201,10 +2247,16 @@ function renderEarn() {
   };
   const target = state.paymentSettings.free_research_referrals_target || 5;
   const minPayout = state.paymentSettings.min_payout_iqd || 10000;
+  const friendDiscount = getReferralDiscountIQD();
   const pct = Math.min(100, Math.round((pt.paid_referrals_count / target) * 100));
   const code = getReferralCode();
   const refUrl = code ? getReferralLink(code) : "";
-  const shareText = `استخدم كودي (${code}) ببحثي. فريق مختص يجهّز بحث تخرّجك وتشوفه قبل لا تدفع: ${refUrl}`;
+  const shareText = friendDiscount > 0
+    ? `هلا، جرب منصة بحثي لبحث التخرّج — تشوف بحثك كامل بالمعاينة قبل لا تدفع، وبكودي (${code}) تحصل خصم فوري ${fmtIQD(friendDiscount)} على بحثك:\n${refUrl}`
+    : `استخدم كودي (${code}) ببحثي. فريق مختص يجهّز بحث تخرّجك وتشوفه قبل لا تدفع:\n${refUrl}`;
+  const groupTemplate = friendDiscount > 0
+    ? `السلام عليكم شباب 👋\nإذا أحد محتار ببحث التخرّج أو يريد يرتّب تقرير جامعي جاهز، جربوا منصة بحثي — الحلو بيهم تگدر تشوف البحث كامل بالمعاينة قبل لا تدفع دينار، وتعديلات المشرف مجانية.\nاستخدموا كودي (${code}) حتى تحصلون خصم فوري ${fmtIQD(friendDiscount)} على البحث:\n${refUrl}`
+    : `السلام عليكم شباب 👋\nإذا أحد محتاج بحث تخرّج أو تقرير جامعي مرتّب، جربوا منصة بحثي — تشوف بحثك كامل قبل لا تدفع.\nكودي (${code}):\n${refUrl}`;
   const copyButtons = code ? `
     <div class="row flick-referral-actions">
       <button type="button" class="pill-btn pill-btn-emerald" data-copy-ref="code">انسخ الكود</button>
@@ -2220,10 +2272,27 @@ function renderEarn() {
     ${renderTopbar({ title: "اربح ويّانا 20%", backScreen: "home", backLabel: "الرئيسية", guideKey: "earn" })}
     <div class="page-pad">
       ${renderFlickCard("earn-card", "رصيد الدعوات", `
-        <span class="badge badge-emerald" id="earn-card-title">اربح ويّانا 20% بالدينار العراقي</span>
+        <span class="badge badge-emerald" id="earn-card-title">${
+          friendDiscount > 0
+            ? `خصم ${fmtIQD(friendDiscount)} لصديقك + أرباح 20% إلك`
+            : "اربح ويّانا 20% بالدينار العراقي"
+        }</span>
         <div style="font-size:12px;color:#A1A1A6;margin-top:10px;">رصيدك المتاح للسحب (د.ع)</div>
         <div style="font-size:32px;font-weight:800;color:#fff;margin-top:2px;">${fmtIQD(pt.available_iqd)}</div>
         ${pt.pending_payout_iqd > 0 ? `<div style="font-size:11.5px;color:#FBBF24;">دا يتحوّل: ${fmtIQD(pt.pending_payout_iqd)}</div>` : ""}
+
+        ${friendDiscount > 0 ? `
+        <div class="earn-dual-grid">
+          <div class="earn-dual-tile">
+            <span class="earn-dual-label">هديّة لزميلك</span>
+            <strong class="earn-dual-val">خصم ${fmtIQD(friendDiscount)}</strong>
+          </div>
+          <div class="earn-dual-tile">
+            <span class="earn-dual-label">ربحك الكاش</span>
+            <strong class="earn-dual-val">20% من طلبه</strong>
+          </div>
+        </div>` : ""}
+
         <div class="progress-track" style="margin:12px 0 6px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
         <div style="font-size:11.5px;color:#D1D1D6;margin-bottom:14px;">
           ${pt.paid_referrals_count} من ${target} زملاء دفعوا طلباتهم من رابطك (${pct}%)
@@ -2242,11 +2311,44 @@ function renderEarn() {
         <div class="flick-referral-code">
           <span class="sub">كود دعوتك</span>
           <strong><bdi class="mono" dir="ltr">${esc(code || "—")}</bdi></strong>
-          <span class="sub">${pt.paid_referrals_count} من ${target} زملاء دفعوا طلباتهم من رابطك (${pct}%)</span>
+          <span class="sub">${
+            friendDiscount > 0
+              ? `زميلك يحصل خصم ${fmtIQD(friendDiscount)} وإنت تربح 20% كاش`
+              : `${pt.paid_referrals_count} من ${target} زملاء دفعوا طلباتهم من رابطك (${pct}%)`
+          }</span>
         </div>
         ${copyButtons}
         ${shareButtons}
       `)}
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h3 class="h3">شلون تفيد زميلك وتربح بسرعة؟</h3>
+          <span class="badge badge-emerald">ربح للطرفين</span>
+        </div>
+        <div class="earn-steps">
+          <div class="earn-step">
+            <span class="earn-step-num">1</span>
+            <div><strong>دزّ الكود لزميلك أو لكروب الشعبة</strong><div class="sub">بدون إحراج — لأنك دا تنطيه خصم حقيقي ومباشر.</div></div>
+          </div>
+          <div class="earn-step">
+            <span class="earn-step-num">2</span>
+            <div><strong>زميلك يحصل خصم فوري ${fmtIQD(friendDiscount)}</strong><div class="sub">ينخصم تلقائياً من سعر بحثه ويشوف المعاينة قبل الدفع.</div></div>
+          </div>
+          <div class="earn-step">
+            <span class="earn-step-num">3</span>
+            <div><strong>يوصلك 20% كاش بحسابك</strong><div class="sub">أول ما يدفع زميلك، ينضاف رصيدك وتكدر تسحبه فوراً.</div></div>
+          </div>
+        </div>
+        ${code ? `
+        <div class="earn-template-box">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:12px;font-weight:800;color:var(--ink);">رسالة جاهزة لكروب الشعبة أو صديقك</span>
+            <button type="button" class="pill-btn pill-btn-blue" id="copy-earn-template-btn" data-template="${esc(groupTemplate)}">انسخ الرسالة</button>
+          </div>
+          <p class="earn-template-text">${esc(groupTemplate)}</p>
+        </div>` : ""}
+      </div>
 
       <form id="payout-form" class="card">
         <h3 class="h3" style="margin-bottom:10px;">اسحب أرباحك</h3>
@@ -2269,21 +2371,12 @@ function renderEarn() {
       </form>
 
       <div class="card">
-        <div style="font-weight:800;font-size:13px;margin-bottom:8px;">نوع حساب الشراكة</div>
-        <div class="grid-4">
-          ${PARTNER_TIERS.map(
-            (t) => `<button type="button" class="choice-chip ${pt.partner_tier === t.id ? "active" : ""}" style="padding:8px 4px;font-size:11px;" data-tier="${t.id}">${t.label}</button>`
-          ).join("")}
-        </div>
-      </div>
-
-      <div class="card">
         <h3 class="h3" style="margin-bottom:8px;">سجل أرباحك</h3>
         ${
           pt.commissions.length === 0
             ? `<div style="text-align:center;padding:12px 6px;color:var(--ink-2);font-size:12.5px;">
                 <div style="font-weight:700;color:var(--ink);margin-bottom:4px;">بعد ما عندك أرباح</div>
-                شارك الرابط ويّا زملائك. تنضاف عمولتك هنانا من يدفعون طلباتهم.
+                انسخ الرسالة الجاهزة أو رابطك وشاركه ويّا زملائك، وأول ما يدفعون طلباتهم تنزل أرباحك هنانا.
                </div>`
             : `<div class="stack-8">${pt.commissions
                 .map(
@@ -2876,7 +2969,7 @@ function bindEvents() {
           attachment_path = path;
         }
 
-        const savedRef = localStorage.getItem("bahth_ref_code") || null;
+        const savedRef = getActiveOrderReferralCode() || null;
         const { data: order, error } = await supabase
           .from("research_orders")
           .insert({
@@ -3060,6 +3153,45 @@ function bindEvents() {
   const unlockedRev = document.getElementById("unlocked-rev-btn");
   if (unlockedRev) unlockedRev.onclick = () => { const o = getSelectedOrder(); if (o) openFreeRevisionModal(o, unlockedRev); };
 
+  // WIZARD 4 REFERRAL CODE APPLY / CLEAR
+  const w4RefApply = document.getElementById("w4-ref-apply");
+  if (w4RefApply) {
+    w4RefApply.onclick = async () => {
+      const input = document.getElementById("w4-ref-input");
+      const raw = input?.value.trim() || "";
+      if (!raw) return feedback.fields([[input, "اكتب كود الدعوة بالبداية"]]);
+      w4RefApply.disabled = true;
+      w4RefApply.textContent = "دا نتحقّق…";
+      try {
+        const { data, error } = await supabase.rpc("validate_referral_code", { p_code: raw });
+        if (error) throw error;
+        if (!data?.valid) {
+          const msg = data?.reason === "self" ? "ما تكدر تستخدم كودك الشخصي" : "الكود مو صحيح، تأكّد منه وجرّب مرة ثانية";
+          feedback.fields([[input, msg]]);
+          w4RefApply.disabled = false;
+          w4RefApply.textContent = "تطبيق";
+          return;
+        }
+        state.wizard.applied_referral_code = data.canonical_code;
+        localStorage.setItem("bahth_ref_code", data.canonical_code);
+        render();
+        feedback.success(document.querySelector(".earn-ref-applied"), `تفعّل خصم ${fmtIQD(data.discount_iqd)} بكود ${data.canonical_code}!`);
+      } catch {
+        feedback.error(w4RefApply, "ما كدرنا نتحقّق من الكود هسّه.", () => w4RefApply.click());
+        w4RefApply.disabled = false;
+        w4RefApply.textContent = "تطبيق";
+      }
+    };
+  }
+  const w4RefClear = document.getElementById("w4-ref-clear");
+  if (w4RefClear) {
+    w4RefClear.onclick = () => {
+      state.wizard.applied_referral_code = "";
+      localStorage.removeItem("bahth_ref_code");
+      render();
+    };
+  }
+
   // EARN 20%
   document.querySelectorAll("[data-copy-ref]").forEach((copyRef) => {
     copyRef.onclick = () => {
@@ -3067,21 +3199,13 @@ function bindEvents() {
       if (code) feedback.copy(copyRef, copyRef.dataset.copyRef === "code" ? code : getReferralLink(code));
     };
   });
-  document.querySelectorAll("[data-tier]").forEach((b) => {
-    b.onclick = async () => {
-      const tier = b.dataset.tier;
-      flashInlineChipStatus(b, { label: "دا نحفظ…", tone: "pending", duration: 0 });
-      const { error } = await supabase.from("profiles").update({ partner_tier: tier }).eq("id", state.user.id);
-      await loadUserData();
-      render();
-      const choice = document.querySelector(`[data-tier="${CSS.escape(tier)}"]`);
-      if (error) {
-        flashInlineChipStatus(choice, { label: "حاول ثانية", tone: "error", duration: 2000 });
-      } else {
-        flashInlineChipStatus(choice, { label: "انحفظت", tone: "success", duration: 1400 });
-      }
+  const copyEarnTpl = document.getElementById("copy-earn-template-btn");
+  if (copyEarnTpl) {
+    copyEarnTpl.onclick = () => {
+      const text = copyEarnTpl.dataset.template || "";
+      if (text) feedback.copy(copyEarnTpl, text);
     };
-  });
+  }
   document.querySelectorAll("[data-pmethod]").forEach((b) => {
     b.onclick = async () => {
       const m = b.dataset.pmethod;
