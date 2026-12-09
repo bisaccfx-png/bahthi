@@ -41,7 +41,7 @@ Apple-inspired editorial clarity tailored for Iraqi undergraduate graduation res
 
 ## 4. Component Stylings
 
-- **Primary Dual-Service Cards (`.service-focus-card`):** Side-by-side 2-column comparison on desktop (`>=760px`), stacked on mobile, giving equal visual authority to **سوي 6 صفحات من بحثك مجاناً** (Emerald accent, `0 د.ع`) and **إعداد بحث كامل** (Action Blue accent, `تبدي من 35,000 د.ع`).
+- **Primary Dual-Service Cards (`.service-focus-card`):** Side-by-side 2-column comparison on desktop (`>=760px`), stacked on mobile, giving equal visual authority to **سوي 6 صفحات من بحثك مجاناً** (Emerald accent, `0 د.ع`) and **إعداد بحث كامل** (Action Blue accent, `تبدي من 40,000 د.ع`).
 - **Buttons (`.btn`, `.pill-btn`):** `min-height: 44px`, explicit transitions (`background-color, border-color, color, opacity, transform`), visible `:focus-visible` ring (`2px solid var(--blue)`).
 - **Procedural 3D Hero Showcase (`hero-3d-thesis.js`):** Code-only Three.js procedural graduation thesis volume + beveled mortarboard + swinging gold tassel (`ExtrudeGeometry`, `LatheGeometry`, `TubeGeometry`, `CanvasTexture` paper/linen bump maps), pointer-interactive with `prefers-reduced-motion` single-frame fallback.
 - **Browser Surfaces:** Custom `::selection`, styled scrollbars, explicit `color-scheme`, dynamic `<meta name="theme-color">`, `overscroll-behavior: contain` on modals, `touch-action: manipulation`.

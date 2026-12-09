@@ -306,7 +306,7 @@
       "click",
       (e) => {
         const target = e.target.closest(
-          "[data-disc], [data-rtype], [data-pages], [data-qassist], [data-tog], [data-pmethod], [data-faq]"
+          "[data-disc], [data-pages], [data-qassist], [data-tog], [data-pmethod], [data-faq]"
         );
         if (!target) return;
 
@@ -316,8 +316,6 @@
         }
         if (target.hasAttribute("data-disc")) {
           lastInteraction = { type: "chip", selector: `[data-disc="${CSS.escape(target.dataset.disc)}"]`, time: Date.now() };
-        } else if (target.hasAttribute("data-rtype")) {
-          lastInteraction = { type: "chip", selector: `[data-rtype="${CSS.escape(target.dataset.rtype)}"]`, time: Date.now() };
         } else if (target.hasAttribute("data-pages")) {
           lastInteraction = { type: "pages", selector: `[data-pages="${CSS.escape(target.dataset.pages)}"]`, time: Date.now() };
         } else if (target.hasAttribute("data-qassist")) {

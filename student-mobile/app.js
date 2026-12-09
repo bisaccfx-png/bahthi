@@ -119,124 +119,139 @@ const FAQS = [
     a: "من تدخل لحسابك، تلكى الكود والرابط بقسم «اربح ويّانا». من يدفع زميلك على طلب قدّمه برابطك، تنضاف عمولتك بالدينار العراقي.",
   },
   {
+    q: "شلون ينحسب سعر البحث حسب عدد الصفحات أو المتطلبات؟",
+    a: "للأبحاث من 20 إلى 35 صفحة، السعر ثابت وواضح حسب الباقة وتشوفه فوراً بحاسبة الأسعار قبل الطلب. وإذا بحثك يحتاج أكثر من 35 صفحة أو متطلبات خاصة من المشرف، نحدد لك السعر النهائي بدقة ونتفق عليه قبل البدء.",
+  },
+  {
     q: "إذا المشرف طلب تعديل، أدفع عليه؟",
     a: "لا، تكدر تطلب تعديل مجاناً قبل الاستلام أو بعده، لحد ما يعتمد المشرف البحث.",
   },
 ];
 
-const SCREEN_GUIDES = {
-  landing: {
-    title: "شلون تستخدم منصة بحثي؟",
-    badge: "شرح ببيانات تجريبية",
-    doneLabel: "تمام، كمّل",
-    steps: [
-      "قدّم طلبك واختار الباقة حسب عدد الصفحات. الأسعار تبدي من 35,000 د.ع وما تدفع شي بالبداية.",
-      "فريقنا الأكاديمي يشتغل على بحثك خلال 2–5 أيام، وتتابع ويّانا عالواتساب.",
-      "من يجهز البحث، شوفه كلّه داخل «بحوثي». بعدها ادفع بالباركود وارفع الوصل حتى تنزّل Word وPDF.",
-    ],
-  },
-  auth: {
-    title: "شلون تدخل أو تسوّي حساب؟",
-    steps: [
-      "اكتب اسمك الثلاثي وجامعتك مرة وحدة، ونضيفها لغلاف بحثك بكل طلب.",
-      "إذا دخلت من رابط زميلك، نحفظ كود دعوته تلقائياً.",
-      "تابع طلباتك وملفاتك من «بحوثي».",
-    ],
-  },
-  home: {
-    title: "شنو يطلع لك بالرئيسية؟",
-    steps: [
-      "من «اطلب إعداد بحث كامل» قدّم بعنوانك أو خلّي الباحث يقترح لك عناوين.",
-      "من «بحوثي» تابع طلباتك وافتح المعاينة ونزّل الملفات من تجهز.",
-      "من «اربح ويّانا» تشوف كود دعوتك ورصيدك.",
-    ],
-  },
-  "wizard-1": {
-    title: "شلون تعبي بيانات الغلاف؟",
-    steps: [
-      "اختار تخصصك واكتب جامعتك وكليتك وقسمك واسم المشرف حتى نجهّز الغلاف.",
-      "إذا عندك عنوان جاهز، اختار «عندي عنوان». وإذا بعدك ما مختار، اضغط «ما عندي عنوان».",
-    ],
-  },
-  "wizard-2a": {
-    title: "شلون تحدد تفاصيل بحثك؟",
-    steps: [
-      "اكتب عنوانك واختار بحث عملي أو نظري، أو خلّي الباحث يختار الأنسب.",
-      "اختار عدد الصفحات، ويطلع لك السعر بالدينار العراقي.",
-    ],
-  },
-  "wizard-2b": {
-    title: "شلون تقدّم إذا ما عندك عنوان؟",
-    steps: [
-      "إذا عندك فكرة، اكتبها. اكتب رقم واتساب حتى نكدر نتواصل وياك.",
-      "من يوصل الطلب للباحث، يتواصل وياك ويقترح عليك 3 عناوين.",
-    ],
-  },
-  "wizard-3": {
-    title: "شنو تكدر تضيف للطلب؟",
-    steps: [
-      "اكتب رقم واتساب للمتابعة. باقي التفاصيل والمرفقات تكدر تخليها فارغة.",
-      "إذا عندك دليل قسم أو خطة من المشرف، ارفعها PDF أو Word حتى توصل للباحث ويّا الطلب.",
-    ],
-  },
-  "wizard-4": {
-    title: "راجع طلبك قبل لا تدزّه",
-    steps: [
-      "راجع بيانات الغلاف وتفاصيل البحث قبل الإرسال.",
-      "من تدزّ الطلب يطلع لك رقمه حتى تتابعه من «بحوثي».",
-    ],
-  },
-  preview: {
-    title: "شلون تشوف بحثك قبل الدفع؟",
-    steps: [
-      "من يجهز البحث، تكدر تراجعه بالمعاينة المحمية. يطلع رقم طلبك على الصفحات.",
-      "تكدر تنزّل Word وPDF من يراجع الباحث الوصل ويأكد الدفع.",
-    ],
-  },
-  payment: {
-    title: "شلون تدفع وترفع الوصل؟",
-    steps: [
-      "امسح باركود الدفع وحوّل المبلغ اللي يطلع لك.",
-      "ارفع صورة واضحة للوصل ودزّها. من يتأكد الدفع، ينفتح تنزيل Word وPDF.",
-    ],
-  },
-  "order-unlocked": {
-    title: "شلون تنزّل البحث أو تطلب تعديل؟",
-    steps: [
-      "نزّل Word إذا تحتاج نسخة تكدر تعدّل عليها، أو PDF إذا تريد تطبعها.",
-      "إذا المشرف طلب تعديل، اضغط «اطلب تعديل مجاني» ودزّ ملاحظاته للباحث.",
-    ],
-  },
-  "free-6pages": {
-    title: "شلون تطلب 6 صفحات مجاناً؟",
-    steps: [
-      "اكتب اسمك وجامعتك وعنوان بحثك ورقم واتساب للمتابعة.",
-      "الباحث يجهّز لك الغلاف والآية والإهداء والشكر والمقدمة والفهرس ويسلّمها Word وPDF مجاناً.",
-    ],
-  },
-  earn: {
-    title: "شلون تربح ويّانا وتفيد زملاءك؟",
-    steps: [
-      "شارك رابطك أو كود دعوتك ويّا زميلك أو بكروب مرحلتك عالواتساب والتليجرام.",
-      "من يدفع زميلك طلبه، تنضاف إلك عمولة 20%. تكدر تسحبها من يوصل رصيدك للحد المطلوب.",
-    ],
-  },
-  "report-studio": {
-    title: "شلون تسوّي تقريرك بغلاف جامعي؟",
-    steps: [
-      "الصق التقرير اللي جبته من Gemini أو ChatGPT، أو افتحهم مباشرة من الأزرار الجاهزة.",
-      "عبّي بيانات الغلاف (جامعتك، قسمك، العنوان، اسمك، والمشرف) وتكدر تبدّل الشعار براحتك.",
-      "اضغط «حفظ PDF» أو «نزّل Word» ويصير تقريرك جاهز للطباعة والتعديل.",
-    ],
-  },
-  "my-reports": {
-    title: "شنو تلكى بقسم تقاريري؟",
-    steps: [
-      "اضغط «سوّي تقرير جديد» حتى تضيف غلاف جامعي لتقريرك.",
-      "من تحفظ PDF أو تنزّل Word، تلكى تقريرك هنانا وتكدر تعدّل عليه.",
-    ],
-  },
-};
+function getStartingPriceIQD() {
+  const prices = (state.packages || [])
+    .map((pkg) => Number(pkg.price_iqd))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  return prices.length ? Math.min(...prices) : 40000;
+}
+
+function getScreenGuide(key) {
+  const startPrice = fmtIQD(getStartingPriceIQD());
+  const guides = {
+    landing: {
+      title: "شلون تستخدم منصة بحثي؟",
+      badge: "شرح ببيانات تجريبية",
+      doneLabel: "تمام، كمّل",
+      steps: [
+        `احسب سعر بحثك حسب عدد الصفحات أو اختار الباقة المناسبة. الأسعار تبدي من ${startPrice} وما تدفع شي بالبداية.`,
+        "فريقنا الأكاديمي يشتغل على بحثك خلال 2–5 أيام، وتتابع ويّانا عالواتساب.",
+        "من يجهز البحث، شوفه كلّه داخل «بحوثي». بعدها ادفع بالباركود وارفع الوصل حتى تنزّل Word وPDF.",
+      ],
+    },
+    auth: {
+      title: "شلون تدخل أو تسوّي حساب؟",
+      steps: [
+        "اكتب اسمك الثلاثي وجامعتك مرة وحدة، ونضيفها لغلاف بحثك بكل طلب.",
+        "إذا دخلت من رابط زميلك، نحفظ كود دعوته تلقائياً.",
+        "تابع طلباتك وملفاتك من «بحوثي».",
+      ],
+    },
+    home: {
+      title: "شنو يطلع لك بالرئيسية؟",
+      steps: [
+        "من «اطلب إعداد بحث كامل» قدّم بعنوانك أو خلّي الباحث يقترح لك عناوين.",
+        "من «بحوثي» تابع طلباتك وافتح المعاينة ونزّل الملفات من تجهز.",
+        "من «اربح ويّانا» تشوف كود دعوتك ورصيدك.",
+      ],
+    },
+    "wizard-1": {
+      title: "شلون تعبي بيانات الغلاف؟",
+      steps: [
+        "اختار تخصصك واكتب جامعتك وكليتك وقسمك واسم المشرف حتى نجهّز الغلاف.",
+        "إذا عندك عنوان جاهز، اختار «عندي عنوان». وإذا بعدك ما مختار، اضغط «ما عندي عنوان».",
+      ],
+    },
+    "wizard-2a": {
+      title: "شلون تحدد تفاصيل بحثك؟",
+      steps: [
+        "اكتب عنوان بحثك واختار اللغة وترتيب المباحث المناسب لقسمك.",
+        "اختار عدد الصفحات، ويطلع لك السعر بالدينار العراقي مباشرة قبل إرسال الطلب.",
+      ],
+    },
+    "wizard-2b": {
+      title: "شلون تقدّم إذا ما عندك عنوان؟",
+      steps: [
+        "إذا عندك فكرة، اكتبها. اكتب رقم واتساب حتى نكدر نتواصل وياك.",
+        "من يوصل الطلب للباحث، يتواصل وياك ويقترح عليك 3 عناوين.",
+      ],
+    },
+    "wizard-3": {
+      title: "شنو تكدر تضيف للطلب؟",
+      steps: [
+        "اكتب رقم واتساب للمتابعة. باقي التفاصيل والمرفقات تكدر تخليها فارغة.",
+        "إذا عندك دليل قسم أو خطة من المشرف، ارفعها PDF أو Word حتى توصل للباحث ويّا الطلب.",
+      ],
+    },
+    "wizard-4": {
+      title: "راجع طلبك قبل لا تدزّه",
+      steps: [
+        "راجع بيانات الغلاف وتفاصيل البحث وعدد الصفحات والسعر قبل الإرسال.",
+        "من تدزّ الطلب يطلع لك رقمه حتى تتابعه من «بحوثي».",
+      ],
+    },
+    preview: {
+      title: "شلون تشوف بحثك قبل الدفع؟",
+      steps: [
+        "من يجهز البحث، تكدر تراجعه بالمعاينة المحمية. يطلع رقم طلبك على الصفحات.",
+        "تكدر تنزّل Word وPDF من يراجع الباحث الوصل ويأكد الدفع.",
+      ],
+    },
+    payment: {
+      title: "شلون تدفع وترفع الوصل؟",
+      steps: [
+        "امسح باركود الدفع وحوّل المبلغ اللي يطلع لك.",
+        "ارفع صورة واضحة للوصل ودزّها. من يتأكد الدفع، ينفتح تنزيل Word وPDF.",
+      ],
+    },
+    "order-unlocked": {
+      title: "شلون تنزّل البحث أو تطلب تعديل؟",
+      steps: [
+        "نزّل Word إذا تحتاج نسخة تكدر تعدّل عليها، أو PDF إذا تريد تطبعها.",
+        "إذا المشرف طلب تعديل، اضغط «اطلب تعديل مجاني» ودزّ ملاحظاته للباحث.",
+      ],
+    },
+    "free-6pages": {
+      title: "شلون تطلب 6 صفحات مجاناً؟",
+      steps: [
+        "اكتب اسمك وجامعتك وعنوان بحثك ورقم واتساب للمتابعة.",
+        "الباحث يجهّز لك الغلاف والآية والإهداء والشكر والمقدمة والفهرس ويسلّمها Word وPDF مجاناً.",
+      ],
+    },
+    earn: {
+      title: "شلون تربح ويّانا وتفيد زملاءك؟",
+      steps: [
+        "شارك رابطك أو كود دعوتك ويّا زميلك أو بكروب مرحلتك عالواتساب والتليجرام.",
+        "من يدفع زميلك طلبه، تنضاف إلك عمولة 20%. تكدر تسحبها من يوصل رصيدك للحد المطلوب.",
+      ],
+    },
+    "report-studio": {
+      title: "شلون تسوّي تقريرك بغلاف جامعي؟",
+      steps: [
+        "الصق التقرير اللي جبته من Gemini أو ChatGPT، أو افتحهم مباشرة من الأزرار الجاهزة.",
+        "عبّي بيانات الغلاف (جامعتك، قسمك، العنوان، اسمك، والمشرف) وتكدر تبدّل الشعار براحتك.",
+        "اضغط «حفظ PDF» أو «نزّل Word» ويصير تقريرك جاهز للطباعة والتعديل.",
+      ],
+    },
+    "my-reports": {
+      title: "شنو تلكى بقسم تقاريري؟",
+      steps: [
+        "اضغط «سوّي تقرير جديد» حتى تضيف غلاف جامعي لتقريرك.",
+        "من تحفظ PDF أو تنزّل Word، تلكى تقريرك هنانا وتكدر تعدّل عليه.",
+      ],
+    },
+  };
+  return guides[key] || guides.home;
+}
 
 // ============================================================================
 // 3. APP STATE
@@ -246,9 +261,9 @@ const state = {
   user: null,
   profile: null,
   packages: [
-    { id: "pkg_20", pages: 20, price_iqd: 35000, label_ar: "20 صفحة", subtitle_ar: "بحث مختصر • Word+PDF", is_popular: false },
-    { id: "pkg_30", pages: 30, price_iqd: 50000, label_ar: "30 صفحة", subtitle_ar: "بحث قياسي • Word+PDF", is_popular: false },
-    { id: "pkg_35", pages: 35, price_iqd: 55000, label_ar: "35 صفحة — الباقة القياسية", subtitle_ar: "تُدفع بعد المعاينة فقط", is_popular: true },
+    { id: "pkg_20", pages: 20, price_iqd: 40000, label_ar: "20 صفحة", subtitle_ar: "بحث مختصر · 4 مباحث ومصادر موثّقة", is_popular: true },
+    { id: "pkg_30", pages: 30, price_iqd: 50000, label_ar: "30 صفحة", subtitle_ar: "بحث متكامل · الأنسب لأغلب الكليات", is_popular: false },
+    { id: "pkg_35", pages: 35, price_iqd: 55000, label_ar: "35 صفحة", subtitle_ar: "بحث موسّع · تفصيل ومصادر أكثر", is_popular: false },
   ],
   services: [
     {
@@ -274,10 +289,10 @@ const state = {
       subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 35 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
       badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
       cta_label_ar: "اطلب إعداد بحث كامل",
-      price_label_ar: "تبدي من 35,000 د.ع",
+      price_label_ar: "تبدي من 40,000 د.ع",
       highlights: [
         "معاينة كاملة لبحثك قبل دفع أي دينار",
-        "بحث عملي أو نظري بـ 4 مباحث ومصادر موثّقة",
+        "بحث أكاديمي متكامل بمباحث مرتّبة ومصادر موثّقة",
         "تسليم Word قابل للتعديل + PDF جاهز للطباعة",
         "تعديلات مجانية مستمرة لحد موافقة المشرف",
       ],
@@ -310,6 +325,11 @@ const state = {
   openFaq: -1,
   busy: false,
   realtimeChannel: null,
+  landingCalc: {
+    pages: 20,
+    mode: "full",
+    hasReferral: Boolean(localStorage.getItem("bahth_ref_code")),
+  },
   wizard: defaultWizard(),
 };
 
@@ -330,13 +350,13 @@ function defaultWizard() {
     academic_year: "2026 - 2027",
     title: "",
     quick_idea: "",
-    research_type: "applied",
-    pages_count: 35,
-    price_iqd: 55000,
+    research_type: "auto",
+    pages_count: 20,
+    price_iqd: 40000,
     language: "العربية",
     due_date: d,
-    chapters_structure: "4 مباحث (قياسي)",
-    methodology: "المنهج الوصفي التحليلي",
+    chapters_structure: "4 مباحث",
+    methodology: "المنهج العلمي المعتمد",
     citation_style: "APA",
     application_place: "",
     include_quran: true,
@@ -479,7 +499,23 @@ async function loadPublicConfig() {
     supabase.from("service_offerings").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
     supabase.from("report_studio_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
-  if (pkgs && pkgs.length) state.packages = pkgs;
+  if (pkgs && pkgs.length) {
+    state.packages = pkgs;
+    const matchedWiz = pkgs.find((item) => Number(item.pages) === Number(state.wizard.pages_count));
+    if (matchedWiz) {
+      state.wizard.price_iqd = Number(matchedWiz.price_iqd);
+    } else {
+      const defPkg = pkgs.find((item) => item.is_popular) || pkgs[0];
+      if (defPkg) {
+        state.wizard.pages_count = Number(defPkg.pages);
+        state.wizard.price_iqd = Number(defPkg.price_iqd);
+      }
+    }
+    if (state.landingCalc.pages !== "custom" && !pkgs.some((item) => Number(item.pages) === Number(state.landingCalc.pages))) {
+      const defPkg = pkgs.find((item) => item.is_popular) || pkgs[0];
+      if (defPkg) state.landingCalc.pages = Number(defPkg.pages);
+    }
+  }
   if (ps) state.paymentSettings = { ...state.paymentSettings, ...ps };
   if (svcs && svcs.length) state.services = svcs;
   if (rss) state.reportStudioSettings = rss;
@@ -778,7 +814,7 @@ function advanceServiceTip() {
 }
 
 function openInteractiveGuide(key, trigger) {
-  const g = SCREEN_GUIDES[key] || SCREEN_GUIDES.home;
+  const g = getScreenGuide(key);
   openModal(`
     <div class="row-between" style="margin-bottom:12px;">
       <div class="row">
@@ -1041,9 +1077,99 @@ function getReportServiceOffering() {
     target_screen: "report-studio",
   };
 }
+function renderLandingPriceCalcInner() {
+  const packages = state.packages || [];
+  const calc = state.landingCalc;
+  const isCustom = calc.pages === "custom";
+  const selectedPkg = isCustom
+    ? null
+    : (packages.find((p) => Number(p.pages) === Number(calc.pages)) || packages.find((p) => p.is_popular) || packages[0]);
+  const refDiscount = getReferralDiscountIQD();
+  const pricing = selectedPkg ? getOrderPricingSummary(selectedPkg.price_iqd, calc.hasReferral) : null;
+  const customWaMsg = "هلا بفريق بحثي، أريد معرفة سعر إعداد بحث تخرّج بعدد صفحات مختلف أو متطلبات خاصة من المشرف.";
+
+  return `
+    <div class="price-calc-controls">
+      <div class="price-calc-group">
+        <span class="price-calc-label">1. اختار عدد الصفحات المطلوب</span>
+        <div class="price-calc-chips" role="group" aria-label="اختار عدد الصفحات">
+          ${packages.map((pkg) => {
+            const active = !isCustom && Number(selectedPkg?.pages) === Number(pkg.pages);
+            return `<button type="button" class="choice-chip price-calc-chip${active ? " active" : ""}" data-calc-pages="${pkg.pages}" aria-pressed="${active}">
+              <span class="tabular-num">${pkg.pages} صفحة</span>
+            </button>`;
+          }).join("")}
+          <button type="button" class="choice-chip price-calc-chip${isCustom ? " active" : ""}" data-calc-pages="custom" aria-pressed="${isCustom}">
+            <span>أكثر من 35 صفحة / طلب خاص</span>
+          </button>
+        </div>
+      </div>
+
+      ${!isCustom ? `
+      <div class="price-calc-group">
+        <span class="price-calc-label">2. هل عندك عنوان جاهز؟</span>
+        <div class="price-calc-chips" role="group" aria-label="حالة عنوان البحث">
+          <button type="button" class="choice-chip price-calc-chip${calc.mode === "full" ? " active" : ""}" data-calc-mode="full" aria-pressed="${calc.mode === "full"}">عندي عنوان جاهز</button>
+          <button type="button" class="choice-chip price-calc-chip${calc.mode === "quick" ? " active" : ""}" data-calc-mode="quick" aria-pressed="${calc.mode === "quick"}">ما عندي عنوان (نقترح 3 عناوين مجاناً)</button>
+        </div>
+      </div>
+
+      ${refDiscount > 0 ? `
+      <div class="price-calc-group">
+        <button type="button" class="toggle-pill price-calc-ref-toggle${calc.hasReferral ? " active" : ""}" data-calc-ref aria-pressed="${calc.hasReferral}">
+          ${icon(calc.hasReferral ? "check-circle" : "circle")} عندي كود دعوة من صديق (خصم فوري ${fmtIQD(refDiscount)})
+        </button>
+      </div>` : ""}
+      ` : `
+      <div class="price-calc-custom-note">
+        <p class="sub">الأبحاث التي تتجاوز 35 صفحة أو لها متطلبات وتنسيقات خاصة من المشرف يتم تحديد سعرها بدقة حسب عدد الصفحات والتفاصيل، ونتفق على السعر النهائي قبل البدء بدون أي التزام.</p>
+      </div>
+      `}
+    </div>
+
+    <div class="price-calc-summary ${isCustom ? "is-custom" : ""}" aria-live="polite">
+      ${isCustom ? `
+        <span class="badge badge-indigo">تسعير مخصص حسب بحثك</span>
+        <h3 class="price-calc-custom-title">نحدد لك السعر النهائي قبل البدء</h3>
+        <p class="sub">دزّ لنا موضوعك وعدد الصفحات المطلوب عالواتساب، ونردّ عليك بالسعر الدقيق وموعد التسليم خلال دقائق.</p>
+        <ul class="price-calc-perks">
+          <li>${icon("check")} اتفاق واضح على السعر النهائي قبل بدء العمل</li>
+          <li>${icon("check")} تشوف بحثك كلّه بالمعاينة قبل دفع أي دينار</li>
+          <li>${icon("check")} تسليم Word + PDF وتعديل مجاني لحد موافقة المشرف</li>
+        </ul>
+        <div class="price-calc-actions">
+          <a class="btn btn-emerald" target="_blank" rel="noopener" href="${getWhatsAppUrl(customWaMsg)}">اطلب تسعيرة خاصة عبر واتساب</a>
+          <button type="button" class="btn landing-outline" data-go="free-6pages">أو جرّب 6 صفحات مجاناً أولاً</button>
+        </div>
+      ` : `
+        <div class="row-between" style="gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-blue">سعر ثابت · الدفع بعد المعاينة</span>
+          <span class="badge badge-emerald tabular-num">${selectedPkg.pages} صفحة</span>
+        </div>
+        <div class="price-calc-figure">
+          ${pricing.discount > 0 ? `<span class="price-calc-old tabular-num"><bdi>${fmtIQD(pricing.base)}</bdi></span>` : ""}
+          <span class="price-calc-total tabular-num"><bdi>${fmtIQD(pricing.final)}</bdi></span>
+        </div>
+        ${pricing.discount > 0
+          ? `<div class="price-calc-saved">${icon("check")} وفّرت <bdi class="tabular-num">${fmtIQD(pricing.discount)}</bdi> بكود دعوة صديقك</div>`
+          : `<div class="price-calc-hint">تدفع المبلغ فقط بعد ما تشوف بحثك كامل داخل حسابك</div>`}
+        <ul class="price-calc-perks">
+          <li>${icon("check")} ${esc((selectedPkg.subtitle_ar || "مباحث مرتّبة ومصادر علمية موثّقة").replace(/\s*•\s*Word\+PDF\s*$/i, ""))}</li>
+          <li>${icon("check")} ${calc.mode === "quick" ? "اقتراح 3 عناوين مناسبة لتخصصك مجاناً" : "غلاف جامعي منسّق حسب كليتك وقسمك"}</li>
+          <li>${icon("check")} ملف Word قابل للتعديل + PDF جاهز للطباعة</li>
+          <li>${icon("check")} تعديل مجاني مستمر لحد موافقة المشرف</li>
+        </ul>
+        <button type="button" class="btn btn-blue" id="landing-calc-start" data-calc-start-pages="${selectedPkg.pages}" data-calc-start-mode="${calc.mode}">
+          ابدأ طلبك بهذا السعر (${selectedPkg.pages} صفحة)
+        </button>
+      `}
+    </div>
+  `;
+}
+
 function renderLanding() {
   const packages = state.packages;
-  const startingPrice = Math.min(...packages.map((pkg) => pkg.price_iqd));
+  const startingPrice = getStartingPriceIQD();
   const services = state.services.length ? state.services : [];
   const reportSvc = getReportServiceOffering();
   const freeService = services.find((s) => s.id === "free_6pages") || {
@@ -1056,15 +1182,19 @@ function renderLanding() {
     highlights: ["الغلاف الجامعي المنسّق حسب قسمك", "الآية القرآنية والإهداء والشكر والعرفان", "مقدمة أكاديمية وفهرس مقترح لعنوانك", "تسليم مباشر بصيغتي Word وPDF مجاناً"],
     target_screen: "free-6pages",
   };
-  const fullService = services.find((s) => s.id === "full_research") || {
+  const rawFullService = services.find((s) => s.id === "full_research") || {
     id: "full_research",
     title_ar: "إعداد بحث كامل",
     subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 35 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
     badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
     cta_label_ar: "اطلب إعداد بحث كامل",
     price_label_ar: `تبدي من ${fmtIQD(startingPrice)}`,
-    highlights: ["معاينة كاملة لبحثك قبل دفع أي دينار", "بحث عملي أو نظري بـ 4 مباحث ومصادر موثّقة", "تسليم Word قابل للتعديل + PDF جاهز للطباعة", "تعديلات مجانية مستمرة لحد موافقة المشرف"],
+    highlights: ["معاينة كاملة لبحثك قبل دفع أي دينار", "بحث أكاديمي متكامل بمباحث مرتّبة ومصادر موثّقة", "تسليم Word قابل للتعديل + PDF جاهز للطباعة", "تعديلات مجانية مستمرة لحد موافقة المشرف"],
     target_screen: "wizard-1",
+  };
+  const fullService = {
+    ...rawFullService,
+    price_label_ar: `تبدي من ${fmtIQD(startingPrice)}`,
   };
   const featuredServices = [freeService, fullService];
 
@@ -1095,7 +1225,7 @@ function renderLanding() {
         </div>
         <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}الـ 6 صفحات مجانية (<bdi class="tabular-num">0 د.ع</bdi>) · والبحث الكامل يبدي من <bdi class="tabular-num">${fmtIQD(startingPrice)}</bdi></p>
         ${reportSvc ? `<button type="button" class="landing-hero-exp-link" data-go="report-studio">
-          ${icon("document")} ${esc(reportSvc.title_ar)}
+          ${icon("document")} ${esc(reportSvc.title_ar)} · مجاناً
         </button>` : ""}
       </div>
 
@@ -1159,7 +1289,7 @@ function renderLanding() {
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٢</span>
           <h3 class="h3">تابع بحثك ويّانا</h3>
-          <p class="sub">فريق مختص يشتغل على بحثك، عملي أو نظري، بمصادر موثّقة خلال <bdi>2–5</bdi> أيام. تكدر تتابع ويّانا عالواتساب.</p>
+          <p class="sub">فريق أكاديمي مختص يجهّز بحثك من الصفر بمصادر علمية موثّقة خلال <bdi>2–5</bdi> أيام، وتتابع ويّانا عالواتساب.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٣</span>
@@ -1170,21 +1300,35 @@ function renderLanding() {
     </section>
 
     <section class="landing-section white landing-prices" id="landing-prices" aria-labelledby="landing-price-title">
-      <h2 class="h2" id="landing-price-title">باقات إعداد البحث الكامل</h2>
-      <p class="sub landing-section-intro">كل باقة بيها غلاف جامعي، وملفات Word وPDF جاهزة للطباعة. تدفع من بعد ما تشوف البحث.</p>
+      <h2 class="h2" id="landing-price-title">احسب سعر بحثك أو اختار باقتك</h2>
+      <p class="sub landing-section-intro">أسعار واضحة وثابتة حسب عدد الصفحات بدون أي مفاجآت، وكل باقة تشمل الغلاف الجامعي وملفات Word وPDF وتعديل مجاني. تدفع فقط بعد ما تشوف البحث.</p>
+
+      <div class="price-calc-card" id="landing-price-calc" aria-label="حاسبة سعر البحث">
+        ${renderLandingPriceCalcInner()}
+      </div>
+
       <div class="landing-price-grid">
         ${packages.map((pkg) => {
-          const label = pkg.label_ar;
-          const subtitle = (pkg.subtitle_ar || "").replace(/\s*•\s*Word\+PDF\s*$/i, "");
+          const label = pkg.label_ar || `${pkg.pages} صفحة`;
+          const subtitle = (pkg.subtitle_ar || "مباحث مرتّبة ومصادر موثّقة").replace(/\s*•\s*Word\+PDF\s*$/i, "");
           return `
           <article class="price-card${pkg.is_popular ? " featured" : ""}">
             ${pkg.is_popular ? `<span class="landing-popular">أكثر باقة يطلبوها</span>` : ""}
             <h3 class="h3">${esc(label)}</h3>
             <p class="landing-price tabular-num"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
-            <p class="sub">${pkg.is_popular ? "بيها 4 مباحث" : esc(subtitle)}</p>
-            <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار الباقة</button>
+            <p class="sub">${esc(subtitle)}</p>
+            <p class="price-card-meta">غلاف جامعي · Word وPDF · تعديل مجاني</p>
+            <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار باقة ${pkg.pages} صفحة</button>
           </article>`;
         }).join("")}
+      </div>
+
+      <div class="price-custom-strip">
+        <div>
+          <h3 class="h3">تحتاج أكثر من 35 صفحة أو متطلبات خاصة من المشرف؟</h3>
+          <p class="sub">أرسل لنا تفاصيل بحثك وعدد الصفحات المطلوب، ونحدد لك السعر النهائي ونتفق عليه قبل ما نبدي أي شغل.</p>
+        </div>
+        <a class="btn btn-outline price-custom-btn" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، أريد معرفة سعر بحث تخرّج بعدد صفحات مختلف أو متطلبات خاصة.")}">اطلب تسعيرة خاصة</a>
       </div>
     </section>
 
@@ -1192,7 +1336,10 @@ function renderLanding() {
       <h2 class="h2" id="landing-extras-title">شنو بعد موجود ببحثي؟</h2>
       <div class="landing-extras-grid">
         ${reportSvc ? `<article class="landing-extra">
-          <span class="landing-extra-icon">PDF</span>
+          <div class="landing-extra-head">
+            <span class="landing-extra-icon">PDF</span>
+            <span class="badge badge-emerald">مجاناً · 0 د.ع</span>
+          </div>
           <h3 class="h3">${esc(reportSvc.title_ar)}</h3>
           <p class="sub">${esc(reportSvc.subtitle_ar)}</p>
           <button type="button" class="btn btn-blue" data-go="report-studio">${esc(reportSvc.cta_label_ar)}</button>
@@ -1616,24 +1763,6 @@ function renderWizard2A() {
           <input id="w-title" class="input" value="${esc(w.title)}" placeholder="اكتب عنوان بحثك أو الفكرة المقترحة..." />
         </div>
 
-        <div class="field">
-          <label>اختار نوع البحث</label>
-          <div class="grid-3">
-            ${[
-              ["applied", "عملي", "ميداني / تطبيقي"],
-              ["theoretical", "نظري", "مكتبي / مراجع"],
-              ["auto", "خلّي الباحث يختار", "يختار الأنسب لبحثك"],
-            ]
-              .map(
-                ([k, t, s]) => `
-              <button type="button" class="pkg-tile ${w.research_type === k ? "active" : ""}" data-rtype="${k}">
-                <div class="pkg-p">${t}</div><div class="pkg-c">${s}</div>
-              </button>`
-              )
-              .join("")}
-          </div>
-        </div>
-
         <div class="field" id="wizard-packages" tabindex="-1">
           <label>اختار عدد الصفحات والسعر</label>
           <div class="grid-3">
@@ -1647,6 +1776,7 @@ function renderWizard2A() {
               )
               .join("")}
           </div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:6px;">تحتاج أكثر من 35 صفحة أو متطلبات خاصة؟ اكتبها بالملاحظات بالخطوة الجاية حتى نثبّت السعر قبل البدء.</div>
         </div>
 
         <div class="grid-2">
@@ -1679,7 +1809,7 @@ function renderWizard2A() {
         <div class="field">
           <label for="w-struct">ترتيب المباحث</label>
           <select id="w-struct" class="select">
-            ${["4 مباحث (قياسي)", "3 مباحث (مختصر)", "فصلان ومباحث"].map((s) => `<option ${w.chapters_structure === s ? "selected" : ""}>${s}</option>`).join("")}
+            ${["4 مباحث", "3 مباحث", "فصلان ومباحث", "حسب خطة المشرف"].map((s) => `<option ${w.chapters_structure === s ? "selected" : ""}>${s}</option>`).join("")}
           </select>
         </div>
 
@@ -1791,11 +1921,6 @@ function renderWizard3() {
 
       <div class="card">
         <div class="field">
-          <label for="w-place">مكان التطبيق / المؤسسة (اختياري)</label>
-          <input id="w-place" class="input" value="${esc(w.application_place)}" placeholder="اسم المؤسسة أو الدائرة إذا البحث عملي" />
-        </div>
-
-        <div class="field">
           <label>اختار الصفحات الإضافية حسب قسمك</label>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
             <button type="button" class="toggle-pill ${w.include_quran ? "active" : ""}" data-tog="include_quran" aria-pressed="${w.include_quran}">${icon(w.include_quran ? "check-circle" : "circle")} الآية القرآنية</button>
@@ -1839,7 +1964,6 @@ function renderWizard4() {
   const w = state.wizard;
   const isQuick = w.submission_mode === "quick";
   const backTarget = isQuick ? "wizard-2b" : "wizard-3";
-  const rtypeLabel = w.research_type === "applied" ? "ميداني / تطبيقي" : w.research_type === "theoretical" ? "نظري / مكتبي" : "الباحث يختار الأنسب";
   return `
     ${renderTopbar({ title: isQuick ? "تقديم سريع · 3 من 3" : "الخطوة 4 من 4", backScreen: backTarget, backLabel: "السابق", guideKey: "wizard-4" })}
     <div class="page-pad">
@@ -1869,7 +1993,7 @@ function renderWizard4() {
           return `
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
           <div>العنوان: <strong style="color:var(--ink);">${esc(w.title || "تقديم سريع: نقترح لك 3 عناوين")}</strong></div>
-          <div>النوع: ${rtypeLabel} • <strong>${w.pages_count} صفحة</strong> • السعر: ${
+          <div>عدد الصفحات: <strong>${w.pages_count} صفحة</strong> • السعر: ${
             pricing.discount > 0
               ? `<span style="text-decoration:line-through;opacity:0.6;margin-inline-end:6px;">${fmtIQD(pricing.base)}</span><strong style="color:#007A5B;">${fmtIQD(pricing.final)}</strong>`
               : `<strong style="color:#007A5B;">${fmtIQD(pricing.base)}</strong>`
@@ -1901,10 +2025,10 @@ function renderWizard4() {
         <div style="font-weight:800;font-size:13px;margin-bottom:6px;">خطة البحث</div>
         <div style="font-size:12px;color:var(--ink-2);line-height:1.75;">
           <div>• الصفحات التمهيدية (الغلاف، الإهداء، الشكر، الفهرس)</div>
-          <div>• <strong style="color:var(--ink);">المبحث الأول: منهجية البحث (بدون مصادر)</strong></div>
-          <div>• <strong style="color:var(--blue);">المبحث الثاني: الإطار النظري (التوثيق هنا فقط)</strong></div>
-          <div>• المبحث الثالث: الإطار التطبيقي والنتائج</div>
-          <div>• الاستنتاجات والتوصيات + قائمة المصادر والملاحق</div>
+          <div>• <strong style="color:var(--ink);">المبحث الأول: منهجية البحث ومشكلته وأهدافه</strong></div>
+          <div>• <strong style="color:var(--blue);">المباحث الرئيسية: محتوى البحث موثّق بمصادر علمية معتمدة</strong></div>
+          <div>• المبحث الختامي: التحليل والنتائج والاستنتاجات والتوصيات</div>
+          <div>• قائمة المصادر والملاحق مرتّبة حسب دليل القسم</div>
         </div>
       </div>
 
@@ -2093,16 +2217,16 @@ function renderPreview() {
             <summary style="font-weight:700;cursor:pointer;margin-bottom:8px;">ملخّص المباحث</summary>
             <div class="stack-12" style="font-size:12.5px;line-height:1.75;color:#2C2C2E;">
             <div>
-              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الأول: منهجية البحث (بدون مصادر)</div>
-              <p>${esc(ps.ch1 || `تتمثل مشكلة البحث في دراسة «${o.title}» من خلال تحديد أهداف البحث وأهميته العلمية والعملية واختبار الفرضيات المعتمدة وفق ${o.methodology || "المنهج العلمي المعتمد"} لطلبة الدراسات الأولية.`)}</p>
+              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الأول: منهجية البحث</div>
+              <p>${esc(ps.ch1 || `تتمثل مشكلة البحث في دراسة «${o.title}» من خلال تحديد أهداف البحث وأهميته العلمية واختبار الفرضيات المعتمدة وفق ${o.methodology || "المنهج العلمي المعتمد"} لطلبة الدراسات الأولية.`)}</p>
             </div>
             <div>
-              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثاني: الإطار النظري (مع التوثيق)</div>
-              <p>${esc(ps.ch2 || `يتناول هذا المبحث التأصيل المفاهيمي والنظري لمتغيرات الدراسة بالاعتماد على أحدث الكتب والرسائل الجامعية والدوريات المحكّمة الموثّقة بنظام ${o.citation_style || "APA"} والمحصورة في هذا المبحث وفق أصول البحث العلمي.`)}</p>
+              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثاني: المحور الرئيسي للدراسة (مع التوثيق)</div>
+              <p>${esc(ps.ch2 || `يتناول هذا المبحث التأصيل المفاهيمي والعلمي لمتغيرات الدراسة بالاعتماد على أحدث الكتب والرسائل الجامعية والدوريات المحكّمة الموثّقة وفق أصول البحث العلمي.`)}</p>
             </div>
             <div>
-              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثالث: الإطار التطبيقي والنتائج والتوصيات</div>
-              <p>${esc(ps.ch3 || `يعرض التحليل الميداني والنتائج والاستنتاجات والتوصيات العلمية وقائمة المصادر المرتبة حسب الأصول الأكاديمية (${o.pages_count} صفحة منضّدة بالكامل على Word و PDF).`)}</p>
+              <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثالث: التحليل والنتائج والتوصيات</div>
+              <p>${esc(ps.ch3 || `يعرض هذا المبحث مناقشة المحاور والنتائج والاستنتاجات والتوصيات العلمية وقائمة المصادر المرتبة حسب الأصول الأكاديمية (${o.pages_count} صفحة منضّدة بالكامل على Word و PDF).`)}</p>
             </div>
             </div>
           </details>
@@ -2702,6 +2826,46 @@ function bindEvents() {
     else landLogin.click();
   };
 
+  function bindLandingPriceCalc() {
+    const host = document.getElementById("landing-price-calc");
+    if (!host) return;
+    host.querySelectorAll("[data-calc-pages]").forEach((btn) => {
+      btn.onclick = () => {
+        const val = btn.dataset.calcPages;
+        state.landingCalc.pages = val === "custom" ? "custom" : Number(val);
+        host.innerHTML = renderLandingPriceCalcInner();
+        bindLandingPriceCalc();
+      };
+    });
+    host.querySelectorAll("[data-calc-mode]").forEach((btn) => {
+      btn.onclick = () => {
+        state.landingCalc.mode = btn.dataset.calcMode === "quick" ? "quick" : "full";
+        host.innerHTML = renderLandingPriceCalcInner();
+        bindLandingPriceCalc();
+      };
+    });
+    const refToggle = host.querySelector("[data-calc-ref]");
+    if (refToggle) {
+      refToggle.onclick = () => {
+        state.landingCalc.hasReferral = !state.landingCalc.hasReferral;
+        host.innerHTML = renderLandingPriceCalcInner();
+        bindLandingPriceCalc();
+      };
+    }
+    host.querySelectorAll("[data-go]").forEach((el) => {
+      el.onclick = () => navigate(el.dataset.go);
+    });
+    const startBtn = host.querySelector("#landing-calc-start");
+    if (startBtn) {
+      startBtn.onclick = () => {
+        selectWizardPackage(Number(startBtn.dataset.calcStartPages));
+        state.wizard.submission_mode = startBtn.dataset.calcStartMode === "quick" ? "quick" : "full";
+        navigate("wizard-1");
+      };
+    }
+  }
+  bindLandingPriceCalc();
+
   document.querySelectorAll("[data-pick-pkg]").forEach((button) => {
     button.onclick = () => {
       selectWizardPackage(Number(button.dataset.pickPkg));
@@ -2875,9 +3039,6 @@ function bindEvents() {
   const saveResearchDetails = () => saveFields({
     title: "w-title", language: "w-lang", due_date: "w-due", chapters_structure: "w-struct",
   });
-  document.querySelectorAll("[data-rtype]").forEach((b) => {
-    b.onclick = () => { saveResearchDetails(); state.wizard.research_type = b.dataset.rtype; render(); };
-  });
   document.querySelectorAll("[data-pages]").forEach((b) => {
     b.onclick = () => {
       saveResearchDetails();
@@ -2917,7 +3078,7 @@ function bindEvents() {
 
   // WIZARD 3
   const saveFollowupDetails = () => saveFields({
-    application_place: "w-place", quran_verse: "w-quran", whatsapp_phone: "w-phone3", notes: "w-notes3",
+    quran_verse: "w-quran", whatsapp_phone: "w-phone3", notes: "w-notes3",
   });
   document.querySelectorAll("[data-tog]").forEach((b) => {
     b.onclick = () => {

@@ -31,7 +31,6 @@ const LIGHT_RIPPLE_MATCH = [
 
 const AUTO_CHIP_ATTRS = [
   "data-disc",
-  "data-rtype",
   "data-pages",
   "data-qassist",
   "data-tog",

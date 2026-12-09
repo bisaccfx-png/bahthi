@@ -720,9 +720,8 @@ function renderDetailScreen() {
                 </span>
               </div>
               <div class="sub" style="color:var(--ink-2);">
-                ${free ? "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة، وفهرس مقترح. التسليم Word وPDF." : `نوع البحث: ${o.research_type === "applied" ? "ميداني / تطبيقي" : o.research_type === "theoretical" ? "نظري / مكتبي" : "حسب الأنسب"} •
-                <strong>${o.pages_count} صفحة</strong> • اللغة: ${esc(o.language)} • التوثيق: ${esc(o.citation_style)}<br/>
-                ترتيب المباحث: ${esc(o.chapters_structure)} • موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}`}
+                ${free ? "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة، وفهرس مقترح. التسليم Word وPDF." : `<strong>${o.pages_count} صفحة</strong> • اللغة: ${esc(o.language)} • ترتيب المباحث: ${esc(o.chapters_structure)}<br/>
+                موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}`}
               </div>
             </div>
 
@@ -744,7 +743,7 @@ function renderDetailScreen() {
                 ${o.attachment_path ? `<button class="btn btn-soft-blue" style="padding:4px 10px;font-size:11.5px;" id="dl-student-att">${icon("download")} نزّل المرفق</button>` : `<span class="badge badge-blue">بدون مرفق</span>`}
               </div>
               <div class="sub" style="color:var(--ink-2);">
-                ${o.application_place ? `مكان التطبيق: ${esc(o.application_place)}<br/>` : ""}
+                ${o.application_place ? `المؤسسة / الجهة: ${esc(o.application_place)}<br/>` : ""}
                 ${introPages.length ? `الصفحات التمهيدية: ${introPages.join("، ")}<br/>` : ""}
                 ${o.attachment_name ? `مرفق الطالب: <strong>${esc(o.attachment_name)}</strong><br/>` : ""}
                 ${esc(o.notes || "ماكو ملاحظات إضافية.")}${phone ? ` • واتساب: <bdi>${esc(phone)}</bdi>` : ""}
@@ -819,7 +818,7 @@ function renderDetailScreen() {
           </p>
           ${free ? "" : `<details class="preview-fields" ${state.previewDrafts.has(o.id) ? "open" : ""}>
             <summary>أضف ملخّص للمعاينة (اختياري)</summary>
-            ${["المنهجية", "الإطار النظري", "التطبيق والنتائج"].map((label, index) => {
+            ${["المبحث الأول (المنهجية)", "المبحث الثاني (المحور الرئيسي)", "المبحث الثالث (النتائج والتوصيات)"].map((label, index) => {
               const key = `ch${index + 1}`;
               return `<div class="field">
                 <label for="ps-${key}">${label}</label>
@@ -2353,6 +2352,13 @@ function bindWorkspaceEvents() {
         return;
       }
       await loadWorkspaceData();
+      const minPkgPrice = Math.min(...state.pricingPackages.map((p) => Number(p.price_iqd) || Infinity));
+      if (Number.isFinite(minPkgPrice)) {
+        await supabase.from("service_offerings").update({
+          price_label_ar: `تبدي من ${minPkgPrice.toLocaleString("en-US")} د.ع`,
+        }).eq("id", "full_research");
+        await loadWorkspaceData();
+      }
       render();
       const updatedBtn = document.querySelector(`[data-package-form="${CSS.escape(id)}"] button[type=submit]`);
       feedback.success(updatedBtn, "حفظنا الباقة وتحدّث السعر بواجهة الطالب.");
