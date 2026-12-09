@@ -862,12 +862,12 @@ function openNotificationsModal(trigger) {
     </div>
     ${
       state.notifications.length === 0
-        ? `<div class="card" style="text-align:center;color:var(--ink-2);">ما عندك إشعارات بعد.</div>`
+        ? `<div class="card" style="text-align:center;color:var(--ink-2);background:var(--surface-soft);">ما عندك إشعارات بعد.</div>`
         : `<div class="stack-8">${state.notifications
             .map(
               (n) => `
-          <div class="card" style="margin-bottom:0;background:${n.is_read ? "#fff" : "var(--blue-tint)"};">
-            <div style="font-weight:700;font-size:13px;">${esc(n.title)}</div>
+          <div class="card" style="margin-bottom:0;background:${n.is_read ? "var(--surface-soft)" : "var(--blue-tint)"};${n.is_read ? "" : "border-color:rgba(0,113,227,0.35);"}">
+            <div style="font-weight:700;font-size:13px;color:var(--ink);">${esc(n.title)}</div>
             <div class="sub" style="margin-top:2px;">${esc(n.body)}</div>
             <div style="font-size:11px;color:var(--ink-3);margin-top:4px;">${new Date(n.created_at).toLocaleString("ar-IQ")}</div>
           </div>`

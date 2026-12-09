@@ -374,6 +374,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--surface);
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
