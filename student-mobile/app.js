@@ -140,14 +140,14 @@ const SCREEN_GUIDES = {
     steps: [
       "اكتب اسمك الثلاثي وجامعتك مرة وحدة، ونضيفها لغلاف بحثك بكل طلب.",
       "إذا دخلت من رابط زميلك، نحفظ كود دعوته تلقائياً.",
-      "تكدر ترجع لطلباتك وملفاتك من حسابك.",
+      "تابع طلباتك وملفاتك من «بحوثي».",
     ],
   },
   home: {
     title: "شنو يطلع لك بالرئيسية؟",
     steps: [
-      "من زر «قدّم طلبك» تختار طريقة التقديم: بعنوان جاهز أو تقديم سريع بدون عنوان.",
-      "من «بحوثي» تتابع كل طلب وتشوف المعاينة وتنزّل الملفات من يصير التنزيل متاح.",
+      "من «اطلب إعداد بحث كامل» قدّم بعنوانك أو خلّي الباحث يقترح لك عناوين.",
+      "من «بحوثي» تابع طلباتك وافتح المعاينة ونزّل الملفات من تجهز.",
       "من «اربح ويّانا» تشوف كود دعوتك ورصيدك.",
     ],
   },
@@ -182,7 +182,7 @@ const SCREEN_GUIDES = {
   "wizard-4": {
     title: "راجع طلبك قبل لا تدزّه",
     steps: [
-      "راجع بيانات الغلاف والخطة. المبحث الأول للمنهجية بدون مصادر، والثاني للإطار النظري ويّا المصادر.",
+      "راجع بيانات الغلاف وتفاصيل البحث قبل الإرسال.",
       "من تدزّ الطلب يطلع لك رقمه حتى تتابعه من «بحوثي».",
     ],
   },
@@ -218,7 +218,7 @@ const SCREEN_GUIDES = {
     title: "شلون تربح ويّانا وتفيد زملاءك؟",
     steps: [
       "شارك رابطك أو كود دعوتك ويّا زميلك أو بكروب مرحلتك عالواتساب والتليجرام.",
-      "زميلك يحصل خصم فوري على بحثه من يستخدم كودك، وأول ما يدفع طلبه ينضاف لك 20% كاش برصيدك وتسحبه بأي وقت.",
+      "من يدفع زميلك طلبه، تنضاف إلك عمولة 20%. تكدر تسحبها من يوصل رصيدك للحد المطلوب.",
     ],
   },
   "report-studio": {
@@ -232,8 +232,8 @@ const SCREEN_GUIDES = {
   "my-reports": {
     title: "شنو تلكى بقسم تقاريري؟",
     steps: [
-      "من زر «سوّي تقرير جديد» تكدر تجهّز تقرير جديد بغلاف جامعي مرتّب خلال ثواني.",
-      "كل تقرير تحفظه PDF أو تنزّله Word ينحفظ إلك هنانا بحسابك وتكدر ترجع تفتحه وتعدّل عليه بأي وقت.",
+      "اضغط «سوّي تقرير جديد» حتى تضيف غلاف جامعي لتقريرك.",
+      "من تحفظ PDF أو تنزّل Word، تلكى تقريرك هنانا وتكدر تعدّل عليه.",
     ],
   },
 };
@@ -691,7 +691,7 @@ function getServiceLessons() {
   return [
     {
       title: hasFreeOrder ? "تابع طلب صفحاتك المجانية" : "تقدر تبدي بـ6 صفحات مجاناً",
-      text: hasFreeOrder ? "طلبك المجاني محفوظ بحسابك. تقدر تشوف حالته وتفتح الملفات من تجهز." : "أرسل عنوانك وبياناتك، والباحث يجهّز لك الغلاف والمقدمة والصفحات التمهيدية بصيغتي Word وPDF. مرة واحدة لكل حساب.",
+      text: hasFreeOrder ? "تابع حالة طلبك ونزّل الصفحات من تجهز." : "دزّ عنوانك وبياناتك حتى يجهّز الباحث صفحاتك بصيغتي Word وPDF. مرة واحدة لكل حساب.",
       action: hasFreeOrder ? "تابع طلبك" : "اطلب 6 صفحات",
       screen: "free-6pages",
     },
@@ -703,7 +703,7 @@ function getServiceLessons() {
     },
     {
       title: "تابع طلباتك من بحوثي",
-      text: "هنانا تشوف حالة طلبك وتفتح المعاينة وتنزّل الملفات الجاهزة. تقدر تطلب تعديل من تفاصيل البحث.",
+      text: "من تفاصيل الطلب تتابع حالته، وتفتح المعاينة، وتطلب تعديل.",
       action: "افتح بحوثي",
       screen: "my-orders",
     },
@@ -1287,9 +1287,9 @@ function renderAuth() {
             <input id="a-uni" class="input" placeholder="مثال: جامعة بغداد / تكريت" />
           </div>
           <div class="field">
-            <label for="a-ref">كود الدعوة من صديق (اختياري — خصم ${fmtIQD(getReferralDiscountIQD())})</label>
+            <label for="a-ref">كود الدعوة (اختياري)</label>
             <input id="a-ref" class="input mono" dir="ltr" value="${esc(savedRef)}" placeholder="B-001" spellcheck="false" autocapitalize="characters" aria-describedby="a-ref-hint" />
-            <small class="sub" id="a-ref-hint">إذا عندك كود من زميل، اكتبه حتى ينخصم ${fmtIQD(getReferralDiscountIQD())} تلقائياً من سعر بحثك.</small>
+            <small class="sub" id="a-ref-hint">استخدم كود زميلك حتى تحصل على خصم ${fmtIQD(getReferralDiscountIQD())} على البحث الكامل.</small>
           </div>
           `
             : `
@@ -1346,12 +1346,12 @@ function renderHome() {
       <div class="home-dual-paths">
         <article class="card home-free-card">
           <div class="row-between" style="margin-bottom:8px;">
-            <span class="badge badge-emerald">مجاناً · 0 د.ع</span>
+            <span class="badge badge-emerald">مجاناً</span>
             ${freeOrder ? `<span class="badge badge-indigo mono">${esc(freeOrder.order_code)}</span>` : `<span class="badge badge-dark-soft">مرة واحدة لكل حساب</span>`}
           </div>
           <h2 class="h2" style="font-size:19px;">${FREE_ORDER_TITLE}</h2>
           <p class="sub" style="margin:6px 0 14px;">${freeOrder
-            ? "سبق وقدّمت طلب الـ 6 صفحات المجانية. تكدر تتابعه أو تكمّل بحثك الكامل."
+            ? "قدّمت طلبك المجاني. تابع حالته من هنا."
             : "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة وفهرس مقترح بصيغتي Word وPDF."}</p>
           ${freeOrder
             ? `<button type="button" class="btn btn-emerald" ${canDownloadOrder(freeOrder) ? "data-open-unlocked" : "data-open-preview"}="${esc(freeOrder.id)}">${canDownloadOrder(freeOrder) ? "نزّل الصفحات المجانية" : "تابع طلب الـ 6 صفحات"}</button>`
@@ -1364,7 +1364,7 @@ function renderHome() {
             <span class="sub tabular-num" style="margin:0;">20 – 35 صفحة</span>
           </div>
           <h2 id="request-card-title" class="h1" style="color:#fff;font-size:22px;">إعداد بحث كامل</h2>
-          <p class="sub" style="margin:6px 0 14px;">عندك عنوان؟ اكتب تفاصيل بحثك. بعدك ما عندك؟ اختار التقديم السريع حتى نقترح عليك 3 عناوين.</p>
+          <p class="sub" style="margin:6px 0 14px;">قدّم بعنوانك أو اختار التقديم السريع حتى نقترح عليك 3 عناوين.</p>
           <button type="button" class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب إعداد بحث كامل</button>
         `, `
           <div class="flick-request-options">
@@ -1401,7 +1401,7 @@ function renderHome() {
         <p class="sub" style="margin:5px 0 12px;">${esc(getReportServiceOffering().subtitle_ar)}</p>
         <div class="grid-2" style="gap:8px;">
           <button type="button" class="btn btn-blue" data-go="report-studio">سوّي تقرير جديد</button>
-          <button type="button" class="btn btn-outline" data-go="my-reports">قسم تقاريري</button>
+          <button type="button" class="btn btn-outline" data-go="my-reports">افتح تقاريري</button>
         </div>
       </article>` : ""}
     </div>
@@ -1467,7 +1467,7 @@ function renderFreeRequest() {
     <div class="page-pad">
       <div class="card stack-8">
         <h1 class="h2">سبق وقدّمت طلب الصفحات المجانية</h1>
-        <p class="sub">الخدمة متاحة مرة واحدة لكل حساب. تقدر تتابع طلبك أو تكمل بحثك الكامل.</p>
+        <p class="sub">الخدمة متاحة مرة واحدة لكل حساب.</p>
         <button class="btn btn-blue" data-open-preview="${esc(previous.id)}">تابع طلبك <bdi>${esc(previous.order_code)}</bdi></button>
         <button class="btn btn-outline" data-upgrade-free="${esc(previous.id)}">أكمل بحثك الكامل الآن</button>
       </div>
@@ -1486,7 +1486,7 @@ function renderFreeRequest() {
   return `${topbar}
     <div class="page-pad">
       <h1 class="h1 free-request-title">${FREE_ORDER_TITLE}</h1>
-      <p class="sub">فريق بحثي يجهّزها إلك ويسلّمها بصيغتي Word وPDF. مرة واحدة لكل حساب.</p>
+      <p class="sub">تستلم صفحاتك بصيغتي Word وPDF. الخدمة مرة واحدة لكل حساب.</p>
       <form id="free-request-form" class="free-request-form">
         <div class="card">
           <h2 class="h3">بيانات الطالب والغلاف</h2>
@@ -1657,7 +1657,7 @@ function renderWizard2A() {
             </select>
           </div>
           <div class="field">
-            <label id="w-due-label" for="w-due">الموعد اللي تحتاجه</label>
+            <label id="w-due-label" for="w-due">موعد التسليم المطلوب</label>
             <input id="w-due" type="date" class="input ltr" value="${esc(w.due_date)}" />
             <button id="w-due-trigger" type="button" class="input due-date-trigger" aria-haspopup="dialog"
               aria-labelledby="w-due-label w-due-value" aria-controls="w-due-dialog" hidden>
@@ -1709,13 +1709,13 @@ function renderWizard2B() {
       <div class="swipe-tabs-panel" id="mode-panel" role="tabpanel" aria-labelledby="mode-tab-quick">
       <div class="card" style="background:var(--indigo-tint);border-color:rgba(94,92,230,0.25);">
         <div style="font-weight:800;color:var(--indigo-dark);font-size:13.5px;">خلّينا نساعدك بالعنوان</div>
-        <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">دزّ رقم واتساب حتى نتواصل وياك ونقترح 3 عناوين ونرتّب تفاصيل البحث.</div>
+        <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">الباحث يتواصل وياك عالواتساب حتى تختار عنوان وتحدد تفاصيل البحث.</div>
       </div>
 
       <div class="card">
         <div class="field">
           <label for="wq-idea">عندك فكرة عن الموضوع؟ (اختياري)</label>
-          <input id="wq-idea" class="input" value="${esc(w.quick_idea)}" placeholder="مثلاً التسويق أو الإدارة. تكدر تخليها فارغة" />
+          <input id="wq-idea" class="input" value="${esc(w.quick_idea)}" placeholder="مثلاً التسويق أو الإدارة" />
         </div>
 
         <div class="field">
@@ -1752,7 +1752,7 @@ function renderWizard2B() {
         </div>
 
         <div class="field">
-          <label for="wq-phone">رقم واتساب حتى ندزّ لك العناوين *</label>
+          <label for="wq-phone">رقم واتساب للمتابعة *</label>
           <input id="wq-phone" class="input ltr" value="${esc(w.whatsapp_phone)}" placeholder="07xxxxxxxxx" />
         </div>
 
@@ -1813,7 +1813,7 @@ function renderWizard3() {
             <div style="font-weight:700;font-size:13px;">
               ${w.attachmentName ? `${icon("check")} اخترت: ${esc(w.attachmentName)}` : "ارفع دليل القسم أو الخطة أو الاستبيان (PDF أو Word)"}
             </div>
-            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">المرفق يوصل للباحث ويّا الطلب.</div>
+            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">الباحث يستلم المرفق ويّا الطلب.</div>
           </label>
           <input id="w-file-input" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" class="hidden" />
         </div>
@@ -1848,7 +1848,7 @@ function renderWizard4() {
 
       <div class="card">
         <div class="row-between" style="margin-bottom:6px;">
-          <span style="font-weight:800;font-size:13.5px;">بيانات الغلاف (نموذج 1)</span>
+          <span style="font-weight:800;font-size:13.5px;">بيانات الغلاف</span>
           <button class="back-btn" data-go="wizard-1">تعديل</button>
         </div>
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
@@ -1886,7 +1886,7 @@ function renderWizard4() {
                </div>`
             : getReferralDiscountIQD() > 0
               ? `<div class="earn-ref-box">
-                  <label for="w4-ref-input" style="font-size:12px;font-weight:700;color:var(--ink);display:block;margin-bottom:6px;">عندك كود دعوة من صديق؟ احصل على خصم فوري ${fmtIQD(getReferralDiscountIQD())}</label>
+                  <label for="w4-ref-input" style="font-size:12px;font-weight:700;color:var(--ink);display:block;margin-bottom:6px;">كود الدعوة لخصم ${fmtIQD(getReferralDiscountIQD())}</label>
                   <div class="row" style="gap:8px;">
                     <input id="w4-ref-input" class="input mono" dir="ltr" placeholder="مثال: B-001" spellcheck="false" autocapitalize="characters" style="flex:1;min-height:40px;" />
                     <button type="button" class="btn btn-sm btn-emerald" id="w4-ref-apply" style="width:auto;min-height:40px;padding:0 14px;">تطبيق</button>
@@ -1898,19 +1898,19 @@ function renderWizard4() {
       </div>
 
       <div class="card" style="background:var(--surface-soft);">
-        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">خطة البحث اللي توصل للباحث</div>
+        <div style="font-weight:800;font-size:13px;margin-bottom:6px;">خطة البحث</div>
         <div style="font-size:12px;color:var(--ink-2);line-height:1.75;">
           <div>• الصفحات التمهيدية (الغلاف، الإهداء، الشكر، الفهرس)</div>
-          <div>• <strong style="color:var(--ink);">المبحث الأول: منهجية البحث (بدون مصادر نهائياً)</strong></div>
-          <div>• <strong style="color:var(--blue);">المبحث الثاني: الإطار النظري (المصادر هنا فقط)</strong></div>
+          <div>• <strong style="color:var(--ink);">المبحث الأول: منهجية البحث (بدون مصادر)</strong></div>
+          <div>• <strong style="color:var(--blue);">المبحث الثاني: الإطار النظري (التوثيق هنا فقط)</strong></div>
           <div>• المبحث الثالث: الإطار التطبيقي والنتائج</div>
           <div>• الاستنتاجات والتوصيات + قائمة المصادر والملاحق</div>
         </div>
       </div>
 
       <div class="card-dark">
-        <h3 class="h3" style="color:#fff;">جاهز تدزّ الطلب؟</h3>
-        <p class="sub" style="margin:4px 0 14px;">طلبك يوصل للباحث وتتابعه عالواتساب. الشغل ياخذ 2–5 أيام، والتعديل مجاني لحد ما يكتمل البحث.</p>
+        <h3 class="h3" style="color:#fff;">المتابعة والتسليم</h3>
+        <p class="sub" style="margin:4px 0 14px;">تابع طلبك عالواتساب. إعداد البحث ياخذ 2–5 أيام، والتعديلات مجانية لحد ما يكتمل.</p>
         <button class="btn btn-emerald" id="w4-submit-btn">دزّ الطلب</button>
       </div>
     </div>
@@ -1936,11 +1936,11 @@ function renderThankYou() {
 
       <div class="card">
         <h2 class="h3" style="margin-bottom:6px;">شنو يصير هسّه؟</h2>
-        <p class="sub">الباحث يشتغل على طلبك خلال 2–5 أيام، وتتابع ويّانا عالواتساب. من يجهز البحث، تطلع لك المعاينة داخل «بحوثي».</p>
+        <p class="sub">إعداد البحث ياخذ 2–5 أيام. من يجهز، تلكى المعاينة في «بحوثي».</p>
       </div>
 
       <div class="stack-8">
-        <button class="btn btn-blue" data-go="my-orders">روح إلى بحوثي</button>
+        <button class="btn btn-blue" data-go="my-orders">افتح بحوثي</button>
         <a class="btn btn-soft-emerald" style="text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl(waMsg)}">تابع طلبك عالواتساب</a>
       </div>
     </div>
@@ -2043,8 +2043,8 @@ function renderPreview() {
       ${
         isReady
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);">
-              <div style="font-weight:800;color:#052e22;font-size:14px;">بحثك ${esc(o.order_code)} جاهز تشوفه</div>
-              <div style="font-size:12px;color:#007A5B;margin-top:2px;">${canPay ? "تكدر تراجع المعاينة جوّه. الملفات تنفتح من يتأكد الدفع." : "تكدر تقرا المعاينة هسّه. الدفع يفتح من تجهز صيغتا Word وPDF."}</div>
+              <div style="font-weight:800;color:#052e22;font-size:14px;">بحثك ${esc(o.order_code)} جاهز للمعاينة</div>
+              <div style="font-size:12px;color:#007A5B;margin-top:2px;">${canPay ? "تصفّح البحث أدناه قبل الدفع." : "تصفّح البحث هسّه. الدفع يتاح من تجهز ملفات Word وPDF."}</div>
              </div>`
           : `<div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.25);">
               <div style="font-weight:800;color:var(--blue);font-size:14px;">الباحث دا يجهّز طلبك ${esc(o.order_code)}</div>
@@ -2055,13 +2055,13 @@ function renderPreview() {
       ${
         receiptPending
           ? `<div class="card" style="background:var(--amber-tint);border-color:rgba(217,119,6,0.3);">
-              <div style="font-weight:800;color:#92400E;">${icon("clock")} وصل الدفع مرفوع</div>
+              <div style="font-weight:800;color:#92400E;">${icon("clock")} وصل الدفع قيد المراجعة</div>
               <div style="font-size:12px;color:#92400E;margin-top:2px;">من يتأكد الباحث من الوصل، تكدر تنزّل Word وPDF.</div>
              </div>`
           : o.payment_status === "rejected"
           ? `<div class="card" style="background:var(--red-tint);border-color:rgba(255,74,90,0.3);">
               <div style="font-weight:800;color:#C91D32;">${icon("warning")} ارفع صورة الوصل مرة ثانية</div>
-              <div style="font-size:12px;color:#C91D32;margin-top:2px;">الباحث وضّح إن صورة الوصل مو واضحة.</div>
+              <div style="font-size:12px;color:#C91D32;margin-top:2px;">خلّي المبلغ وتاريخ التحويل واضحين بالصورة الجديدة.</div>
              </div>`
           : ""
       }
@@ -2323,27 +2323,26 @@ function renderEarn() {
 
       <div class="card">
         <div class="row-between" style="margin-bottom:10px;">
-          <h3 class="h3">شلون تفيد زميلك وتربح بسرعة؟</h3>
-          <span class="badge badge-emerald">ربح للطرفين</span>
+          <h3 class="h3">شلون تشتغل الدعوات؟</h3>
         </div>
         <div class="earn-steps">
           <div class="earn-step">
             <span class="earn-step-num">1</span>
-            <div><strong>دزّ الكود لزميلك أو لكروب الشعبة</strong><div class="sub">بدون إحراج — لأنك دا تنطيه خصم حقيقي ومباشر.</div></div>
+            <div><strong>شارك كودك ويّا زميلك</strong></div>
           </div>
           <div class="earn-step">
             <span class="earn-step-num">2</span>
-            <div><strong>زميلك يحصل خصم فوري ${fmtIQD(friendDiscount)}</strong><div class="sub">ينخصم تلقائياً من سعر بحثه ويشوف المعاينة قبل الدفع.</div></div>
+            <div><strong>زميلك يستخدم كودك عند الطلب</strong>${friendDiscount > 0 ? `<div class="sub">يحصل على خصم ${fmtIQD(friendDiscount)} على بحثه.</div>` : ""}</div>
           </div>
           <div class="earn-step">
             <span class="earn-step-num">3</span>
-            <div><strong>يوصلك 20% كاش بحسابك</strong><div class="sub">أول ما يدفع زميلك، ينضاف رصيدك وتكدر تسحبه فوراً.</div></div>
+            <div><strong>يوصلك 20% كاش بحسابك</strong><div class="sub">تنضاف العمولة من يدفع زميلك طلبه.</div></div>
           </div>
         </div>
         ${code ? `
         <div class="earn-template-box">
           <div class="row-between" style="margin-bottom:6px;">
-            <span style="font-size:12px;font-weight:800;color:var(--ink);">رسالة جاهزة لكروب الشعبة أو صديقك</span>
+            <span style="font-size:12px;font-weight:800;color:var(--ink);">رسالة جاهزة للمشاركة</span>
             <button type="button" class="pill-btn pill-btn-blue" id="copy-earn-template-btn" data-template="${esc(groupTemplate)}">انسخ الرسالة</button>
           </div>
           <p class="earn-template-text">${esc(groupTemplate)}</p>
@@ -2376,7 +2375,7 @@ function renderEarn() {
           pt.commissions.length === 0
             ? `<div style="text-align:center;padding:12px 6px;color:var(--ink-2);font-size:12.5px;">
                 <div style="font-weight:700;color:var(--ink);margin-bottom:4px;">بعد ما عندك أرباح</div>
-                انسخ الرسالة الجاهزة أو رابطك وشاركه ويّا زملائك، وأول ما يدفعون طلباتهم تنزل أرباحك هنانا.
+                تظهر أرباح الدعوات هنانا من يدفع زملاؤك طلباتهم.
                </div>`
             : `<div class="stack-8">${pt.commissions
                 .map(
@@ -2426,8 +2425,8 @@ function renderMyReports() {
           <span class="sub" style="margin:0;font-size:11.5px;">PDF و Word</span>
         </div>
         <h2 class="h3" style="font-size:17px;">${esc(svc?.title_ar || "سوّي تقريرك بغلاف جامعي جاهز")}</h2>
-        <p class="sub" style="margin:5px 0 12px;">الصق التقرير من Gemini أو ChatGPT، عدّل اسمك وجامعتك والمشرف، ونزّله جاهز للطباعة والتعديل.</p>
-        <button type="button" class="btn btn-blue" data-go="report-studio">${icon("plus")} سوّي تقرير جديد هسه</button>
+        <p class="sub" style="margin:5px 0 12px;">الصق نص التقرير، اكتب بيانات الغلاف، ونزّله.</p>
+        <button type="button" class="btn btn-blue" data-go="report-studio">${icon("plus")} سوّي تقرير جديد</button>
       </article>
 
       <div class="row-between" style="margin-bottom:10px;">
@@ -2438,7 +2437,7 @@ function renderMyReports() {
       ${reports.length === 0
         ? `<div class="card" style="text-align:center;padding:22px 16px;">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px;">بعد ما عندك تقارير محفوظة</div>
-            <p class="sub" style="margin-bottom:14px;">أول ما تحفظ تقريرك PDF أو تنزّله Word من هنانا، ينحفظ تلقائياً بحسابك حتى تكدر ترجع له وتعدّل عليه بأي وقت.</p>
+            <p class="sub" style="margin-bottom:14px;">من تحفظ PDF أو تنزّل Word، ينحفظ التقرير بحسابك حتى ترجع تعدّل عليه.</p>
             <button type="button" class="btn btn-outline" data-go="report-studio">ابدأ أول تقرير إلك</button>
           </div>`
         : `<div class="stack-8">

@@ -526,7 +526,7 @@ function renderBodySheetsHtml(draft, blocks, editable = true) {
           <div class="a4-frame a4-body-frame${draft.bodyPageBorder ? "" : " no-border"}">
             <div class="a4-empty-body">
               <strong>بعد ماكو نص بالتقرير</strong><br/>
-              الصق تقريرك من <strong translate="no">Gemini</strong> أو <strong translate="no">ChatGPT</strong> ويترتّب إلك هنانا تلقائياً.
+              الصق نص التقرير حتى تشوفه مرتّب بالمعاينة.
             </div>
           </div>
         </section>
@@ -730,8 +730,8 @@ export function renderReportStudio({ renderTopbar }) {
     <div class="studio-shell" id="rs-shell" data-mobile-view="${esc(studioState.mobileView)}">
       <div class="studio-hero-strip">
         <div class="studio-hero-copy">
-          <h1>سوّي تقريرك بغلاف جامعي مرتّب</h1>
-          <p>الصق التقرير من <span translate="no">Gemini</span> أو <span translate="no">ChatGPT</span>، اكتب بيانات الغلاف، ونزّله جاهز للطباعة والتعديل.</p>
+          <h1>سوّي تقريرك بغلاف جامعي</h1>
+          <p>الصق نص التقرير، اكتب بيانات الغلاف، واحفظه PDF أو نزّله Word.</p>
         </div>
         <div class="studio-top-actions">
           <button type="button" class="btn btn-blue" data-rs-export-pdf id="rs-export-pdf">${icon("document")} حفظ <span translate="no">PDF</span></button>
@@ -761,8 +761,8 @@ export function renderReportStudio({ renderTopbar }) {
             </div>
 
             <div class="field" style="margin-bottom:8px;">
-              <label for="rs-raw-md">الصق التقرير هنانا</label>
-              <textarea id="rs-raw-md" name="report_markdown" autocomplete="off" class="studio-ai-textarea" placeholder="الصق التقرير اللي نسخته من Gemini أو ChatGPT هنانا…">${esc(d.rawMarkdown)}</textarea>
+              <label for="rs-raw-md">نص التقرير</label>
+              <textarea id="rs-raw-md" name="report_markdown" autocomplete="off" class="studio-ai-textarea" placeholder="الصق نص التقرير هنا…">${esc(d.rawMarkdown)}</textarea>
             </div>
 
             <div class="studio-ai-toolbar">
@@ -770,7 +770,7 @@ export function renderReportStudio({ renderTopbar }) {
               <button type="button" class="studio-mini-btn" id="rs-clean-link">رتّب النص والعنوان</button>
               <label class="studio-mini-btn" for="rs-import-file" tabindex="0" role="button">اختار ملف</label>
               <input id="rs-import-file" name="report_file" type="file" accept=".md,.txt,.html,.htm,text/plain,text/markdown,text/html" class="hidden" />
-              <button type="button" class="studio-mini-btn is-danger" id="rs-clear-report">امسح</button>
+              <button type="button" class="studio-mini-btn is-danger" id="rs-clear-report">امسح النص</button>
             </div>
 
             <div class="studio-undo-bar" id="rs-undo-bar" role="status" aria-live="polite" ${studioState.lastClearedMarkdown ? "" : "hidden"}>
