@@ -144,7 +144,7 @@ function getScreenGuide(key) {
       doneLabel: "تمام، كمّل",
       steps: [
         `احسب سعر بحثك حسب عدد الصفحات أو اختار الباقة المناسبة. الأسعار تبدي من ${startPrice} وما تدفع شي بالبداية.`,
-        "فريقنا الأكاديمي يشتغل على بحثك خلال 2–5 أيام، وتتابع ويّانا عالواتساب.",
+        "حدّد شوكت تريد تستلم بحثك بأي وقت، وفريقنا الأكاديمي يشتغل عليه وتتابع ويّانا عالواتساب.",
         "من يجهز البحث، شوفه كلّه داخل «بحوثي». بعدها ادفع بالباركود وارفع الوصل حتى تنزّل Word وPDF.",
       ],
     },
@@ -1131,8 +1131,9 @@ function renderLandingPriceCalcInner() {
       ${isCustom ? `
         <span class="badge badge-indigo">تسعير مخصص حسب بحثك</span>
         <h3 class="price-calc-custom-title">نحدد لك السعر النهائي قبل البدء</h3>
-        <p class="sub">دزّ لنا موضوعك وعدد الصفحات المطلوب عالواتساب، ونردّ عليك بالسعر الدقيق وموعد التسليم خلال دقائق.</p>
+        <p class="sub">دزّ لنا موضوعك وعدد الصفحات والوقت اللي تريد تستلم بيه بحثك عالواتساب، ونردّ عليك بالسعر الدقيق خلال دقائق.</p>
         <ul class="price-calc-perks">
+          <li>${icon("check")} حدّد شوكت تريد تستلم بحثك بأي وقت</li>
           <li>${icon("check")} اتفاق واضح على السعر النهائي قبل بدء العمل</li>
           <li>${icon("check")} تشوف بحثك كلّه بالمعاينة قبل دفع أي دينار</li>
           <li>${icon("check")} تسليم Word + PDF وتعديل مجاني لحد موافقة المشرف</li>
@@ -1155,6 +1156,7 @@ function renderLandingPriceCalcInner() {
           : `<div class="price-calc-hint">تدفع المبلغ فقط بعد ما تشوف بحثك كامل داخل حسابك</div>`}
         <ul class="price-calc-perks">
           <li>${icon("check")} ${esc((selectedPkg.subtitle_ar || "مباحث مرتّبة ومصادر علمية موثّقة").replace(/\s*•\s*Word\+PDF\s*$/i, ""))}</li>
+          <li>${icon("check")} حدّد شوكت تريد تستلم بحثك بأي وقت</li>
           <li>${icon("check")} ${calc.mode === "quick" ? "اقتراح 3 عناوين مناسبة لتخصصك مجاناً" : "غلاف جامعي منسّق حسب كليتك وقسمك"}</li>
           <li>${icon("check")} ملف Word قابل للتعديل + PDF جاهز للطباعة</li>
           <li>${icon("check")} تعديل مجاني مستمر لحد موافقة المشرف</li>
@@ -1288,8 +1290,8 @@ function renderLanding() {
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٢</span>
-          <h3 class="h3">تابع بحثك ويّانا</h3>
-          <p class="sub">فريق أكاديمي مختص يجهّز بحثك من الصفر بمصادر علمية موثّقة خلال <bdi>2–5</bdi> أيام، وتتابع ويّانا عالواتساب.</p>
+          <h3 class="h3">حدّد شوكت تريد تستلم بحثك بأي وقت</h3>
+          <p class="sub">فريق أكاديمي مختص يجهّز بحثك من الصفر بمصادر علمية موثّقة حسب الوقت اللي تحدده، وتتابع ويّانا عالواتساب.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٣</span>
@@ -1787,14 +1789,14 @@ function renderWizard2A() {
             </select>
           </div>
           <div class="field">
-            <label id="w-due-label" for="w-due">موعد التسليم المطلوب</label>
+            <label id="w-due-label" for="w-due">حدّد شوكت تريد تستلم بحثك</label>
             <input id="w-due" type="date" class="input ltr" value="${esc(w.due_date)}" />
             <button id="w-due-trigger" type="button" class="input due-date-trigger" aria-haspopup="dialog"
               aria-labelledby="w-due-label w-due-value" aria-controls="w-due-dialog" hidden>
               <span id="w-due-value"></span>${icon("calendar")}
             </button>
             <dialog id="w-due-dialog" class="due-date-dialog" aria-labelledby="w-due-heading">
-              <h2 id="w-due-heading" class="h2" tabindex="-1" autofocus>اختار موعد التسليم</h2>
+              <h2 id="w-due-heading" class="h2" tabindex="-1" autofocus>حدّد شوكت تريد تستلم بحثك</h2>
               <div class="due-date-columns" aria-hidden="true"><span>اليوم</span><span>الشهر</span><span>السنة</span></div>
               <div id="w-due-wheel"></div>
               <div class="due-date-actions">
@@ -1882,17 +1884,22 @@ function renderWizard2B() {
         </div>
 
         <div class="field">
+          <label for="wq-due">حدّد شوكت تريد تستلم بحثك (بأي وقت)</label>
+          <input id="wq-due" type="date" class="input ltr" value="${esc(w.due_date)}" />
+        </div>
+
+        <div class="field">
           <label for="wq-phone">رقم واتساب للمتابعة *</label>
           <input id="wq-phone" class="input ltr" value="${esc(w.whatsapp_phone)}" placeholder="07xxxxxxxxx" />
         </div>
 
         <div class="field">
           <label for="wq-notes">ملاحظة للباحث (اختياري)</label>
-          <textarea id="wq-notes" class="textarea" placeholder="موعد تحتاجه أو ملاحظة من المشرف">${esc(w.notes)}</textarea>
+          <textarea id="wq-notes" class="textarea" placeholder="أي ملاحظة من المشرف أو تفاصيل إضافية">${esc(w.notes)}</textarea>
         </div>
 
         <div style="font-size:12px;color:#007A5B;font-weight:600;display:flex;flex-direction:column;gap:3px;">
-          <div>${icon("check")} الشغل ياخذ 2–5 أيام وتتابع ويّانا عالواتساب</div>
+          <div>${icon("check")} حدّد شوكت تريد تستلم بحثك بأي وقت وتتابع ويّانا عالواتساب</div>
         </div>
       </div>
 
@@ -1998,7 +2005,7 @@ function renderWizard4() {
               ? `<span style="text-decoration:line-through;opacity:0.6;margin-inline-end:6px;">${fmtIQD(pricing.base)}</span><strong style="color:#007A5B;">${fmtIQD(pricing.final)}</strong>`
               : `<strong style="color:#007A5B;">${fmtIQD(pricing.base)}</strong>`
           }</div>
-          <div>اللغة: ${esc(w.language)} • موعد التسليم: ${esc(w.due_date || "خلال 2–5 أيام")}</div>
+          <div>اللغة: ${esc(w.language)} • موعد الاستلام: ${esc(w.due_date || "بأي وقت تحدده")}</div>
           ${isQuick ? `<div>رقم واتساب: <bdi>${esc(w.whatsapp_phone)}</bdi></div>` : ""}
           ${w.attachmentName ? `<div>المرفق: ${icon("paperclip")} ${esc(w.attachmentName)}</div>` : ""}
         </div>
@@ -2034,7 +2041,7 @@ function renderWizard4() {
 
       <div class="card-dark">
         <h3 class="h3" style="color:#fff;">المتابعة والتسليم</h3>
-        <p class="sub" style="margin:4px 0 14px;">تابع طلبك عالواتساب. إعداد البحث ياخذ 2–5 أيام، والتعديلات مجانية لحد ما يكتمل.</p>
+        <p class="sub" style="margin:4px 0 14px;">حدّد شوكت تريد تستلم بحثك بأي وقت وتابع طلبك عالواتساب، والتعديلات مجانية لحد ما يكتمل.</p>
         <button class="btn btn-emerald" id="w4-submit-btn">دزّ الطلب</button>
       </div>
     </div>
@@ -2060,7 +2067,7 @@ function renderThankYou() {
 
       <div class="card">
         <h2 class="h3" style="margin-bottom:6px;">شنو يصير هسّه؟</h2>
-        <p class="sub">إعداد البحث ياخذ 2–5 أيام. من يجهز، تلكى المعاينة في «بحوثي».</p>
+        <p class="sub">نجهّز بحثك حسب الوقت اللي حددته${o?.due_date ? ` (<bdi class="mono">${esc(o.due_date)}</bdi>)` : ""}، ومن يجهز تلكى المعاينة في «بحوثي».</p>
       </div>
 
       <div class="stack-8">
@@ -3058,7 +3065,7 @@ function bindEvents() {
 
   // WIZARD 2B
   const saveQuickDetails = () => {
-    saveFields({ quick_idea: "wq-idea", language: "wq-lang", whatsapp_phone: "wq-phone", notes: "wq-notes" });
+    saveFields({ quick_idea: "wq-idea", language: "wq-lang", due_date: "wq-due", whatsapp_phone: "wq-phone", notes: "wq-notes" });
     selectWizardPackage(Number(document.getElementById("wq-pkg").value));
   };
   document.querySelectorAll("[data-qassist]").forEach((b) => {

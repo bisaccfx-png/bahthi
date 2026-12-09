@@ -721,7 +721,7 @@ function renderDetailScreen() {
               </div>
               <div class="sub" style="color:var(--ink-2);">
                 ${free ? "الغلاف الجامعي، الآية، الإهداء، الشكر والعرفان، المقدمة، وفهرس مقترح. التسليم Word وPDF." : `<strong>${o.pages_count} صفحة</strong> • اللغة: ${esc(o.language)} • ترتيب المباحث: ${esc(o.chapters_structure)}<br/>
-                موعد التسليم: ${esc(o.due_date || "خلال 2–5 أيام")}`}
+                موعد الاستلام: ${esc(o.due_date || "بأي وقت يحدده الطالب")}`}
               </div>
             </div>
 
