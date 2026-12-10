@@ -103,28 +103,32 @@ const PAYOUT_METHODS = [
 
 const FAQS = [
   {
-    q: "تستخدمون الذكاء الاصطناعي بكتابة البحث؟",
-    a: "لا. فريق أكاديمي مختص بمجالك يكتب البحث ويعتمد على مراجع علمية موثّقة.",
-  },
-  {
     q: "أدفع شي قبل لا أشوف بحثي؟",
     a: "لا، تكدر تشوف بحثك كلّه بمعاينة محمية داخل «بحوثي». من تدفع وترفع الوصل، تكدر تنزّل الملفات.",
+  },
+  {
+    q: "شوكت أستلم بحثي؟",
+    a: "تحدّد موعد التسليم اللي يناسبك عند طلب البحث الكامل، وتتابع حالة الطلب من حسابك أو تتواصل ويّانا عالواتساب.",
+  },
+  {
+    q: "إذا المشرف طلب تعديل، أدفع عليه؟",
+    a: "لا، تكدر تطلب تعديل مجاناً قبل الاستلام أو بعده، لحد ما يعتمد المشرف البحث.",
   },
   {
     q: "ما عندي عنوان بعد، أكدر أقدّم؟",
     a: "إي، اختار «تقديم سريع (بدون عنوان)». ندزّ لك 3 عناوين مقترحة ونتابع وياك تجهيز الخطة والمنهج.",
   },
   {
-    q: "شلون أحصل على الـ20% من الدعوات؟",
-    a: "من تدخل لحسابك، تلكى الكود والرابط بقسم «اربح ويّانا». من يدفع زميلك على طلب قدّمه برابطك، تنضاف عمولتك بالدينار العراقي.",
-  },
-  {
     q: "شلون ينحسب سعر البحث حسب عدد الصفحات أو المتطلبات؟",
     a: "للأبحاث من 20 إلى 35 صفحة، السعر ثابت وواضح حسب الباقة وتشوفه فوراً بحاسبة الأسعار قبل الطلب. وإذا بحثك يحتاج أكثر من 35 صفحة أو متطلبات خاصة من المشرف، نحدد لك السعر النهائي بدقة ونتفق عليه قبل البدء.",
   },
   {
-    q: "إذا المشرف طلب تعديل، أدفع عليه؟",
-    a: "لا، تكدر تطلب تعديل مجاناً قبل الاستلام أو بعده، لحد ما يعتمد المشرف البحث.",
+    q: "تستخدمون الذكاء الاصطناعي بكتابة البحث؟",
+    a: "لا. فريق أكاديمي مختص بمجالك يكتب البحث ويعتمد على مراجع علمية موثّقة.",
+  },
+  {
+    q: "شلون أحصل على الـ20% من الدعوات؟",
+    a: "من تدخل لحسابك، تلكى الكود والرابط بقسم «اربح ويّانا». من يدفع زميلك على طلب قدّمه برابطك، تنضاف عمولتك بالدينار العراقي.",
   },
 ];
 
@@ -1174,31 +1178,10 @@ function renderLanding() {
   const startingPrice = getStartingPriceIQD();
   const services = state.services.length ? state.services : [];
   const reportSvc = getReportServiceOffering();
-  const freeService = services.find((s) => s.id === "free_6pages") || {
-    id: "free_6pages",
-    title_ar: FREE_ORDER_TITLE,
-    subtitle_ar: "جرّب شغلنا قبل لا تدفع. الباحث يجهّز لك الغلاف الجامعي، الآية القرآنية، الإهداء، الشكر والعرفان، المقدمة حسب عنوانك وفهرس مقترح.",
-    badge_ar: "مجاناً · مرة واحدة لكل حساب",
-    cta_label_ar: "سوي 6 صفحات مجاناً",
-    price_label_ar: "0 د.ع",
-    highlights: ["الغلاف الجامعي المنسّق حسب قسمك", "الآية القرآنية والإهداء والشكر والعرفان", "مقدمة أكاديمية وفهرس مقترح لعنوانك", "تسليم مباشر بصيغتي Word وPDF مجاناً"],
-    target_screen: "free-6pages",
-  };
-  const rawFullService = services.find((s) => s.id === "full_research") || {
-    id: "full_research",
-    title_ar: "إعداد بحث كامل",
-    subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 35 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
-    badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
-    cta_label_ar: "اطلب إعداد بحث كامل",
-    price_label_ar: `تبدي من ${fmtIQD(startingPrice)}`,
-    highlights: ["معاينة كاملة لبحثك قبل دفع أي دينار", "بحث أكاديمي متكامل بمباحث مرتّبة ومصادر موثّقة", "تسليم Word قابل للتعديل + PDF جاهز للطباعة", "تعديلات مجانية مستمرة لحد موافقة المشرف"],
-    target_screen: "wizard-1",
-  };
-  const fullService = {
-    ...rawFullService,
-    price_label_ar: `تبدي من ${fmtIQD(startingPrice)}`,
-  };
-  const featuredServices = [freeService, fullService];
+  const freeService = services.find((service) => service.id === "free_6pages");
+  const fullService = services.find((service) => service.id === "full_research");
+  const freeLabel = freeService?.cta_label_ar || "سوي 6 صفحات مجاناً";
+  const fullLabel = fullService?.cta_label_ar || "اطلب إعداد بحث كامل";
 
   return `
     <header class="topbar topbar-dark landing-nav">
@@ -1220,15 +1203,13 @@ function renderLanding() {
     <section class="landing-hero" aria-labelledby="landing-title">
       <div class="landing-hero-content">
         <h1 id="landing-title">بحث تخرّجك يمّنا. <span>جرّب 6 صفحات مجاناً أو اطلب بحثك الكامل.</span></h1>
-        <p class="landing-hero-intro">فريق أكاديمي مختص لطلاب البكالوريوس بالعراق. ابدأ بـ 6 صفحات مجانية تتأكد بها من جودة شغلنا، أو اطلب إعداد بحث كامل تشوفه كلّه قبل لا تدفع.</p>
+        <p class="landing-hero-intro">فريق أكاديمي مختص لطلاب البكالوريوس بالعراق. جرّب الصفحات التمهيدية والمقدمة مجاناً، أو اطلب بحثاً كاملاً تشوفه كلّه قبل لا تدفع.</p>
         <div class="landing-actions landing-dual-cta">
-          <button type="button" class="btn btn-emerald" id="hero-cta-free" data-go="free-6pages">${esc(freeService.title_ar)}</button>
-          <button type="button" class="btn btn-blue" id="hero-cta-order">${esc(fullService.title_ar)}</button>
+          <button type="button" class="btn btn-emerald" id="hero-cta-free" data-go="free-6pages">${esc(freeLabel)}</button>
+          <button type="button" class="btn btn-blue" id="hero-cta-order">${esc(fullLabel)}</button>
         </div>
-        <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}الـ 6 صفحات مجانية (<bdi class="tabular-num">0 د.ع</bdi>) · والبحث الكامل يبدي من <bdi class="tabular-num">${fmtIQD(startingPrice)}</bdi></p>
-        ${reportSvc ? `<button type="button" class="landing-hero-exp-link" data-go="report-studio">
-          ${icon("document")} ${esc(reportSvc.title_ar)} · مجاناً
-        </button>` : ""}
+        <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}النسخة المجانية مرة لكل حساب · البحث الكامل يبدي من <bdi class="tabular-num">${fmtIQD(startingPrice)}</bdi></p>
+        <a class="landing-hero-exp-link" href="#landing-services">${icon("document")} شوف نموذج بدون حساب</a>
       </div>
 
       <div class="hero-3d-panel">
@@ -1254,29 +1235,32 @@ function renderLanding() {
       </div>
     </section>
 
-    <section id="landing-services" class="landing-section white landing-focus-section" aria-labelledby="landing-services-title">
-      <div class="landing-section-head">
-        <h2 class="h2" id="landing-services-title">اختار شلون تبدي بحثك</h2>
-        <p class="sub landing-section-intro">خيارين واضحين كدامك: جرّب 6 صفحات من بحثك مجاناً، أو اطلب إعداد بحثك الكامل وادفع فقط بعد المعاينة.</p>
-      </div>
-      <div class="service-focus-grid">
-        ${featuredServices.map((svc) => {
-          const isFree = svc.id === "free_6pages";
-          const points = Array.isArray(svc.highlights) ? svc.highlights : [];
-          return `
-            <article class="service-focus-card ${isFree ? "is-free" : "is-full"}">
-              <div class="service-focus-top">
-                <span class="badge ${isFree ? "badge-emerald" : "badge-blue"}">${esc(svc.badge_ar)}</span>
-                <span class="service-focus-price tabular-num"><bdi>${esc(svc.price_label_ar)}</bdi></span>
-              </div>
-              <h3 class="service-focus-title">${esc(svc.title_ar)}</h3>
-              <p class="sub">${esc(svc.subtitle_ar)}</p>
-              <ul class="service-focus-list">
-                ${points.map((pt) => `<li><span class="service-check" aria-hidden="true">${icon("check")}</span><span>${esc(pt)}</span></li>`).join("")}
-              </ul>
-              <button type="button" class="btn ${isFree ? "btn-emerald" : "btn-blue"}" data-go="${esc(svc.target_screen)}">${esc(svc.cta_label_ar)}</button>
-            </article>`;
-        }).join("")}
+    <section id="landing-services" class="landing-section white" aria-labelledby="landing-sample-title" tabindex="-1">
+      <h2 class="h2" id="landing-sample-title">شوف نموذج قبل لا تسجّل</h2>
+      <p class="sub landing-section-intro">عينة توضيحية من الصفحات المجانية، بعنوان «أثر التحول الرقمي على جودة الخدمات المصرفية».</p>
+      <div class="landing-sample-grid">
+        <article class="landing-sample-card">
+          <h3 class="h3">الغلاف الجامعي</h3>
+          <div class="landing-sample-cover">
+            <p>الجامعة · الكلية · القسم</p>
+            <strong>أثر التحول الرقمي على جودة الخدمات المصرفية</strong>
+            <p>بحث مقدّم ضمن متطلبات نيل شهادة البكالوريوس</p>
+            <p>إعداد الطالب · إشراف الأستاذ</p>
+          </div>
+        </article>
+        <article class="landing-sample-card">
+          <h3 class="h3">مقتطف من المقدمة</h3>
+          <p>غيّرت التطبيقات المصرفية طريقة إجراء التحويلات ومتابعة الحسابات. يدرس هذا البحث أثر التحول الرقمي في جودة الخدمة المصرفية من خلال ثلاثة جوانب: سرعة إنجاز المعاملات، سهولة الاستخدام، وموثوقية الخدمة من وجهة نظر العملاء.</p>
+        </article>
+        <article class="landing-sample-card">
+          <h3 class="h3">الفهرس المقترح</h3>
+          <ol>
+            <li>منهجية البحث</li>
+            <li>التحول الرقمي في العمل المصرفي</li>
+            <li>مؤشرات جودة الخدمة المصرفية</li>
+            <li>النتائج والتوصيات</li>
+          </ol>
+        </article>
       </div>
     </section>
 
@@ -1285,29 +1269,25 @@ function renderLanding() {
       <ol class="landing-steps" role="list">
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">١</span>
-          <h3 class="h3">اختار 6 صفحات مجاناً أو بحث كامل</h3>
-          <p class="sub">ابدأ بـ 6 صفحات مجانية تتأكد بها من شغلنا، أو قدّم على إعداد بحث كامل بعنوانك أو بالتقديم السريع بدون عنوان.</p>
+          <h3 class="h3">اختار شلون تبدي</h3>
+          <p class="sub">ابدأ بـ6 صفحات تشمل الغلاف والآية والإهداء والشكر والمقدمة وفهرس مقترح، أو اطلب بحثاً كاملاً بعنوانك أو بالتقديم السريع.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٢</span>
-          <h3 class="h3">حدّد شوكت تريد تستلم بحثك بأي وقت</h3>
+          <h3 class="h3">حدّد موعد تسليم البحث الكامل</h3>
           <p class="sub">فريق أكاديمي مختص يجهّز بحثك من الصفر بمصادر علمية موثّقة حسب الوقت اللي تحدده، وتتابع ويّانا عالواتساب.</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٣</span>
           <h3 class="h3">شوف بحثك، بعدها ادفع ونزّله</h3>
-          <p class="sub">الـ 6 صفحات تنزلها مجاناً مباشرة. والبحث الكامل تقراه كلّه بحسابك، ومن تدفع بالباركود تنزّل Word وPDF مع تعديل مجاني.</p>
+          <p class="sub">الصفحات المجانية تنزّلها مباشرة بصيغتي Word وPDF. والبحث الكامل تعاينه بحسابك قبل الدفع، وبعده تنزّل الملفات وتطلب تعديلات مجانية لحد موافقة المشرف.</p>
         </li>
       </ol>
     </section>
 
     <section class="landing-section white landing-prices" id="landing-prices" aria-labelledby="landing-price-title">
-      <h2 class="h2" id="landing-price-title">احسب سعر بحثك أو اختار باقتك</h2>
-      <p class="sub landing-section-intro">أسعار واضحة وثابتة حسب عدد الصفحات بدون أي مفاجآت، وكل باقة تشمل الغلاف الجامعي وملفات Word وPDF وتعديل مجاني. تدفع فقط بعد ما تشوف البحث.</p>
-
-      <div class="price-calc-card" id="landing-price-calc" aria-label="حاسبة سعر البحث">
-        ${renderLandingPriceCalcInner()}
-      </div>
+      <h2 class="h2" id="landing-price-title">اختار باقة البحث الكامل</h2>
+      <p class="sub landing-section-intro">كل باقة تشمل غلاف جامعي وملفات Word وPDF وتعديلات مجانية لحد موافقة المشرف. تدفع بعد ما تعاين بحثك كله.</p>
 
       <div class="landing-price-grid">
         ${packages.map((pkg) => {
@@ -1319,11 +1299,17 @@ function renderLanding() {
             <h3 class="h3">${esc(label)}</h3>
             <p class="landing-price tabular-num"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
             <p class="sub">${esc(subtitle)}</p>
-            <p class="price-card-meta">غلاف جامعي · Word وPDF · تعديل مجاني</p>
             <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار باقة ${pkg.pages} صفحة</button>
           </article>`;
         }).join("")}
       </div>
+
+      <details class="landing-calc-details">
+        <summary>حاسبة السعر والخصم</summary>
+        <div class="price-calc-card" id="landing-price-calc" aria-label="حاسبة سعر البحث">
+          ${renderLandingPriceCalcInner()}
+        </div>
+      </details>
 
       <div class="price-custom-strip">
         <div>
@@ -1332,6 +1318,23 @@ function renderLanding() {
         </div>
         <a class="btn btn-outline price-custom-btn" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، أريد معرفة سعر بحث تخرّج بعدد صفحات مختلف أو متطلبات خاصة.")}">اطلب تسعيرة خاصة</a>
       </div>
+    </section>
+
+    <section class="landing-section white" aria-labelledby="landing-faq-title">
+      <h2 class="h2" id="landing-faq-title">أسئلة تنسأل هواية</h2>
+      <div class="faq-list">
+        ${FAQS.map((faq, i) => `
+          <div class="faq-item" data-flip-id="faq-${i}">
+            <button type="button" class="faq-q" id="landing-faq-q-${i}" data-faq="${i}" aria-controls="landing-faq-a-${i}" aria-expanded="${state.openFaq === i}">
+              <span>${esc(faq.q)}</span>
+              <svg class="faq-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
+                <path d="${state.openFaq === i ? "M4 9H14 M9 9V9" : "M4 9H14 M9 4V14"}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
+          </div>`).join("")}
+      </div>
+      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">راسلنا عالواتساب</a>
     </section>
 
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
@@ -1356,30 +1359,12 @@ function renderLanding() {
       </div>
     </section>
 
-    <section class="landing-section white" aria-labelledby="landing-faq-title">
-      <h2 class="h2" id="landing-faq-title">أسئلة تنسأل هواية</h2>
-      <div class="faq-list">
-        ${FAQS.map((faq, i) => `
-          <div class="faq-item" data-flip-id="faq-${i}">
-            <button type="button" class="faq-q" id="landing-faq-q-${i}" data-faq="${i}" aria-controls="landing-faq-a-${i}" aria-expanded="${state.openFaq === i}">
-              <span>${esc(faq.q)}</span>
-              <svg class="faq-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true" focusable="false">
-                <path d="${state.openFaq === i ? "M4 9H14 M9 9V9" : "M4 9H14 M9 4V14"}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </button>
-            <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
-          </div>`).join("")}
-      </div>
-      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">راسلنا عالواتساب</a>
-    </section>
-
     <footer class="landing-footer">
       <div class="landing-footer-main">
         <h2 class="h2">جاهز تبدي بحثك اليوم؟</h2>
         <div class="landing-actions">
-          <button type="button" class="btn btn-emerald" data-go="free-6pages">${esc(freeService.cta_label_ar)}</button>
-          <button type="button" class="btn btn-blue" id="foot-order-btn">${esc(fullService.cta_label_ar)}</button>
-          <button type="button" class="btn landing-secondary" id="foot-login-btn">${state.user ? "حسابي" : "ادخل لحسابك"}</button>
+          <button type="button" class="btn btn-emerald" data-go="free-6pages">${esc(freeLabel)}</button>
+          <button type="button" class="btn btn-blue" id="foot-order-btn">${esc(fullLabel)}</button>
         </div>
       </div>
       <div class="landing-footer-meta">
@@ -2827,11 +2812,6 @@ function bindEvents() {
   if (landEarn) landEarn.onclick = () => navigate("earn");
   const footOrder = document.getElementById("foot-order-btn");
   if (footOrder) footOrder.onclick = () => navigate("wizard-1");
-  const footLogin = document.getElementById("foot-login-btn");
-  if (footLogin) footLogin.onclick = () => {
-    if (state.user) navigate("home");
-    else landLogin.click();
-  };
 
   function bindLandingPriceCalc() {
     const host = document.getElementById("landing-price-calc");
