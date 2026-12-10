@@ -821,60 +821,49 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .landing-secondary { background: #1D263C; color: #E5EEFF; border: 1px solid #44577A; }
 .landing-trust { margin-top: 12px; color: #B9C7E2; font-size: 13px; }
 
-/* Procedural Three.js 3D Hero Stage */
-.hero-3d-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.hero-3d-stage {
-  position: relative;
-  min-height: 300px;
-  border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: radial-gradient(circle at 50% 42%, rgba(0, 113, 227, 0.18), rgba(11, 15, 26, 0.72) 72%);
-  overflow: hidden;
+.research-inline-viewer {
   display: grid;
-  place-items: center;
-  cursor: grab;
-  touch-action: pan-y;
+  justify-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+  background: #111d32;
+  border: 1px solid #364966;
+  border-radius: 18px;
 }
 
-.hero-3d-stage:active { cursor: grabbing; }
-
-.hero-3d-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
+.research-sample-heading { width: 100%; }
+.research-sample-heading h2 {
+  margin-top: 6px;
+  font-size: clamp(15px, 1.7vw, 20px);
+  line-height: 1.5;
 }
 
-.hero-3d-stage.is-3d-ready .hero-3d-fallback {
-  display: none;
-}
-
-.hero-3d-fallback {
-  margin: 14px;
-  width: calc(100% - 28px);
-}
-
-.hero-3d-caption {
+.research-sample-label {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  color: #B7C5E0;
-  padding-inline: 4px;
+  gap: 6px 12px;
+  color: #c5d4eb;
+  font-size: 13px;
 }
 
-.hero-3d-pills {
-  color: #6EE7B7;
-  font-weight: 600;
+.research-sample-label span { color: #91efc8; font-weight: 700; }
+
+.research-sample-open {
+  width: min(100%, 242px);
+  display: block;
+  padding: 0;
+  background: #fff;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 8px 22px #080f1d;
+  cursor: zoom-in;
 }
+
+.research-sample-open img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.research-inline-viewer .report-sample-pager button { background: #24344e; border-color: #465b7b; }
 
 .landing-sample-grid {
   display: grid;
@@ -981,23 +970,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-
-.hero-preview-card {
-  background: #f5f8ff;
-  color: #16223a;
-  border: 1px solid #cbddfc;
-  border-radius: 18px;
-  padding: clamp(16px, 3vw, 29px);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
-}
-
-.landing-preview-header { display: flex; align-items: center; gap: 8px; padding-bottom: 11px; border-bottom: 1px solid #cedaf0; color: #2e4d7f; font-size: 13px; font-weight: 600; }
-.landing-preview-header img { width: 23px; height: 23px; }
-.hero-preview-card h2 { margin-top: 14px; font-size: clamp(17px, 2vw, 23px); line-height: 1.45; }
-.hero-preview-card p { margin-top: 3px; color: #4c5971; font-size: 13px; }
-.landing-preview-chapters { display: grid; gap: 4px; margin: 11px 0; list-style: none; color: #344462; font-size: 13px; }
-.landing-preview-chapters .ui-icon { color: #2264ad; margin-inline-end: 4px; }
-.hero-preview-note { background: #dcecff; color: #123d77; border-radius: 9px; padding: 8px 10px; font-size: 13px; font-weight: 600; }
 
 .landing-section { padding: 36px var(--landing-edge); }
 .landing-section.white { background: var(--surface); }
@@ -1248,16 +1220,12 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 
 @media (max-width: 759px) {
   .landing-hero { gap: 20px; padding-block: 30px 24px; }
-  .hero-3d-stage { min-height: 200px; }
-  .hero-3d-stage.is-3d-ready { height: clamp(172px, 48vw, 230px); min-height: 0; }
 }
 
 @media (min-width: 760px) {
   .landing-sample-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing-free-offer { grid-template-columns: minmax(0, 1fr) auto; gap: 28px; }
   .landing-hero { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: clamp(24px, 4.5vw, 68px); padding-block: 56px; }
-  .hero-3d-stage { min-height: 360px; }
-  .hero-3d-stage.is-3d-ready { height: clamp(360px, 38vw, 520px); }
   .landing-section { padding-block: 44px; }
   .landing-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .price-calc-card { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: stretch; gap: 24px; }

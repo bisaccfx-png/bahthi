@@ -390,7 +390,7 @@
     const heroP = root.querySelector(".landing-hero-intro");
     const heroBtns = root.querySelectorAll(".landing-hero .landing-actions .btn");
     const heroTrust = root.querySelector(".landing-trust");
-    const previewCard = root.querySelector(".hero-preview-card");
+    const previewCard = root.querySelector(".research-inline-viewer");
 
     // Ambient living aurora glow inside hero
     if (hero) {
@@ -469,7 +469,7 @@
       intro.from(heroTrust, { y: 8, opacity: 0, duration: 0.4, clearProps: "transform,opacity" }, 0.48);
     }
 
-    // 3. Hero Preview Card — 3D Elevation + Terminal Decode + Subtle Scroll Parallax
+    // 3. Research sample entrance
     if (previewCard) {
       intro.from(
         previewCard,
@@ -486,33 +486,6 @@
         },
         0.42
       );
-
-      const innerBlocks = previewCard.querySelectorAll(".landing-preview-chapters li, .hero-preview-note");
-      if (innerBlocks.length) {
-        intro.from(
-          innerBlocks,
-          {
-            y: 12,
-            opacity: 0,
-            duration: 0.38,
-            stagger: 0.055,
-            clearProps: "transform,opacity",
-          },
-          0.62
-        );
-      }
-
-      // Gentle scroll parallax on preview card
-      gsap.to(previewCard, {
-        y: -14,
-        ease: "none",
-        scrollTrigger: {
-          trigger: hero,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.6,
-        },
-      });
     }
 
     // Section headings and introductions (exponential rise from visible default)

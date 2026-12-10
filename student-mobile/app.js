@@ -3,7 +3,6 @@ import { icon, mountStaticIcons } from "./icons.js";
 import { mountFlickCards, renderFlickCard } from "./flick-card.js";
 import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
-import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { flashInlineChipStatus, initTactilePress } from "./tactile-press.js";
 import { hasReportDraft, loadReportIntoStudio, mountReportStudio, openReportDraft, renderReportSample, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
@@ -16,7 +15,6 @@ const serviceTipHistory = new Map();
 let activeServiceTip = null;
 let studentTheme = localStorage.getItem(STUDENT_THEME_KEY) === "dark" ? "dark" : "light";
 document.documentElement.dataset.theme = studentTheme;
-let hero3dHandle = null;
 
 function syncThemeColorMeta() {
   const meta = document.querySelector('meta[name="theme-color"]');
@@ -689,18 +687,22 @@ function navigate(screen, opts = {}) {
   else window.scrollTo(0, 0);
 }
 
+const RESEARCH_SAMPLE_TITLE = "دور الرفاهية التنظيمية في تعزيز الرضا الوظيفي";
+const RESEARCH_SAMPLE_PAGES = 22;
+const RESEARCH_SAMPLE_DIR = "./assets/research-sample";
 let inlineReportPage = 0;
+let inlineResearchPage = 0;
 let inlineReportResize;
 
-function renderReportSamplePager() {
-  return `<div class="report-sample-pager" role="group" aria-label="التنقّل بين صفحات التقرير">
+function renderSamplePager(documentLabel = "التقرير") {
+  return `<div class="report-sample-pager" role="group" aria-label="التنقّل بين صفحات ${documentLabel}">
     <button type="button" data-sample-step="-1" aria-label="الصفحة السابقة" disabled>${icon("chevron-next")}</button>
     <output data-sample-count aria-live="polite"></output>
     <button type="button" data-sample-step="1" aria-label="الصفحة التالية">${icon("chevron-next")}</button>
   </div>`;
 }
 
-function bindReportSamplePager(root, count, goTo) {
+function bindSamplePager(root, count, goTo) {
   const previous = root.querySelector('[data-sample-step="-1"]');
   const next = root.querySelector('[data-sample-step="1"]');
   const label = root.querySelector("[data-sample-count]");
@@ -737,7 +739,7 @@ function mountLandingReportSample(root) {
     inlineReportPage = index;
     update(index);
   };
-  const update = bindReportSamplePager(root, sheets.length, show);
+  const update = bindSamplePager(root, sheets.length, show);
   sheets.forEach((sheet, i) => { sheet.hidden = i !== inlineReportPage; });
   pages.dataset.ready = "";
   show(inlineReportPage);
@@ -746,27 +748,56 @@ function mountLandingReportSample(root) {
   });
   inlineReportResize.observe(pages);
   const trigger = root.querySelector("[data-report-sample]");
-  trigger.onclick = () => openLandingReportSample(trigger, inlineReportPage);
+  trigger.onclick = () => openLandingSample(trigger, inlineReportPage);
 }
 
-function openLandingReportSample(trigger, initialPage) {
+function researchSamplePage(index) {
+  return `${RESEARCH_SAMPLE_DIR}/page-${index + 1}.webp`;
+}
+
+function mountLandingResearchSample(root) {
+  const cover = root.querySelector("[data-research-page]");
+  const show = (index) => {
+    inlineResearchPage = index;
+    cover.src = researchSamplePage(index);
+    cover.alt = index === 0 ? `غلاف البحث: ${RESEARCH_SAMPLE_TITLE}` : `صفحة ${index + 1} من نموذج البحث`;
+    update(index);
+  };
+  const update = bindSamplePager(cover.closest(".research-inline-viewer"), RESEARCH_SAMPLE_PAGES, show);
+  update(inlineResearchPage);
+  root.querySelectorAll("[data-research-sample]").forEach((trigger) => {
+    trigger.onclick = () => openLandingSample(trigger, inlineResearchPage, true);
+  });
+}
+
+function openLandingSample(trigger, initialPage, research = false) {
+  const title = research ? "نموذج بحث تخرّج" : "نموذج تقرير جامعي";
+  const documentLabel = research ? "البحث" : "التقرير";
   const dialog = document.createElement("dialog");
   dialog.className = "landing-report-sample";
   dialog.setAttribute("aria-labelledby", "landing-report-sample-title");
   dialog.innerHTML = `
     <header class="report-sample-header">
-      <h2 class="h2" id="landing-report-sample-title">نموذج تقرير جامعي</h2>
+      <h2 class="h2" id="landing-report-sample-title">${title}</h2>
       <div class="row">
         <button class="btn btn-outline" type="button" data-sample-zoom aria-pressed="false">تكبير</button>
         <button class="btn btn-outline" type="button" data-sample-close autofocus>إغلاق</button>
       </div>
     </header>
-    <div class="report-sample-reader" role="region" aria-label="صفحات التقرير" tabindex="0">
-      <div class="report-sample-pages">${renderReportSample()}</div>
+    <div class="report-sample-reader" role="region" aria-label="صفحات ${documentLabel}" tabindex="0">
+      <div class="report-sample-pages">${research
+        ? Array.from({ length: RESEARCH_SAMPLE_PAGES }, (_, index) => `
+          <div class="a4-sheet-slot">
+            <img class="research-sample-sheet" src="${researchSamplePage(index)}"
+              width="1132" height="1600" alt="" loading="lazy" decoding="async" />
+          </div>`).join("")
+        : renderReportSample()}</div>
     </div>
     <footer class="report-sample-footer">
-      ${renderReportSamplePager()}
-      <button class="btn btn-blue" type="button" data-sample-start>سوّي تقرير جديد</button>
+      ${renderSamplePager(documentLabel)}
+      ${research
+        ? `<a class="btn btn-blue" href="${RESEARCH_SAMPLE_DIR}/research-sample.pdf" target="_blank" rel="noopener">افتح ملف PDF</a>`
+        : '<button class="btn btn-blue" type="button" data-sample-start>سوّي تقرير جديد</button>'}
     </footer>`;
   document.body.append(dialog);
   const reader = dialog.querySelector(".report-sample-reader");
@@ -785,7 +816,7 @@ function openLandingReportSample(trigger, initialPage) {
     activePage = index;
     update(index);
   };
-  const update = bindReportSamplePager(dialog, sheets.length, goTo);
+  const update = bindSamplePager(dialog, sheets.length, goTo);
   const followScroll = () => {
     const bounds = reader.getBoundingClientRect();
     const atEnd = reader.scrollTop + reader.clientHeight >= reader.scrollHeight - 2;
@@ -806,7 +837,8 @@ function openLandingReportSample(trigger, initialPage) {
     resize.disconnect();
     dialog.remove();
     if (state.screen === "landing") {
-      (trigger.isConnected ? trigger : document.querySelector("[data-report-sample]"))?.focus({ preventScroll: true });
+      const selector = research ? "[data-research-sample]" : "[data-report-sample]";
+      (trigger.isConnected ? trigger : document.querySelector(selector))?.focus({ preventScroll: true });
     }
   }, { once: true });
   zoomButton.onclick = () => {
@@ -816,7 +848,8 @@ function openLandingReportSample(trigger, initialPage) {
     fitPages();
   };
   dialog.querySelector("[data-sample-close]").onclick = () => dialog.close();
-  dialog.querySelector("[data-sample-start]").onclick = () => {
+  const start = dialog.querySelector("[data-sample-start]");
+  if (start) start.onclick = () => {
     dialog.close();
     navigate("new-report");
   };
@@ -1354,30 +1387,20 @@ function renderLanding() {
           <button type="button" class="btn btn-blue" id="hero-cta-order">${esc(fullLabel)}</button>
         </div>
         <p class="landing-trust">${state.user ? "" : "تحتاج حساب طالب · "}النسخة المجانية مرة لكل حساب · البحث الكامل يبدي من <bdi class="tabular-num">${fmtIQD(startingPrice)}</bdi></p>
-        <a class="landing-hero-exp-link" href="#landing-services">${icon("document")} شوف نموذج بدون حساب</a>
+        <button class="landing-hero-exp-link" type="button" data-research-sample>${icon("document")} شوف البحث بدون حساب</button>
       </div>
 
-      <div class="hero-3d-panel">
-        <div class="hero-3d-stage" data-hero-3d-thesis aria-label="مجسّم ثلاثي الأبعاد لبحث التخرّج والصفحات الست المجانية">
-          <div class="hero-preview-card hero-3d-fallback">
-            <div class="landing-preview-header">
-              <img src="./assets/logo-mobile.png" width="23" height="23" alt="" />
-              <span>هيچ تبين معاينة البحث</span>
-            </div>
-            <h2>أثر التحول الرقمي على جودة الخدمات المصرفية</h2>
-            <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
-            <ul class="landing-preview-chapters">
-              <li>${icon("check")} 6 صفحات تمهيدية مجاناً</li>
-              <li>${icon("check")} بحث كامل</li>
-              <li>${icon("check")} تسليم Word وPDF وتعديل مجاني</li>
-            </ul>
-          </div>
+      <article class="research-inline-viewer" aria-labelledby="research-sample-title">
+        <div class="research-sample-heading">
+          <p class="research-sample-label">نموذج من بحوث العملاء <span>تقدير امتياز</span></p>
+          <h2 id="research-sample-title">${RESEARCH_SAMPLE_TITLE}</h2>
         </div>
-        <div class="hero-3d-caption">
-          <span>مجسّم تفاعلي — اسحب للتدوير</span>
-          <span class="hero-3d-pills"><bdi>6 صفحات مجاناً</bdi> · <bdi>بحث كامل Word+PDF</bdi></span>
-        </div>
-      </div>
+        <button class="research-sample-open" type="button" data-research-sample aria-label="افتح معاينة البحث بملء الشاشة">
+          <img data-research-page src="${researchSamplePage(inlineResearchPage)}" width="1132" height="1600"
+            alt="${inlineResearchPage === 0 ? `غلاف البحث: ${RESEARCH_SAMPLE_TITLE}` : `صفحة ${inlineResearchPage + 1} من نموذج البحث`}" decoding="async" />
+        </button>
+        ${renderSamplePager("البحث")}
+      </article>
     </section>
 
     <section id="landing-services" class="landing-section white" aria-labelledby="landing-sample-title" tabindex="-1">
@@ -1492,7 +1515,7 @@ function renderLanding() {
           <div class="report-inline-viewer">
             <h4 class="h3">نموذج تقرير · قسم علوم الحاسوب</h4>
             <div class="report-inline-pages">${renderReportSample()}</div>
-            ${renderReportSamplePager()}
+            ${renderSamplePager()}
             <button type="button" class="btn landing-outline" data-report-sample aria-haspopup="dialog">معاينة التقرير كامل</button>
           </div>
         </article>` : ""}
@@ -2833,22 +2856,11 @@ function render() {
   };
   window.bahthiMotion?.clearScreen();
   unmountReportStudio();
-  hero3dHandle?.destroy();
-  hero3dHandle = null;
   unmountDueDatePicker?.();
   unmountDueDatePicker = null;
   root.innerHTML = (views[state.screen] || renderLanding)();
   if (state.screen === "report-studio" && state.user) {
     mountReportStudio(root, render);
-  }
-  if (state.screen === "landing") {
-    const hero3dHost = root.querySelector("[data-hero-3d-thesis]");
-    if (hero3dHost) {
-      hero3dHandle = mountHeroThesis3D(hero3dHost, {
-        onReady: () => hero3dHost.classList.add("is-3d-ready"),
-        onFail: () => hero3dHost.classList.remove("is-3d-ready"),
-      });
-    }
   }
   mountFlickCards(root);
   updateBottomNav();
@@ -2978,6 +2990,8 @@ function bindEvents() {
   });
   const reportSample = document.querySelector(".report-inline-viewer");
   if (reportSample) mountLandingReportSample(reportSample);
+  const landingHero = document.querySelector(".landing-hero");
+  if (landingHero) mountLandingResearchSample(landingHero);
   document.querySelectorAll("[data-guide]").forEach((el) => {
     el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
   });

@@ -133,6 +133,8 @@
   font-size: 12px;
 }
 .report-sample-pages .a4-sheet { position: static; zoom: var(--sample-zoom, 0.42); }
+.report-sample-pages .research-sample-sheet { display: block; width: 794px; height: auto; zoom: var(--sample-zoom, 0.42); }
+.report-sample-footer a.btn { text-decoration: none; }
 
 .a4-sheet [contenteditable="true"][data-placeholder]:empty::before {
   content: attr(data-placeholder);
