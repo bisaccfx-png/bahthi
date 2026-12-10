@@ -48,8 +48,6 @@
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const WELCOME_COLORS = ["#006ee6", "#38bdf8", "#10b981", "#34d399", "#818cf8", "#f59e0b", "#ffffff"];
-  const PLUS_PATH = "M4 9H14 M9 4V14";
-  const MINUS_PATH = "M4 9H14 M9 9V9";
 
   const WIZARD_ORDER = {
     "wizard-1": 1,
@@ -1084,13 +1082,13 @@
   }
 
   // =========================================================================
-  // FAQ FLIP + MORPHSVG
+  // FAQ FLIP
   // =========================================================================
   function faqBefore(root) {
     return reducedMotion.matches ? null : Flip.getState(root.querySelectorAll(".faq-item"));
   }
 
-  function faqAfter(root, previous, index, open) {
+  function faqAfter(root, previous) {
     if (reducedMotion.matches || !previous) return;
     const run = () => {
       Flip.from(previous, {
@@ -1099,14 +1097,6 @@
         duration: 0.3,
         ease: "bahthiEnter",
       });
-      const icon = root.querySelector(`[data-faq="${index}"] path`);
-      if (icon) {
-        gsap.fromTo(
-          icon,
-          { morphSVG: open ? PLUS_PATH : MINUS_PATH },
-          { morphSVG: open ? MINUS_PATH : PLUS_PATH, duration: 0.24, ease: "power2.inOut" }
-        );
-      }
       const answer = root.querySelector(".faq-a:not([hidden])");
       if (answer) {
         gsap.from(answer, {

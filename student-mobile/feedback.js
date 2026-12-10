@@ -1,3 +1,5 @@
+import { icon, animateStudentIcons } from "./icons.js";
+
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const active = new WeakMap();
 let messageId = 0;
@@ -5,20 +7,17 @@ let notice;
 let invalidFields = [];
 let scrollTween;
 
-const paths = {
-  success: "m5 12 4 4L19 6",
-  info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v6m0-10v.01",
-  warning: "M12 3 2 21h20L12 3Zm0 7v4m0 3v.01",
-  error: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 7v6m0 4v.01",
-  close: "m6 6 12 12M18 6 6 18",
-  busy: "M21 12a9 9 0 1 0-9 9",
-};
+const feedbackIcons = { success: "check", info: "info", warning: "warning", error: "error", close: "close" };
 
 function graphic(type) {
-  return `<svg class="feedback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[type]}"/></svg>`;
+  if (type === "busy") {
+    return '<svg class="feedback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 0-9 9"/></svg>';
+  }
+  return icon(feedbackIcons[type], "feedback-icon");
 }
 
 function animateIn(node, style) {
+  requestAnimationFrame(() => animateStudentIcons(node));
   const gsap = window.gsap;
   if (!gsap) return;
   const reduced = motion.matches;

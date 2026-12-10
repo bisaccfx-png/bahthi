@@ -1714,3 +1714,9 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
     display: none !important;
   }
 }
+
+/* Keep the original icon box while mounting or restoring the SVG. */
+.heroicon > div { display: contents; }
+.heroicon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.island-chevron { display: inline-flex; width: 16px; height: 16px; flex: none; }
+.island-chevron .ui-icon { width: 100%; height: 100%; }
