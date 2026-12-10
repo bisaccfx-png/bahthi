@@ -1012,7 +1012,12 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .free-request-form { margin-top: 16px; }
 .free-request-form h2 { margin-bottom: 12px; }
 .free-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
-.free-fields > :nth-child(-n+2) { grid-column: 1 / -1; }
+.free-fields > :first-child { grid-column: 1 / -1; }
+.student-names [data-participant-names]:not(:empty) { margin-top: 8px; }
+.student-names [data-add-participant] { margin-top: 8px; min-height: 44px; }
+.participant-name-controls { display: flex; gap: 8px; }
+.participant-name-controls .input { flex: 1; min-width: 0; }
+.participant-name-controls .btn { flex: 0 0 44px; padding-inline: 0; }
 .free-upgrade { margin-top: 10px; }
 #landing-services, #how-section, #landing-prices { scroll-margin-top: 72px; }
 

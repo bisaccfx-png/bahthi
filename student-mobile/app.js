@@ -50,7 +50,6 @@ const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages"
 const FREE_ORDER_MODE = "free_6pages";
 const FREE_ORDER_TITLE = "سوي 6 صفحات من بحثك مجاناً";
 const FREE_COVER_FIELDS = [
-  ["student_names", "اسمك الثلاثي وأسماء المشاركين", true],
   ["university", "الجامعة", true],
   ["college", "الكلية"],
   ["department", "القسم العلمي"],
@@ -347,6 +346,7 @@ function defaultWizard() {
     college: "",
     department: "",
     student_names: "",
+    participant_names: [],
     supervisor_title: "أ.م.د.",
     supervisor_name: "",
     stage: "المرحلة الرابعة",
@@ -1689,6 +1689,57 @@ function renderHome() {
   `;
 }
 
+function renderParticipantNames(id, names) {
+  return names.map((name, index) => `
+    <div class="participant-name">
+      <label for="${id}-participant-${index}">اسم المشارك ${index + 1}</label>
+      <div class="participant-name-controls">
+        <input id="${id}-participant-${index}" class="input" data-participant-name
+          maxlength="240" value="${esc(name)}" placeholder="اكتب اسم المشارك الثلاثي" />
+        <button type="button" class="btn btn-outline btn-sm" data-remove-participant="${index}"
+          aria-label="حذف اسم المشارك ${index + 1}">${icon("close")}</button>
+      </div>
+    </div>`).join("");
+}
+
+function renderStudentNames(id, draft) {
+  return `
+    <div class="field student-names" data-student-names>
+      <label for="${id}">اسمك الثلاثي *</label>
+      <input id="${id}" name="student_names" class="input" maxlength="240"
+        autocomplete="name" value="${esc(draft.student_names)}" placeholder="اكتب اسمك الثلاثي" required />
+      <div class="stack-8" data-participant-names>${renderParticipantNames(id, draft.participant_names)}</div>
+      <button type="button" class="btn btn-outline btn-sm" data-add-participant>${icon("plus")} إضافة اسم آخر</button>
+    </div>`;
+}
+
+function readParticipantNames(container) {
+  return Array.from(container.querySelectorAll("[data-participant-name]"), (input) => input.value);
+}
+
+function formatStudentNames(draft) {
+  return [draft.student_names, ...draft.participant_names].map((name) => name.trim()).filter(Boolean).join("، ");
+}
+
+function bindStudentNames(group) {
+  const id = group.querySelector('[name="student_names"]').id;
+  const list = group.querySelector("[data-participant-names]");
+  const add = group.querySelector("[data-add-participant]");
+  group.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-remove-participant]");
+    if (!remove && !event.target.closest("[data-add-participant]")) return;
+
+    const names = readParticipantNames(list);
+    const index = remove ? Number(remove.dataset.removeParticipant) : names.length;
+    if (remove) names.splice(index, 1);
+    else names.push("");
+    list.innerHTML = renderParticipantNames(id, names);
+    const input = list.querySelectorAll("[data-participant-name]")[index];
+    (input || add).focus();
+    group.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
 // SCREEN 04: WIZARD STEP 1 (Cover + Branching)
 function renderWizard1() {
   const w = state.wizard;
@@ -1714,7 +1765,7 @@ function renderWizard1() {
           <div class="field"><label for="w-col">الكلية</label><input id="w-col" class="input" value="${esc(w.college)}" placeholder="اسم الكلية..." /></div>
           <div class="field"><label for="w-dept">القسم العلمي</label><input id="w-dept" class="input" value="${esc(w.department)}" placeholder="اسم القسم..." /></div>
         </div>
-        <div class="field"><label for="w-stu">اسمك وأسماء المشاركين *</label><input id="w-stu" class="input" value="${esc(w.student_names)}" placeholder="اكتب اسمك الثلاثي وأسماء المشاركين إذا أكو" /></div>
+        ${renderStudentNames("w-stu", w)}
         <div class="grid-2">
           <div class="field">
             <label for="w-sup-title">اللقب العلمي</label>
@@ -1771,6 +1822,7 @@ function renderFreeRequest() {
       <form id="free-request-form" class="free-request-form">
         <div class="card">
           <h2 class="h3">بيانات الطالب والغلاف</h2>
+          ${renderStudentNames("free-student_names", draft)}
           <div class="free-fields">
             ${fields}
             <div class="field"><label for="free-discipline">التخصص</label>
@@ -1805,7 +1857,8 @@ async function submitFreeRequest(form) {
   const user = state.user;
   if (!user || state.freeSubmitting || findFreeOrder()) return;
   const draft = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
-  state.freeDraft = draft;
+  const participant_names = readParticipantNames(form);
+  state.freeDraft = { ...draft, participant_names };
   const required = ["student_names", "university", "title", "whatsapp_phone"];
   const invalid = required.filter((name) => !draft[name]);
   if (invalid.length) return feedback.fields(invalid.map((name) => [form.elements.namedItem(name), "كمّل هالحقل."]));
@@ -1822,6 +1875,7 @@ async function submitFreeRequest(form) {
   try {
     const { data: order, error } = await supabase.from("research_orders").insert({
       ...Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, value || null])),
+      student_names: formatStudentNames({ ...draft, participant_names }),
       student_id: user.id,
       submission_mode: FREE_ORDER_MODE,
       research_type: "auto",
@@ -1865,6 +1919,9 @@ function upgradeFreeOrder(order) {
     "discipline", "supervisor_title", "title", "whatsapp_phone", "quran_verse", "dedication_text", "acknowledgement_text",
   ];
   state.wizard = defaultWizard();
+  const [studentName = "", ...participantNames] = (order.student_names || "").split(/[،,\n]+/).map((name) => name.trim()).filter(Boolean);
+  state.wizard.student_names = studentName;
+  state.wizard.participant_names = participantNames;
   fields.forEach((name) => {
     if (order[name] != null) state.wizard[name] = order[name];
   });
@@ -2103,7 +2160,7 @@ function renderWizard4() {
         </div>
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
           <div>${esc(w.university)} • ${esc(w.college || "—")} • ${esc(w.department || w.discipline)}</div>
-          <div>الطالب: <strong style="color:var(--ink);">${esc(w.student_names)}</strong> (${esc(w.stage)})</div>
+          <div>${w.participant_names.some((name) => name.trim()) ? "أسماء الطلاب" : "الطالب"}: <strong style="color:var(--ink);">${esc(formatStudentNames(w))}</strong> (${esc(w.stage)})</div>
           <div>المشرف: ${esc(w.supervisor_title)} ${esc(w.supervisor_name || "نضيفه بعدين")} | ${esc(w.graduation_year)}</div>
         </div>
       </div>
@@ -3124,12 +3181,24 @@ function bindEvents() {
     }
   };
 
+  const studentNames = document.querySelector("[data-student-names]");
+  if (studentNames) bindStudentNames(studentNames);
+
   // WIZARD 1
-  const saveCover = () => saveFields({
-    university: "w-uni", college: "w-col", department: "w-dept", student_names: "w-stu",
-    supervisor_title: "w-sup-title", supervisor_name: "w-sup-name", stage: "w-stage",
-    graduation_year: "w-gyear", academic_year: "w-ayear",
-  });
+  const primaryStudent = document.getElementById("w-stu");
+  const saveCoverNames = () => {
+    state.wizard.student_names = primaryStudent.value.trim();
+    state.wizard.participant_names = readParticipantNames(studentNames);
+  };
+  if (primaryStudent) studentNames.addEventListener("input", saveCoverNames);
+  const saveCover = () => {
+    saveFields({
+      university: "w-uni", college: "w-col", department: "w-dept",
+      supervisor_title: "w-sup-title", supervisor_name: "w-sup-name", stage: "w-stage",
+      graduation_year: "w-gyear", academic_year: "w-ayear",
+    });
+    saveCoverNames();
+  };
   document.querySelectorAll("[data-disc]").forEach((b) => {
     b.onclick = () => { saveCover(); state.wizard.discipline = b.dataset.disc; render(); };
   });
@@ -3153,7 +3222,12 @@ function bindEvents() {
 
   const freeForm = document.getElementById("free-request-form");
   if (freeForm) {
-    const saveDraft = () => { state.freeDraft = Object.fromEntries(new FormData(freeForm)); };
+    const saveDraft = () => {
+      state.freeDraft = {
+        ...Object.fromEntries(new FormData(freeForm)),
+        participant_names: readParticipantNames(freeForm),
+      };
+    };
     freeForm.addEventListener("input", saveDraft);
     document.getElementById("free-verse-preset").onchange = (event) => {
       if (event.target.value) document.getElementById("free-verse").value = event.target.value;
@@ -3281,7 +3355,7 @@ function bindEvents() {
             university: w.university,
             college: w.college || null,
             department: w.department || null,
-            student_names: w.student_names,
+            student_names: formatStudentNames(w),
             supervisor_title: w.supervisor_title || null,
             supervisor_name: w.supervisor_name || null,
             stage: w.stage || "المرحلة الرابعة",
