@@ -330,6 +330,7 @@ const state = {
   busy: false,
   realtimeChannel: null,
   landingCalc: {
+    open: false,
     pages: 20,
     mode: "full",
     hasReferral: Boolean(localStorage.getItem("bahth_ref_code")),
@@ -1304,7 +1305,7 @@ function renderLanding() {
         }).join("")}
       </div>
 
-      <details class="landing-calc-details">
+      <details class="landing-calc-details"${state.landingCalc.open ? " open" : ""}>
         <summary>حاسبة السعر والخصم</summary>
         <div class="price-calc-card" id="landing-price-calc" aria-label="حاسبة سعر البحث">
           ${renderLandingPriceCalcInner()}
@@ -2600,6 +2601,8 @@ function render() {
   if (state.screen !== "home" || !state.user) activeServiceTip = null;
   if (!state.user) clearIslandTasks();
   const root = document.getElementById("screen-root");
+  const landingCalculator = root.querySelector(".landing-calc-details");
+  if (landingCalculator) state.landingCalc.open = landingCalculator.open;
   const welcomeBurst = state.screen === "home" && !!state.user && takeWelcomeBurst();
   const views = {
     landing: renderLanding,
