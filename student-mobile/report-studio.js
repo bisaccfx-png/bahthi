@@ -481,15 +481,20 @@ function paginateBlocks(blocks, fontSizePt) {
   const pages = [];
   let current = [];
   let units = 0;
+  const isHeading = (block) => ["h1", "h2", "h3"].includes(block.type);
 
   blocks.forEach((block, idx) => {
     const cost = estimateBlockUnits(block, fontSizePt);
-    const isHeading = block.type === "h1" || block.type === "h2" || block.type === "h3";
-    const threshold = isHeading ? MAX_UNITS - 3.2 : MAX_UNITS;
+    const threshold = isHeading(block) ? MAX_UNITS - 3.2 : MAX_UNITS;
     if (current.length > 0 && units + cost > threshold) {
-      pages.push(current);
-      current = [];
-      units = 0;
+      // Carry trailing headings to the page containing their first content block.
+      let splitAt = current.length;
+      while (splitAt > 0 && isHeading(current[splitAt - 1].block)) splitAt--;
+      if (splitAt > 0) {
+        pages.push(current.slice(0, splitAt));
+        current = current.slice(splitAt);
+        units = current.reduce((total, item) => total + estimateBlockUnits(item.block, fontSizePt), 0);
+      }
     }
     current.push({ block, idx });
     units += cost;
