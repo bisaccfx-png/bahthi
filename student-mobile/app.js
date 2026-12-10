@@ -411,6 +411,11 @@ function getWhatsAppUrl(text) {
   return `https://wa.me/${getWhatsAppSupportNumber()}?text=${encodeURIComponent(text)}`;
 }
 
+function updateWhatsAppContact() {
+  const contact = document.getElementById("whatsapp-contact");
+  contact?.setAttribute("href", getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن المنصة"));
+}
+
 function getReferralCode() {
   return state.profile?.referral_code || "";
 }
@@ -525,7 +530,10 @@ async function loadPublicConfig() {
       if (defPkg) state.landingCalc.pages = Number(defPkg.pages);
     }
   }
-  if (ps) state.paymentSettings = { ...state.paymentSettings, ...ps };
+  if (ps) {
+    state.paymentSettings = { ...state.paymentSettings, ...ps };
+    updateWhatsAppContact();
+  }
   if (svcs && svcs.length) state.services = svcs;
   if (rss) state.reportStudioSettings = rss;
   setReportStudioContext({
@@ -1507,7 +1515,6 @@ function renderLanding() {
             <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
           </div>`).join("")}
       </div>
-      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">${icon("whatsapp")} <span>واتساب للتواصل</span></a>
     </section>
 
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
@@ -3766,6 +3773,7 @@ async function init() {
 }
 
 mountStaticIcons();
+updateWhatsAppContact();
 initTactilePress();
 init();
 

@@ -1205,24 +1205,44 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .faq-item + .faq-item { border-top: 1px solid var(--border); }
 .faq-q { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; text-align: start; }
 .faq-a { padding: 0 14px 13px; font-size: 14px; color: var(--ink-2); line-height: 1.7; }
-.landing-faq-support {
+.whatsapp-contact {
+  position: fixed;
+  z-index: 49;
+  inset-inline-end: max(14px, env(safe-area-inset-left, 0px));
+  inset-block-end: calc(var(--whatsapp-dock, 14px) + var(--whatsapp-status-offset, 0px) + env(safe-area-inset-bottom, 0px));
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  margin-top: 14px;
   padding-inline: 16px;
   border-radius: 999px;
-  background: #25d366;
-  color: #052e22;
+  background: #12945a;
+  color: #fff;
+  font-size: 19px;
   font-weight: 700;
   text-decoration: none;
   box-shadow: 0 0 0 3px rgb(37 211 102 / 18%), 0 0 18px rgb(37 211 102 / 50%);
 }
 
-.landing-faq-support .ui-icon { width: 25px; height: 25px; }
-.landing-faq-support:is(:hover, :focus-visible) {
+.whatsapp-contact-icon { display: inline-flex; }
+.whatsapp-contact .ui-icon { width: 25px; height: 25px; }
+.whatsapp-contact:is(:hover, :focus-visible) {
   box-shadow: 0 0 0 4px rgb(37 211 102 / 26%), 0 0 22px rgb(37 211 102 / 65%);
+}
+.whatsapp-contact:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.whatsapp-contact:not([href]), .app-shell:has(.modal-backdrop:not(.hidden)) .whatsapp-contact { visibility: hidden; }
+
+.app-shell:has(#bottom-nav:not(.hidden)) { --whatsapp-dock: 68px; }
+.app-shell:has(.status-island:not([hidden])) { --whatsapp-status-offset: 56px; }
+
+@media (max-width: 900px) {
+  .app-shell:has(.studio-mobile-bar) { --whatsapp-dock: 78px; }
+}
+
+@media (max-width: 460px) {
+  .app-shell:has(.whatsapp-contact[href]) .screen-root {
+    margin-block-end: calc(var(--whatsapp-dock, 14px) + 56px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .price-custom-btn .ui-icon { color: var(--emerald-ink); }
