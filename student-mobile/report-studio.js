@@ -105,7 +105,7 @@ const LEGACY_AI_REPORT = `# بحث عن التسويق الفيروسي (Viral M
 2. الصميدعي، محمود جاسم (2020). التسويق الإلكتروني والرقمي المعاصر، دار المسيرة، عمّان.
 3. Berger, J. (2016). Contagious: Why Things Catch On. Simon & Schuster.`;
 
-const REPORT_SAMPLE_TITLE = "قواعد البيانات العلائقية في أنظمة المكتبات الجامعية";
+const REPORT_SAMPLE_TITLE = "قواعد البيانات";
 const SAMPLE_REPORT = `# ${REPORT_SAMPLE_TITLE}
 
 ## المقدمة
@@ -553,7 +553,7 @@ export function renderReportSample() {
     universityCollege: "جامعة تكريت — كلية علوم الحاسوب والرياضيات",
     department: "قسم علوم الحاسوب",
     titleAr: REPORT_SAMPLE_TITLE,
-    titleEn: "Relational Databases in University Library Systems",
+    titleEn: "Databases",
     logoMode: "default",
     fontFamily: "arial",
   };
