@@ -19,6 +19,7 @@ export function mountStaticIcons() {
 }
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const mouseHover = window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
 const triggerSelector = "button, a[href], summary, [role=button], label";
 let motionModule;
 const fallbackAnimations = new WeakMap();
@@ -52,25 +53,28 @@ function controlFor(target) {
 }
 
 document.addEventListener("pointerover", event => {
-  if (event.pointerType !== "mouse") return;
+  if (event.pointerType !== "mouse" || !mouseHover.matches) return;
   const control = controlFor(event.target);
   if (control && !(event.relatedTarget instanceof Node && control.contains(event.relatedTarget))) {
     animateStudentIcons(control);
   }
 });
-document.addEventListener("focusin", event => animateStudentIcons(controlFor(event.target)));
+document.addEventListener("focusin", event => {
+  const control = controlFor(event.target);
+  // A touch focus event can precede the click; only preview motion for keyboard focus.
+  if (control?.matches(":focus-visible")) requestAnimationFrame(() => animateStudentIcons(control));
+});
 document.addEventListener("click", event => {
   const control = controlFor(event.target);
   if (!control) return;
-  animateStudentIcons(control);
-  // Some handlers replace the control when its state changes (e.g. the FAQ or theme).
-  if (control.id || control.hasAttribute("data-toggle-theme")) requestAnimationFrame(() => {
-    if (!control.isConnected) {
-      const replacement = control.id
-        ? document.getElementById(control.id)
-        : document.querySelector("[data-toggle-theme]");
-      animateStudentIcons(replacement);
-    }
+  const id = control.id;
+  const isThemeToggle = control.hasAttribute("data-toggle-theme");
+  // Let the actual control navigate or update first, then animate its surviving glyph.
+  requestAnimationFrame(() => {
+    const target = control.isConnected ? control
+      : id ? document.getElementById(id)
+      : isThemeToggle ? document.querySelector("[data-toggle-theme]") : null;
+    animateStudentIcons(target);
   });
 }, true);
 reducedMotion.addEventListener("change", event => {
