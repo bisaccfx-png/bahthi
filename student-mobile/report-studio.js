@@ -550,7 +550,7 @@ function renderBodySheetsHtml(draft, blocks, editable = true) {
 // ============================================================================
 // UNIVERSAL VECTOR PDF PRINT ENGINE (iOS Safari, Android Chrome, & Desktop)
 // ============================================================================
-function triggerEditableVectorPdfPrint(draft, blocks, triggerBtn) {
+function triggerEditableVectorPdfPrint(draft, blocks, triggerBtn, onPrint, onFinish) {
   const prevMount = document.getElementById("bahthi-print-mount");
   if (prevMount) prevMount.remove();
 
@@ -574,12 +574,14 @@ function triggerEditableVectorPdfPrint(draft, blocks, triggerBtn) {
     document.title = prevTitle;
     mount.remove();
     window.removeEventListener("afterprint", cleanup);
+    onFinish();
   };
   window.addEventListener("afterprint", cleanup);
 
   const runPrint = () => {
     try {
       window.print();
+      onPrint();
       feedback.success(triggerBtn, "اختار «حفظ بتنسيق PDF» من نافذة الطباعة حتى ينحفظ تقريرك جاهز.");
     } catch {
       cleanup();
@@ -1330,37 +1332,57 @@ export function mountReportStudio(root, triggerFullRerender) {
     };
   }
 
+  const exportButtons = root.querySelectorAll("[data-rs-export-pdf], [data-rs-export-docx]");
+  const setExportBusy = (activeButton, label) => {
+    const original = activeButton.innerHTML;
+    exportButtons.forEach((button) => { button.disabled = true; });
+    activeButton.textContent = label;
+    activeButton.setAttribute("aria-busy", "true");
+    return () => {
+      exportButtons.forEach((button) => { button.disabled = false; });
+      activeButton.innerHTML = original;
+      activeButton.removeAttribute("aria-busy");
+    };
+  };
+
   // Export Editable Vector PDF
   root.querySelectorAll("[data-rs-export-pdf]").forEach((pdfBtn) => {
     pdfBtn.onclick = () => {
-      syncBlocksFromMarkdown();
-      logStudentReportToSupabase(studioState.draft, studioBlocks, "pdf");
-      triggerEditableVectorPdfPrint(studioState.draft, studioBlocks, pdfBtn);
+      const finish = setExportBusy(pdfBtn, "دا نجهّز المعاينة للطباعة…");
+      try {
+        syncBlocksFromMarkdown();
+        const draft = { ...studioState.draft };
+        const blocks = studioBlocks;
+        triggerEditableVectorPdfPrint(draft, blocks, pdfBtn,
+          () => logStudentReportToSupabase(draft, blocks, "pdf"), finish);
+      } catch {
+        finish();
+        feedback.error(pdfBtn, "ما كدرنا نجهّز المعاينة للطباعة. جرّب مرة ثانية.");
+      }
     };
   });
 
   // Export Editable Word (.docx)
   root.querySelectorAll("[data-rs-export-docx]").forEach((docxBtn) => {
     docxBtn.onclick = async () => {
-      docxBtn.disabled = true;
-      const original = docxBtn.innerHTML;
-      docxBtn.textContent = "دا نجهّز Word…";
+      const finish = setExportBusy(docxBtn, "دا نجهّز Word…");
       try {
         syncBlocksFromMarkdown();
-        logStudentReportToSupabase(studioState.draft, studioBlocks, "docx");
-        const blob = await generateReportDocxBlob({ ...studioState.draft, academicYear: getFixedAcademicYear() }, studioBlocks);
+        const draft = { ...studioState.draft, academicYear: getFixedAcademicYear() };
+        const blocks = studioBlocks;
+        const blob = await generateReportDocxBlob(draft, blocks);
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = getSafeFileName(studioState.draft.titleAr, "docx");
+        a.download = getSafeFileName(draft.titleAr, "docx");
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        logStudentReportToSupabase(draft, blocks, "docx");
         feedback.success(docxBtn, "نزل ملف Word وجاهز تكدر تعدّل عليه.");
       } catch {
         feedback.error(docxBtn, "ما كدرنا نجهّز ملف Word. جرّب مرة ثانية.");
       } finally {
-        docxBtn.disabled = false;
-        docxBtn.innerHTML = original;
+        finish();
       }
     };
   });

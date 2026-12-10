@@ -1402,19 +1402,19 @@ function renderAuth() {
             ? `
           <div class="field">
             <label for="a-name">اسمك الثلاثي *</label>
-            <input id="a-name" class="input" required placeholder="اكتب اسمك الثلاثي" />
+            <input id="a-name" class="input" autocomplete="name" required placeholder="اكتب اسمك الثلاثي" />
           </div>
           <div class="field">
             <label for="a-email">البريد الإلكتروني *</label>
-            <input id="a-email" type="email" class="input ltr" required placeholder="student@example.com" />
+            <input id="a-email" type="email" class="input ltr" autocomplete="email" required placeholder="student@example.com" />
           </div>
           <div class="field">
             <label for="a-phone">رقم واتساب أو الموبايل *</label>
-            <input id="a-phone" class="input ltr" required placeholder="07xxxxxxxxx" />
+            <input id="a-phone" type="tel" class="input ltr" autocomplete="tel" required placeholder="07xxxxxxxxx" />
           </div>
           <div class="field">
             <label for="a-pass">كلمة المرور *</label>
-            <input id="a-pass" type="password" class="input" required minlength="6" placeholder="اكتب 6 أحرف على الأقل" />
+            <input id="a-pass" type="password" class="input" autocomplete="new-password" required minlength="6" placeholder="اكتب 6 أحرف على الأقل" />
           </div>
           <div class="field">
             <label for="a-uni">الجامعة (اختياري، نضيفها للغلاف)</label>
@@ -1429,11 +1429,11 @@ function renderAuth() {
             : `
           <div class="field">
             <label for="a-email">البريد الإلكتروني *</label>
-            <input id="a-email" type="email" class="input ltr" required placeholder="student@example.com" />
+            <input id="a-email" type="email" class="input ltr" autocomplete="username" required placeholder="student@example.com" />
           </div>
           <div class="field">
             <label for="a-pass">كلمة المرور *</label>
-            <input id="a-pass" type="password" class="input" required placeholder="اكتب كلمة المرور" />
+            <input id="a-pass" type="password" class="input" autocomplete="current-password" required placeholder="اكتب كلمة المرور" />
           </div>`
         }
         <button type="submit" id="auth-submit-btn" class="btn btn-blue">
@@ -1907,7 +1907,7 @@ function renderWizard3() {
       <div class="card">
         <div class="field">
           <label for="w-phone3">رقم واتساب للمتابعة *</label>
-          <input id="w-phone3" class="input ltr" value="${esc(w.whatsapp_phone)}" placeholder="07xxxxxxxxx" />
+          <input id="w-phone3" type="tel" autocomplete="tel" class="input ltr" value="${esc(w.whatsapp_phone)}" placeholder="07xxxxxxxxx" />
         </div>
       </div>
 
@@ -1924,15 +1924,15 @@ function renderWizard3() {
         </div>
 
         <div class="field">
-          <label>دليل القسم أو خطة المشرف (اختياري)</label>
+          <p class="upload-field-title" id="w-file-title">دليل القسم أو خطة المشرف (اختياري)</p>
           <label class="dropzone" for="w-file-input" style="display:block;">
             <div class="dropzone-ico">${icon("upload")}</div>
             <div style="font-weight:700;font-size:13px;">
-              ${w.attachmentName ? `${icon("check")} اخترت: ${esc(w.attachmentName)}` : "ارفع دليل القسم أو الخطة أو الاستبيان (PDF أو Word)"}
+              ${w.attachmentName ? `${icon("check")} اخترت: ${esc(w.attachmentName)}` : "اختار ملف PDF أو Word أو صورة"}
             </div>
             <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">الباحث يستلم المرفق ويّا الطلب.</div>
           </label>
-          <input id="w-file-input" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" class="hidden" />
+          <input id="w-file-input" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" class="student-file-picker" aria-labelledby="w-file-title" />
         </div>
 
         <div class="field">
@@ -2026,7 +2026,7 @@ function renderWizard4() {
 
       <div class="card-dark">
         <h3 class="h3" style="color:#fff;">المتابعة والتسليم</h3>
-        <p class="sub" style="margin:4px 0 14px;">حدّد شوكت تريد تستلم بحثك بأي وقت وتابع طلبك عالواتساب، والتعديلات مجانية لحد ما يكتمل.</p>
+        <p class="sub" style="margin:4px 0 14px;">من تدزّ الطلب تكدر تتابعه من «بحوثي». تدفع بعد معاينة البحث الكامل، والتعديلات مجانية لحد موافقة المشرف.</p>
         <button class="btn btn-emerald" id="w4-submit-btn">دزّ الطلب</button>
       </div>
     </div>
@@ -2249,6 +2249,17 @@ function renderPayment() {
   if (!o) return renderMyOrders();
   if (isFreeOrder(o)) return renderFreeOrder(o);
   const ps = state.paymentSettings;
+  if (o.payment_status === "receipt_uploaded") {
+    return `
+      ${renderTopbar({ title: "وصل الدفع", backScreen: "preview", backLabel: "المعاينة", guideKey: "payment" })}
+      <div class="page-pad">
+        <div class="card stack-8">
+          <h1 class="h1">الوصل قيد المراجعة</h1>
+          <p class="sub">وصلنا وصل الدفع للطلب <bdi class="mono">${esc(o.order_code)}</bdi>. من يتأكّد الدفع، تنفتح ملفات البحث بحسابك.</p>
+          <button type="button" class="btn btn-blue" data-go="my-orders">تابع الطلب من بحوثي</button>
+        </div>
+      </div>`;
+  }
 
   return `
     ${renderTopbar({ title: "الدفع الآمن", backScreen: "preview", backLabel: "المعاينة", guideKey: "payment" })}
@@ -2281,14 +2292,15 @@ function renderPayment() {
           </select>
         </div>
         <div class="field">
-          <label>رفع صورة وصل الدفع *</label>
+          <p class="upload-field-title" id="receipt-file-title">رفع صورة وصل الدفع *</p>
           <label class="dropzone" for="receipt-file" style="display:block;">
             <div class="dropzone-ico">${icon("upload")}</div>
-            <div id="receipt-file-label" style="font-weight:700;font-size:13px;">اختار صورة الوصل من جهازك</div>
-            <div style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">PNG أو JPG. خلّي المبلغ وتاريخ التحويل واضحين.</div>
+            <div id="receipt-file-label" aria-live="polite" style="font-weight:700;font-size:13px;">اختار صورة الوصل من جهازك</div>
+            <div id="receipt-file-hint" style="font-size:11.5px;color:var(--ink-3);margin-top:2px;">خلّي المبلغ وتاريخ التحويل واضحين بالصورة.</div>
             <img id="receipt-preview-img" class="hidden" style="max-height:150px;margin:10px auto 0;border-radius:10px;display:block;" alt="معاينة الوصل" />
           </label>
-          <input id="receipt-file" type="file" accept="image/*" required class="hidden"
+          <input id="receipt-file" type="file" accept="image/*" required class="student-file-picker"
+            aria-labelledby="receipt-file-title" aria-describedby="receipt-file-hint"
             data-feedback-required="اختار صورة الوصل بالبداية" />
         </div>
         <div class="field">
@@ -2296,6 +2308,7 @@ function renderPayment() {
           <input id="pay-ref" class="input" placeholder="مثال: حوالة #88412 أو اسم الحساب المحوّل منه" />
         </div>
         <button type="submit" id="receipt-submit-btn" class="btn btn-blue">دزّ وصل الدفع</button>
+        <p class="sub receipt-upload-status" id="receipt-upload-status" role="status"></p>
       </form>
     </div>
   `;
@@ -3211,7 +3224,9 @@ function bindEvents() {
       receiptLabel.append(document.createTextNode(` اخترت الوصل: ${f.name}`));
       feedback.pulse(receiptLabel.querySelector("svg"));
       const img = document.getElementById("receipt-preview-img");
-      img.src = URL.createObjectURL(f);
+      const url = URL.createObjectURL(f);
+      img.onload = img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url;
       img.classList.remove("hidden");
       window.bahthiMotion?.animateReceiptPreview(img);
     };
@@ -3221,25 +3236,31 @@ function bindEvents() {
     recForm.onsubmit = async (e) => {
       e.preventDefault();
       const o = getSelectedOrder();
-      const f = document.getElementById("receipt-file").files?.[0];
-      if (!o || !f) return feedback.fields([[document.getElementById("receipt-file"), "اختار صورة الوصل بالبداية"]]);
+      const f = recFile.files?.[0];
+      if (!o || !f) return feedback.fields([[recFile, "اختار صورة الوصل بالبداية"]]);
       const btn = document.getElementById("receipt-submit-btn");
+      if (btn.disabled) return;
+      const transferReference = document.getElementById("pay-ref").value.trim() || null;
+      const paymentMethod = document.getElementById("pay-method").value;
+      const status = document.getElementById("receipt-upload-status");
       btn.disabled = true;
-      btn.textContent = "دا نرفع الوصل…";
+      recFile.disabled = true;
+      status.textContent = "دا نرفع صورة الوصل…";
       try {
         const safeName = `${Date.now()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
         const path = `${state.user.id}/${o.id}/${safeName}`;
         const { error: upErr } = await supabase.storage.from("payment-receipts").upload(path, f, { upsert: true });
         if (upErr) throw upErr;
 
+        status.textContent = "دا نسجّل الوصل للمراجعة…";
         const { error: insErr } = await supabase.from("payment_receipts").insert({
           order_id: o.id,
           student_id: state.user.id,
           amount_iqd: o.price_iqd,
           receipt_path: path,
           receipt_file_name: f.name,
-          transfer_reference: document.getElementById("pay-ref").value.trim() || null,
-          payment_method: document.getElementById("pay-method").value,
+          transfer_reference: transferReference,
+          payment_method: paymentMethod,
         });
         if (insErr) throw insErr;
 
@@ -3247,9 +3268,10 @@ function bindEvents() {
         navigate("preview", { orderId: o.id });
         feedback.success(document.getElementById("preview-go-pay"), "وصلت صورة الوصل. من يأكّده الباحث، ينفتح التنزيل.");
       } catch {
+        status.textContent = "";
         feedback.error(btn, "ما كدرنا ندزّ الوصل. تأكّد من الصورة وجرّب مرة ثانية.", () => recForm.requestSubmit(btn));
         btn.disabled = false;
-        btn.textContent = "دزّ وصل الدفع";
+        recFile.disabled = false;
       }
     };
   }

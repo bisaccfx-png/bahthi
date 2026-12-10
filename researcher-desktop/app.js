@@ -48,6 +48,7 @@ const ORDER_FOLDERS = {
   all: { label: "كل الطلبات", count: "all", color: "#8E8E93" },
   new: { label: "طلبات جديدة", count: "newCount", color: "#A594F9" },
   in_progress: { label: "دا تنجهّز", count: "inProgress", color: "#0071E3" },
+  due_soon: { label: "مواعيد قريبة أو فاتت", count: "dueSoon", color: "#D97706" },
   awaiting_payment: { label: "بانتظار الدفع", count: "awaitingPayment", color: "#D97706" },
   completed: { label: "طلبات مكتملة", count: "completed", color: "#00C896" },
   trash: { label: "المحذوفات", count: "trashCount", color: "#8E8E93" },
@@ -288,8 +289,25 @@ function setupRealtime() {
 // ============================================================================
 // 5. COMPUTED COUNTS & FILTERS
 // ============================================================================
+const baghdadDay = new Intl.DateTimeFormat("sv-SE", {
+  year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Baghdad",
+});
+
+function getDueWindow() {
+  const today = baghdadDay.format(new Date());
+  const end = new Date(`${today}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 3);
+  return { today, through: end.toISOString().slice(0, 10) };
+}
+
+function needsDeliveryBy(order, date) {
+  return ["new", "in_progress", "revision_requested"].includes(order.status) && !order.download_unlocked &&
+    typeof order.due_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(order.due_date) && order.due_date <= date;
+}
+
 function getCounts() {
   const orders = state.orders.filter((order) => !isInTrash(order));
+  const { through } = getDueWindow();
   return {
     all: orders.length,
     trashCount: state.orders.length - orders.length,
@@ -298,6 +316,7 @@ function getCounts() {
     quickCount: orders.filter((o) => o.submission_mode === "quick").length,
     free6Count: orders.filter((o) => o.submission_mode === "free_6pages").length,
     inProgress: orders.filter((o) => o.status === "in_progress").length,
+    dueSoon: orders.filter((order) => needsDeliveryBy(order, through)).length,
     awaitingPayment: orders.filter(isAwaitingPayment).length,
     completed: orders.filter((o) => o.download_unlocked || o.status === "completed").length,
     pendingReceipts: state.receipts.filter((r) => r.status === "pending").length,
@@ -314,13 +333,16 @@ function isAwaitingPayment(order) {
 function getFilteredOrders() {
   const q = normalizeSearch(state.searchQuery.trim());
   const showTrash = state.folderFilter === "trash";
-  return state.orders.filter((o) => {
+  const dueSoon = state.folderFilter === "due_soon";
+  const through = dueSoon ? getDueWindow().through : null;
+  const orders = state.orders.filter((o) => {
     if (isInTrash(o) !== showTrash) return false;
     if (state.folderFilter === "new" && o.status !== "new") return false;
     if (state.folderFilter === "full" && o.submission_mode !== "full") return false;
     if (state.folderFilter === "quick" && o.submission_mode !== "quick") return false;
     if (state.folderFilter === "free_6pages" && o.submission_mode !== "free_6pages") return false;
     if (state.folderFilter === "in_progress" && o.status !== "in_progress") return false;
+    if (dueSoon && !needsDeliveryBy(o, through)) return false;
     if (state.folderFilter === "awaiting_payment" && !isAwaitingPayment(o)) return false;
     if (state.folderFilter === "completed" && !(o.download_unlocked || o.status === "completed")) return false;
     if (state.folderFilter === "revision" && o.status !== "revision_requested") return false;
@@ -331,6 +353,7 @@ function getFilteredOrders() {
     }
     return true;
   });
+  return dueSoon ? orders.sort((a, b) => a.due_date.localeCompare(b.due_date)) : orders;
 }
 
 // ============================================================================
@@ -501,6 +524,8 @@ function renderOrdersScreen() {
   const c = getCounts();
   const list = getFilteredOrders();
   const showTrash = state.folderFilter === "trash";
+  const showDueSoon = state.folderFilter === "due_soon";
+  const { today } = getDueWindow();
 
   const html = `
     <div class="page-head">
@@ -510,7 +535,7 @@ function renderOrdersScreen() {
     ${state.folderFilter === "all" && !state.searchQuery.trim() ? `<div class="folder-grid" aria-label="اختصارات الشغل">
       ${[
         { label: "طلبات جديدة", count: c.newCount, color: "purple", action: 'data-folder="new"' },
-        { label: "بحوث دا تنجهّز", count: c.inProgress, color: "blue", action: 'data-folder="in_progress"' },
+        { label: "مواعيد قريبة أو فاتت", count: c.dueSoon, color: "blue", action: 'data-folder="due_soon"' },
         { label: "وصولات تحتاج مراجعة", count: c.pendingReceipts, color: "gold", action: 'data-screen="payments" data-receipt-view="pending"' },
         { label: "متابعات مفتوحة", count: c.openFollowups, color: "red", action: 'data-screen="followups"' },
       ].map((item) => `
@@ -535,6 +560,7 @@ function renderOrdersScreen() {
           }).join("")}
         </div>`}
       </div>
+      ${showDueSoon ? '<p class="sub">طلبات مفتوحة موعدها خلال 3 أيام أو فات. تظهر الأقدم أولاً.</p>' : ""}
 
       ${state.searchQuery ? `<div class="order-search-filter">
         <span>نتائج البحث عن <bdi>${esc(state.searchQuery)}</bdi></span>
@@ -555,6 +581,7 @@ function renderOrdersScreen() {
                     <th>عنوان البحث والطلب</th>
                     <th>الطالب والجامعة</th>
                     <th>الحالة</th>
+                    <th>موعد التسليم</th>
                     <th>الإجراء</th>
                   </tr>
                 </thead>
@@ -583,6 +610,10 @@ function renderOrdersScreen() {
                             </div>
                           </td>
                           <td><span class="badge ${sm.cls}">${esc(sm.label)}${sm.icon ? icon(sm.icon) : ""}</span></td>
+                          <td>
+                            ${o.due_date ? `<bdi class="mono">${esc(o.due_date)}</bdi>` : "—"}
+                            ${needsDeliveryBy(o, today) ? `<div class="sub"><span class="badge ${o.due_date === today ? "badge-amber" : "badge-red"}">${o.due_date === today ? "اليوم" : "فات الموعد"}</span></div>` : ""}
+                          </td>
                           <td><div class="row" style="flex-wrap:wrap;">
                             ${showTrash ? "" : `<button class="btn btn-blue" data-open-order="${esc(o.id)}">افتح الطلب ${icon("chevron-next")}</button>`}
                             ${renderOrderTrashButton(o)}
@@ -762,7 +793,9 @@ function renderDetailScreen() {
             <h2 class="h2" style="font-size:16px;" data-order-section tabindex="-1">ملفات التسليم</h2>
             <span class="badge ${uploadedCount === 2 ? "badge-emerald" : "badge-amber"}">${uploadedCount} من 2</span>
           </div>
-          ${!hasWord || !hasPdf ? `<p class="sub" style="margin-bottom:12px;">كمّل رفع الملفّين حتى تكدر تدزّ الإشعار.</p>` : ""}
+          ${uploadedCount < 2
+            ? `<p class="sub" style="margin-bottom:12px;">باقي ترفع ${uploadedCount === 0 ? "ملفّي Word وPDF" : hasWord ? "ملف PDF" : "ملف Word"} حتى تكدر تدزّ الإشعار.</p>`
+            : '<p class="sub" style="margin-bottom:12px;">ملفّا التسليم جاهزين.</p>'}
 
           <div class="upload-slot word">
             <div class="row-between">

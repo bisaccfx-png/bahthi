@@ -41,15 +41,21 @@ Apple-inspired editorial clarity tailored for Iraqi undergraduate graduation res
 
 ## 4. Component Stylings
 
-- **Primary Dual-Service Cards (`.service-focus-card`):** Side-by-side 2-column comparison on desktop (`>=760px`), stacked on mobile, giving equal visual authority to **سوي 6 صفحات من بحثك مجاناً** (Emerald accent, `0 د.ع`) and **إعداد بحث كامل** (Action Blue accent, `تبدي من 40,000 د.ع`).
+- **Primary service actions:** Keep both offers visible in the hero. Use Emerald for **سوي 6 صفحات من بحثك مجاناً** and Action Blue for **اطلب إعداد بحث كامل**. The public sample, process, packages, and FAQ follow.
 - **Buttons (`.btn`, `.pill-btn`):** `min-height: 44px`, explicit transitions (`background-color, border-color, color, opacity, transform`), visible `:focus-visible` ring (`2px solid var(--blue)`).
 - **Procedural 3D Hero Showcase (`hero-3d-thesis.js`):** Code-only Three.js procedural graduation thesis volume + beveled mortarboard + swinging gold tassel (`ExtrudeGeometry`, `LatheGeometry`, `TubeGeometry`, `CanvasTexture` paper/linen bump maps), pointer-interactive with `prefers-reduced-motion` single-frame fallback.
 - **Browser Surfaces:** Custom `::selection`, styled scrollbars, explicit `color-scheme`, dynamic `<meta name="theme-color">`, `overscroll-behavior: contain` on modals, `touch-action: manipulation`.
 
 ## 5. Layout Principles
 
-- Landing page: fluid centered container (`max-width: 1120px`, `--landing-edge`), 2-column hero (copy + dual CTAs on the right in RTL, procedural 3D academic showcase on the left), immediate 2-column flagship service chooser directly below the hero.
+- Landing page: fluid centered container (`max-width: 1120px`, `--landing-edge`), 2-column hero (copy + dual CTAs on the right in RTL, procedural 3D academic showcase on the left). The sample presents the cover, introduction, and outline in three desktop columns that stack on mobile.
 - Authenticated shell: `max-width: 430px` centered on desktop, full-bleed on phones (`<=460px`), safe-area bottom inset clearing the fixed bottom tab bar.
+
+## Workflow feedback
+
+- **Student files:** File pickers remain keyboard-focusable with a visible outline on the upload area. Show the selected filename next to the control and announce receipt upload and submission as separate states.
+- **Review and export:** Show price and delivery date before the student submits. Keep the Word and PDF export controls disabled while one export is running, then restore both controls on completion or failure.
+- **Researcher queue:** Show delivery dates with text labels for today and overdue. The deadline filter groups open orders due within three Baghdad calendar days or earlier, ordered by date. Keep the receipt review shortcut alongside the deadline filter.
 
 ## 6. Do's and Don'ts
 
