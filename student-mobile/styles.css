@@ -1221,14 +1221,10 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   font-size: 19px;
   font-weight: 700;
   text-decoration: none;
-  box-shadow: 0 0 0 3px rgb(37 211 102 / 18%), 0 0 18px rgb(37 211 102 / 50%);
 }
 
 .whatsapp-contact-icon { display: inline-flex; }
 .whatsapp-contact .ui-icon { width: 25px; height: 25px; }
-.whatsapp-contact:is(:hover, :focus-visible) {
-  box-shadow: 0 0 0 4px rgb(37 211 102 / 26%), 0 0 22px rgb(37 211 102 / 65%);
-}
 .whatsapp-contact:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .whatsapp-contact:not([href]), .app-shell:has(.modal-backdrop:not(.hidden)) .whatsapp-contact { visibility: hidden; }
 
