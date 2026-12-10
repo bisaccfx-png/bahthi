@@ -70,7 +70,8 @@ function getFixedAcademicYear() {
   return String(liveContext.settings?.fixed_academic_year || DEFAULT_ACADEMIC_YEAR).trim() || DEFAULT_ACADEMIC_YEAR;
 }
 
-const SAMPLE_AI_REPORT = `# بحث عن التسويق الفيروسي (Viral Marketing)
+// Identifies untouched starter content saved before blank drafts were introduced.
+const LEGACY_AI_REPORT = `# بحث عن التسويق الفيروسي (Viral Marketing)
 
 ## المقدمة
 يُعد التسويق الفيروسي أحد أبرز أساليب التسويق الرقمي المعاصر التي تعتمد على تشجيع الأفراد على مشاركة الرسائل التسويقية عبر شبكات التواصل الاجتماعي والمنصات الرقمية بصورة سريعة ومتسارعة، تماماً كطريقة انتشار الفيروسات. وقد ازدادت أهمية هذا الأسلوب مع التوسع الهائل في استخدام الهواتف الذكية والإنترنت، مما أتاح للمؤسسات الوصول إلى ملايين المستهلكين بتكلفة منخفضة مقارنة بوسائل الإعلان التقليدية.
@@ -104,6 +105,43 @@ const SAMPLE_AI_REPORT = `# بحث عن التسويق الفيروسي (Viral M
 2. الصميدعي، محمود جاسم (2020). التسويق الإلكتروني والرقمي المعاصر، دار المسيرة، عمّان.
 3. Berger, J. (2016). Contagious: Why Things Catch On. Simon & Schuster.`;
 
+const REPORT_SAMPLE_TITLE = "قواعد البيانات العلائقية في أنظمة المكتبات الجامعية";
+const SAMPLE_REPORT = `# ${REPORT_SAMPLE_TITLE}
+
+## المقدمة
+تحتاج المكتبة الجامعية إلى سجل موحّد يبيّن الكتب المتوفرة وعدد نسخها وحالة كل إعارة. وعند حفظ هذه المعلومات في ملفات متفرقة، قد يتكرر سجل الكتاب أو يصعب تحديد النسخة المعارة. يوضّح هذا التقرير كيف ينظّم النموذج العلائقي هذه البيانات، ويعرض مثالاً تعليمياً مبسّطاً باستخدام PostgreSQL.
+
+## النموذج العلائقي
+تُنظَّم البيانات في جداول، لكل منها أعمدة ذات أنواع محددة وصفوف تمثل السجلات. يميّز المفتاح الأساسي كل سجل، بينما يشير المفتاح الخارجي إلى سجل في جدول مرتبط. في المكتبة يمكن أن يمتلك العنوان الواحد عدة نسخ، ولكل نسخة رقم جرد مستقل. بهذا تبقى بيانات العنوان في جدول الكتب وتُربط النسخ به دون تكرارها.
+
+## تصميم قاعدة بيانات المكتبة
+| الجدول | المفتاح الأساسي | البيانات الأساسية |
+|---|---|---|
+| الكتب | رقم الكتاب | العنوان والمؤلف وسنة النشر |
+| النسخ | رقم النسخة | رقم الكتاب وموقع الرف |
+| المستعيرون | رقم المستعير | الاسم والرقم الجامعي |
+| الإعارات | رقم الإعارة | رقم النسخة ورقم المستعير وتواريخ الإعارة |
+
+يرتبط جدول النسخ بالكتب، ويرتبط جدول الإعارات بالنسخ والمستعيرين. تمنع المفاتيح الخارجية تسجيل إعارة لنسخة غائبة عن سجل المكتبة. ويمنع قيد فريد على الرقم الجامعي تسجيل المستعير نفسه بمعرّفين مختلفين.
+
+## تنفيذ عملية الإعارة
+عند إعارة نسخة، يتحقق النظام من عدم وجود إعارة مفتوحة لها، ثم يسجّل الإعارة وموعد الإرجاع. ينبغي تنفيذ الخطوات المترابطة ضمن معاملة واحدة. ولمنع إعارة النسخة نفسها مرتين إذا جرى طلبها في اللحظة نفسها، يمكن فرض قيد فريد بفهرس جزئي على رقم النسخة في سجلات الإعارة التي لم يُسجَّل لها تاريخ إرجاع.
+
+### مثال ببيانات تجريبية
+للكتاب «مدخل إلى قواعد البيانات» نسختان برقمَي 201 و202. إذا سُجّلت إعارة مفتوحة للنسخة 201، تظهر النسخة 202 متاحة. وعند إغلاق سجل إعارة النسخة 201 بتاريخ الإرجاع، تظهر النسختان متاحتين من جديد.
+
+## الاستعلامات والتقارير
+تستطيع المكتبة ربط جدول الإعارات بجدول النسخ لمعرفة الكتب المعارة، أو استخراج الإعارات المتأخرة بمقارنة موعد الإرجاع بالتاريخ الحالي واستبعاد السجلات المغلقة. ويمكن تجهيز تقرير شهري لعدد الإعارات حسب عنوان الكتاب، مع حصر بيانات المستعيرين على الموظفين المخوّلين.
+
+## الخلاصة
+يفصل النموذج العلائقي بين بيانات الكتاب والنسخة والإعارة. ويضمن الجمع بين المفاتيح والقيود والمعاملات اتساق السجلات عند تنفيذ العمليات اليومية. يتيح هذا التصميم أيضاً بناء تقارير تشغيلية انطلاقاً من البيانات نفسها.
+
+## المراجع
+1. PostgreSQL Documentation. The SQL Language: Concepts.
+2. PostgreSQL Documentation. Data Definition: Constraints.
+3. PostgreSQL Documentation. Advanced Features: Transactions.
+4. PostgreSQL Documentation. Indexes: Partial Indexes.`;
+
 function createDefaultDraft() {
   return {
     ministry: "",
@@ -131,7 +169,7 @@ function loadLocalDraft() {
     const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
     if (!raw) return createDefaultDraft();
     const parsed = JSON.parse(raw);
-    if (parsed.rawMarkdown === SAMPLE_AI_REPORT &&
+    if (parsed.rawMarkdown === LEGACY_AI_REPORT &&
         parsed.titleAr === "بحث عن التسويق الفيروسي" &&
         parsed.studentName === "محمد نصير حاتم / د" &&
         parsed.supervisorName === "مظهر احمد خلف") return createDefaultDraft();
@@ -512,14 +550,15 @@ export function renderReportSample() {
   const draft = {
     ...createDefaultDraft(),
     ministry: "وزارة التعليم العالي والبحث العلمي",
-    universityCollege: "جامعة تكريت — كلية الإدارة والاقتصاد",
-    department: "قسم إدارة الأعمال",
-    titleAr: "تقرير عن التسويق الفيروسي",
-    titleEn: "Viral Marketing",
+    universityCollege: "جامعة تكريت — كلية علوم الحاسوب والرياضيات",
+    department: "قسم علوم الحاسوب",
+    titleAr: REPORT_SAMPLE_TITLE,
+    titleEn: "Relational Databases in University Library Systems",
     logoMode: "default",
+    fontFamily: "arial",
   };
   return renderCoverSheetHtml(draft, false) +
-    renderBodySheetsHtml(draft, parseReportMarkdown(SAMPLE_AI_REPORT), false);
+    renderBodySheetsHtml(draft, parseReportMarkdown(SAMPLE_REPORT), false);
 }
 
 function renderBlockHtml(block, idx, editable = true) {
@@ -847,7 +886,7 @@ export function renderReportStudio({ renderTopbar }) {
               </div>
               <div class="field span-2">
                 <label for="rs-title-en">العنوان بالإنجليزي (اختياري)</label>
-                <input id="rs-title-en" name="title_en" autocomplete="off" spellcheck="false" class="input ltr" data-rs-field="titleEn" value="${esc(d.titleEn)}" placeholder="(Viral Marketing)…" />
+                <input id="rs-title-en" name="title_en" autocomplete="off" spellcheck="false" class="input ltr" data-rs-field="titleEn" value="${esc(d.titleEn)}" placeholder="اكتب العنوان الإنجليزي…" />
               </div>
 
               <div class="studio-form-divider" aria-hidden="true"></div>

@@ -1493,7 +1493,7 @@ function renderLanding() {
             <button type="button" class="btn btn-blue" data-go="new-report">${esc(reportSvc.cta_label_ar)}</button>
           </div>
           <div class="report-inline-viewer">
-            <h4 class="h3">نموذج تقرير · التسويق الفيروسي</h4>
+            <h4 class="h3">نموذج تقرير · قسم علوم الحاسوب</h4>
             <div class="report-inline-pages">${renderReportSample()}</div>
             ${renderReportSamplePager()}
             <button type="button" class="btn landing-outline" data-report-sample aria-haspopup="dialog">معاينة التقرير كامل</button>
