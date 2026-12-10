@@ -1714,3 +1714,47 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
     display: none !important;
   }
 }
+
+/* ArrowTrendingUp: draw the trend, then the arrowhead. */
+@media (prefers-reduced-motion: no-preference) {
+  .bnav-item:is(.active, :focus-visible) .bnav-trend-icon {
+    animation: bnav-trend-rise 500ms ease-in-out;
+  }
+
+  .bnav-item:is(.active, :focus-visible) .bnav-trend-icon path {
+    animation: bnav-trend-draw 400ms ease-out;
+  }
+
+  .bnav-item:is(.active, :focus-visible) .bnav-trend-icon path:last-child {
+    animation-duration: 300ms;
+    animation-delay: 300ms;
+    animation-fill-mode: backwards;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bnav-item:hover:not(.active, :focus-visible) .bnav-trend-icon {
+      animation: bnav-trend-rise 500ms ease-in-out;
+    }
+
+    .bnav-item:hover:not(.active, :focus-visible) .bnav-trend-icon path {
+      animation: bnav-trend-draw 400ms ease-out;
+    }
+
+    .bnav-item:hover:not(.active, :focus-visible) .bnav-trend-icon path:last-child {
+      animation-duration: 300ms;
+      animation-delay: 300ms;
+      animation-fill-mode: backwards;
+    }
+  }
+}
+
+@keyframes bnav-trend-rise {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 2px -2px; }
+}
+
+@keyframes bnav-trend-draw {
+  from { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; }
+  25% { opacity: 1; }
+  to { stroke-dasharray: 1 1; stroke-dashoffset: 0; opacity: 1; }
+}
