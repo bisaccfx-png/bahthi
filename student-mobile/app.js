@@ -9,6 +9,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
 const STUDENT_MASCOT_URL = "./assets/mascot.png?v=2";
+const DEFAULT_WHATSAPP_SUPPORT = "9647841223684";
+const LEGACY_WHATSAPP_SUPPORT = "9647701234567";
 const SERVICE_TIP_KEY = "bahthi_service_tip:";
 const SERVICE_TIP_INTERVAL = 7 * 24 * 60 * 60 * 1000;
 const serviceTipHistory = new Map();
@@ -305,7 +307,7 @@ const state = {
     account_name: "حساب منصة بحثي للبحوث العلمية",
     payment_methods_label: "زين كاش • ماستر كارد • كي كارد",
     wallet_number: "0770 123 4567",
-    whatsapp_support: "9647701234567",
+    whatsapp_support: DEFAULT_WHATSAPP_SUPPORT,
     qr_image_url: null,
     lock_download_before_payment: true,
     min_payout_iqd: 10000,
@@ -399,9 +401,14 @@ function fmtIQD(n) {
   return `${Number(n || 0).toLocaleString("en-US")} د.ع`;
 }
 
+function getWhatsAppSupportNumber() {
+  const digits = String(state.paymentSettings.whatsapp_support || "").replace(/[^0-9]/g, "");
+  const phone = /^07\d{9}$/.test(digits) ? `964${digits.slice(1)}` : digits.replace(/^00/, "");
+  return !phone || phone === LEGACY_WHATSAPP_SUPPORT ? DEFAULT_WHATSAPP_SUPPORT : phone;
+}
+
 function getWhatsAppUrl(text) {
-  const phone = (state.paymentSettings.whatsapp_support || "9647701234567").replace(/[^0-9]/g, "");
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${getWhatsAppSupportNumber()}?text=${encodeURIComponent(text)}`;
 }
 
 function getReferralCode() {
@@ -1321,7 +1328,7 @@ function renderLandingPriceCalcInner() {
           <li>${icon("check")} تسليم Word + PDF وتعديل مجاني لحد موافقة المشرف</li>
         </ul>
         <div class="price-calc-actions">
-          <a class="btn btn-emerald" target="_blank" rel="noopener" href="${getWhatsAppUrl(customWaMsg)}">اطلب تسعيرة خاصة عبر واتساب</a>
+          <a class="btn btn-emerald" target="_blank" rel="noopener" href="${getWhatsAppUrl(customWaMsg)}">${icon("whatsapp")} اطلب تسعيرة خاصة عبر واتساب</a>
           <button type="button" class="btn landing-outline" data-go="free-6pages">أو جرّب 6 صفحات مجاناً أولاً</button>
         </div>
       ` : `
@@ -1482,7 +1489,7 @@ function renderLanding() {
           <h3 class="h3">عندك متطلبات خاصة من المشرف؟</h3>
           <p class="sub">أرسل لنا تفاصيل بحثك ومتطلباتك، ونحدد لك السعر النهائي ونتفق عليه قبل ما نبدي أي شغل.</p>
         </div>
-        <a class="btn btn-outline price-custom-btn" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، أريد معرفة سعر بحث تخرّج بمتطلبات خاصة.")}">اطلب تسعيرة خاصة</a>
+        <a class="btn btn-outline price-custom-btn" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، أريد معرفة سعر بحث تخرّج بمتطلبات خاصة.")}">${icon("whatsapp")} اطلب تسعيرة خاصة</a>
       </div>
     </section>
 
@@ -1500,7 +1507,7 @@ function renderLanding() {
             <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
           </div>`).join("")}
       </div>
-      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">راسلنا عالواتساب</a>
+      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">${icon("whatsapp")} <span>راسلنا عالواتساب</span> <bdi dir="ltr">${getWhatsAppSupportNumber().replace(/^964(?=7\d{9}$)/, "0")}</bdi></a>
     </section>
 
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
@@ -2271,7 +2278,7 @@ function renderThankYou() {
 
       <div class="stack-8">
         <button class="btn btn-blue" data-go="my-orders">افتح بحوثي</button>
-        <a class="btn btn-soft-emerald" style="text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl(waMsg)}">تابع طلبك عالواتساب</a>
+        <a class="btn btn-soft-emerald" style="text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl(waMsg)}">${icon("whatsapp")} تابع طلبك عالواتساب</a>
       </div>
     </div>
   `;
