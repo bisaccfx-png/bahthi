@@ -47,7 +47,7 @@
   CustomWiggle.create("bahthiAttention", { wiggles: 4, type: "easeOut" });
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const WELCOME_COLORS = ["#006ee6", "#38bdf8", "var(--emerald)", "var(--emerald)", "#818cf8", "#f59e0b", "#ffffff"];
+  const WELCOME_COLORS = ["#006ee6", "#38bdf8", "#10b981", "#34d399", "#818cf8", "#f59e0b", "#ffffff"];
   const PLUS_PATH = "M4 9H14 M9 4V14";
   const MINUS_PATH = "M4 9H14 M9 9V9";
 
@@ -141,7 +141,7 @@
 
   function spawnCelebrationBurst(container, count = 12) {
     if (!container) return () => {};
-    const palette = ["var(--emerald)", "#2997FF", "#5E5CE6", "#FBBF24", "var(--emerald)"];
+    const palette = ["#00C896", "#2997FF", "#5E5CE6", "#FBBF24", "#34D399"];
     const nodes = [];
     for (let i = 0; i < count; i++) {
       const dot = document.createElement("span");

@@ -24,12 +24,13 @@
 }
 
 .feedback-success {
-  --feedback-ink: var(--emerald-ink);
-  --feedback-bg: var(--emerald-tint);
+  --feedback-ink: #087452;
+  --feedback-bg: var(--emerald-tint, #e2f9f1);
 }
 
 [data-theme="dark"] .feedback-error { --feedback-ink: #ff8995; }
 [data-theme="dark"] .feedback-warning { --feedback-ink: #ffc37c; }
+[data-theme="dark"] .feedback-success { --feedback-ink: #60ddb2; }
 
 .feedback-icon {
   flex: 0 0 1.05em;

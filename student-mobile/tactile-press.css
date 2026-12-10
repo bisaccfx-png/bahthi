@@ -124,8 +124,13 @@
 }
 
 .tp-inline-overlay.tone-success {
-  background: var(--emerald-tint);
-  color: var(--emerald-ink);
+  background: #e2f9f1;
+  color: #006b4f;
+}
+
+:root[data-theme="dark"] .tp-inline-overlay.tone-success {
+  background: #102a22;
+  color: #6ee7b7;
 }
 
 .tp-inline-overlay.tone-blue {
