@@ -207,11 +207,6 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   border-bottom-color: rgba(255, 255, 255, 0.10);
 }
 
-:root[data-theme="dark"] .bottom-nav {
-  background: rgba(17, 21, 30, 0.92);
-  border-top-color: rgba(255, 255, 255, 0.10);
-}
-
 .brand-wrap img {
   width: 28px;
   height: 28px;
@@ -1363,6 +1358,66 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 /* =========================================================================
    BOTTOM NAVIGATION
    ========================================================================= */
+/* Student chrome: a rounded content sheet over the header's backdrop. */
+.app-shell {
+  --student-chrome: #eeedeb;
+  --student-sheet: #fbfaf8;
+  --student-sheet-edge: #dedbd6;
+  --student-nav-ink: #595750;
+  --student-nav-current-ink: #22211f;
+  --student-nav-current-bg: #e9e6e1;
+}
+
+:root[data-theme="dark"] .app-shell {
+  --student-chrome: #0e0e0e;
+  --student-sheet: #171717;
+  --student-sheet-edge: #2c2b29;
+  --student-nav-ink: #a4a19c;
+  --student-nav-current-ink: #f7f4ee;
+  --student-nav-current-bg: #292826;
+}
+
+.app-shell:has(.screen-root > .topbar + .page-pad) {
+  background: var(--student-chrome);
+  overflow-x: clip;
+  --radius-lg: 22px;
+  --radius-xl: 26px;
+}
+
+:root[data-theme="dark"] .app-shell:has(.screen-root > .topbar + .page-pad) {
+  --surface: #222220;
+  --surface-soft: #262624;
+  --surface-muted: #2a2927;
+  --ink-2: #cdc9c3;
+  --ink-3: #aaa6a0;
+}
+
+.screen-root:has(> .topbar + .page-pad) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app-shell .screen-root:has(> .topbar + .page-pad) > .topbar {
+  min-height: 66px;
+  padding-block: 12px;
+  background: var(--student-chrome);
+  border-bottom: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.screen-root > .topbar + .page-pad {
+  flex: 1 0 auto;
+  margin: 0;
+  padding-block-start: 22px;
+  padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+  background: var(--student-sheet);
+  border: 1px solid var(--student-sheet-edge);
+  border-block-end: 0;
+  border-radius: 30px 30px 0 0;
+}
+
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -1374,37 +1429,66 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-top: 1px solid var(--border);
-  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  align-items: center;
+  background: linear-gradient(to bottom, transparent, var(--student-sheet) 12px);
+  padding: 6px clamp(10px, 4.4vw, 20px) calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 460px) {
+  .bottom-nav { max-width: 100%; }
 }
 
 .bnav-item {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  gap: 2px;
-  border: none;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 50px;
+  border: 0;
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--ink-3);
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  padding: 4px;
+  color: var(--student-nav-ink);
+  padding: 4px 2px;
   cursor: pointer;
 }
 
-.bnav-item.active { color: var(--blue); }
-.bnav-ico { font-size: 18px; line-height: 1.1; }
+.bnav-item::before {
+  position: absolute;
+  z-index: -1;
+  inset: 4px max(2px, calc((100% - 64px) / 2));
+  content: "";
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+}
+
+.bnav-item.active { color: var(--student-nav-current-ink); }
+.bnav-item.active::before { background: var(--student-nav-current-bg); }
+.bnav-item:focus-visible { outline: 2px solid currentColor; outline-offset: -1px; }
+
+.bnav-ico {
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.bnav-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .bnav-badge {
   position: absolute;
-  top: 0;
-  left: 24%;
+  inset-block-start: 3px;
+  inset-inline-end: calc(50% - 21px);
   min-width: 17px;
   height: 17px;
   border-radius: 99px;
@@ -1415,6 +1499,11 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   align-items: center;
   justify-content: center;
   padding: 0 4px;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .bnav-item.active::before { border: 2px solid Highlight; }
 }
 
 /* Modal Sheet */
