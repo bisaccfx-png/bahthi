@@ -1507,7 +1507,7 @@ function renderLanding() {
             <div class="faq-a" id="landing-faq-a-${i}" ${state.openFaq === i ? "" : "hidden"}>${esc(faq.a)}</div>
           </div>`).join("")}
       </div>
-      <a class="landing-faq-support" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">${icon("whatsapp")} <span>راسلنا عالواتساب</span> <bdi dir="ltr">${getWhatsAppSupportNumber().replace(/^964(?=7\d{9}$)/, "0")}</bdi></a>
+      <a class="landing-faq-support" aria-label="راسلنا عالواتساب" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن بحث التخرّج")}">${icon("whatsapp")}</a>
     </section>
 
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">

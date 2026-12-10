@@ -1206,14 +1206,20 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .faq-q { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); font-size: 15px; font-weight: 700; cursor: pointer; text-align: start; }
 .faq-a { padding: 0 14px 13px; font-size: 14px; color: var(--ink-2); line-height: 1.7; }
 .landing-faq-support {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-height: 44px;
-  margin-top: 8px;
-  color: var(--emerald-ink);
-  text-underline-offset: 3px;
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-top: 14px;
+  border-radius: 50%;
+  background: #087f47;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgb(37 211 102 / 18%), 0 0 18px rgb(37 211 102 / 50%);
+}
+
+.landing-faq-support .ui-icon { width: 25px; height: 25px; }
+.landing-faq-support:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 4px rgb(37 211 102 / 26%), 0 0 22px rgb(37 211 102 / 65%);
 }
 
 .price-custom-btn .ui-icon { color: var(--emerald-ink); }
