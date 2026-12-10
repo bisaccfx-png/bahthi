@@ -3463,11 +3463,14 @@ async function init() {
     setupRealtime();
     if (!oauthError && (isGoogleCallback || isSignupCallback)) queueWelcomeBurst();
     state.screen = wantReportStudio ? "report-studio" : (returnScreen || "home");
-  } else {
-    state.screen = wantReportStudio || returnScreen || oauthError ? "auth" : "landing";
+  } else if (wantReportStudio || returnScreen || oauthError) {
+    state.screen = "auth";
     state.pendingScreen = wantReportStudio ? "report-studio" : returnScreen;
   }
-  render();
+  // Keep the screen the guest opened while public settings and the session were loading.
+  if (session?.user || wantReportStudio || returnScreen || oauthError || state.screen === "landing") {
+    render();
+  }
   if (oauthError && !session?.user) {
     window.history.replaceState(window.history.state, "", callbackUrl.pathname);
     feedback.error(document.getElementById("auth-google-btn"), "تسجيل Google ما اكتمل. جرّب مرة ثانية أو استخدم بريدك.", () => document.getElementById("auth-google-btn")?.click());
