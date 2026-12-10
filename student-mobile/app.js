@@ -690,7 +690,67 @@ function navigate(screen, opts = {}) {
   else window.scrollTo(0, 0);
 }
 
-function openLandingReportSample(trigger) {
+let inlineReportPage = 0;
+let inlineReportResize;
+
+function renderReportSamplePager() {
+  return `<div class="report-sample-pager" role="group" aria-label="التنقّل بين صفحات التقرير">
+    <button type="button" data-sample-step="-1" aria-label="الصفحة السابقة" disabled>${icon("chevron-next")}</button>
+    <output data-sample-count aria-live="polite"></output>
+    <button type="button" data-sample-step="1" aria-label="الصفحة التالية">${icon("chevron-next")}</button>
+  </div>`;
+}
+
+function bindReportSamplePager(root, count, goTo) {
+  const previous = root.querySelector('[data-sample-step="-1"]');
+  const next = root.querySelector('[data-sample-step="1"]');
+  const label = root.querySelector("[data-sample-count]");
+  let index = 0;
+  const move = (step) => {
+    const requested = index + step;
+    if (requested >= 0 && requested < count) goTo(requested);
+  };
+  previous.onclick = () => move(-1);
+  next.onclick = () => move(1);
+  root.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey ||
+        !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    if (!root.querySelector("[data-sample-zoom][aria-pressed=true]") || event.target.closest(".report-sample-pager")) {
+      event.preventDefault();
+      move(event.key === "ArrowLeft" ? 1 : -1);
+    }
+  });
+  return (current) => {
+    index = current;
+    const text = `صفحة ${current + 1} من ${count}`;
+    if (label.textContent !== text) label.textContent = text;
+    previous.disabled = current === 0;
+    next.disabled = current === count - 1;
+  };
+}
+
+function mountLandingReportSample(root) {
+  const pages = root.querySelector(".report-inline-pages");
+  const sheets = [...pages.children];
+  const show = (index) => {
+    if (index !== inlineReportPage) sheets[inlineReportPage].hidden = true;
+    sheets[index].hidden = false;
+    inlineReportPage = index;
+    update(index);
+  };
+  const update = bindReportSamplePager(root, sheets.length, show);
+  sheets.forEach((sheet, i) => { sheet.hidden = i !== inlineReportPage; });
+  pages.dataset.ready = "";
+  show(inlineReportPage);
+  inlineReportResize = new ResizeObserver(() => {
+    pages.style.setProperty("--sample-zoom", String((pages.clientWidth - 1) / 794));
+  });
+  inlineReportResize.observe(pages);
+  const trigger = root.querySelector("[data-report-sample]");
+  trigger.onclick = () => openLandingReportSample(trigger, inlineReportPage);
+}
+
+function openLandingReportSample(trigger, initialPage) {
   const dialog = document.createElement("dialog");
   dialog.className = "landing-report-sample";
   dialog.setAttribute("aria-labelledby", "landing-report-sample-title");
@@ -702,19 +762,45 @@ function openLandingReportSample(trigger) {
         <button class="btn btn-outline" type="button" data-sample-close autofocus>إغلاق</button>
       </div>
     </header>
-    <div class="report-sample-content">
-      <p class="sub">تقرير توضيحي عن التسويق الفيروسي.</p>
+    <div class="report-sample-reader" role="region" aria-label="صفحات التقرير" tabindex="0">
       <div class="report-sample-pages">${renderReportSample()}</div>
+    </div>
+    <footer class="report-sample-footer">
+      ${renderReportSamplePager()}
       <button class="btn btn-blue" type="button" data-sample-start>سوّي تقرير جديد</button>
-    </div>`;
+    </footer>`;
   document.body.append(dialog);
+  const reader = dialog.querySelector(".report-sample-reader");
   const pages = dialog.querySelector(".report-sample-pages");
+  const sheets = [...pages.children];
+  sheets.forEach((sheet, i) => {
+    sheet.dataset.pageNumber = i + 1;
+    sheet.setAttribute("role", "group");
+    sheet.setAttribute("aria-label", `الصفحة ${i + 1}`);
+  });
   const zoomButton = dialog.querySelector("[data-sample-zoom]");
+  let activePage = initialPage;
+  const goTo = (index) => {
+    const start = sheets[index].getBoundingClientRect().top - reader.getBoundingClientRect().top;
+    reader.scrollTop += start - 14;
+    activePage = index;
+    update(index);
+  };
+  const update = bindReportSamplePager(dialog, sheets.length, goTo);
+  const followScroll = () => {
+    const bounds = reader.getBoundingClientRect();
+    const atEnd = reader.scrollTop + reader.clientHeight >= reader.scrollHeight - 2;
+    const readingLine = bounds.top + Math.min(100, bounds.height / 3);
+    activePage = atEnd
+      ? sheets.length - 1
+      : Math.max(0, sheets.findLastIndex((sheet) => sheet.getBoundingClientRect().top <= readingLine));
+    update(activePage);
+  };
   const fitPages = () => {
-    const fit = Math.min(1, (pages.clientWidth - 1) / 794, (dialog.clientHeight - 142) / 1123);
+    const fit = Math.min(0.88, (reader.clientWidth - 28) / 794);
     const isZoomed = zoomButton.getAttribute("aria-pressed") === "true";
     pages.style.setProperty("--sample-zoom", String(isZoomed ? 1 : fit));
-    zoomButton.hidden = fit >= 0.99;
+    goTo(activePage);
   };
   const resize = new ResizeObserver(fitPages);
   dialog.addEventListener("close", () => {
@@ -736,8 +822,9 @@ function openLandingReportSample(trigger) {
     navigate("new-report");
   };
   dialog.showModal();
-  resize.observe(pages);
-  resize.observe(dialog);
+  fitPages();
+  reader.addEventListener("scroll", followScroll, { passive: true });
+  resize.observe(reader);
 }
 
 function openModal(html, trigger) {
@@ -1399,16 +1486,17 @@ function renderLanding() {
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
       <h2 class="h2" id="landing-extras-title">شنو بعد موجود ببحثي؟</h2>
       <div class="landing-extras-grid">
-        ${reportSvc ? `<article class="landing-extra" id="landing-report-service" tabindex="-1">
-          <div class="landing-extra-head">
-            <span class="landing-extra-icon">PDF</span>
-            <span class="badge badge-emerald">مجاناً · 0 د.ع</span>
-          </div>
-          <h3 class="h3">${esc(reportSvc.title_ar)}</h3>
-          <p class="sub">${esc(reportSvc.subtitle_ar)}</p>
-          <div class="stack-8">
+        ${reportSvc ? `<article class="landing-extra landing-report-layout" id="landing-report-service" tabindex="-1">
+          <div class="landing-report-copy">
+            <h3 class="h2">${esc(reportSvc.title_ar)}</h3>
+            <p class="sub">${esc(reportSvc.subtitle_ar)}</p>
             <button type="button" class="btn btn-blue" data-go="new-report">${esc(reportSvc.cta_label_ar)}</button>
-            <button type="button" class="btn landing-outline" data-report-sample aria-haspopup="dialog">شوف نموذج تقرير بدون حساب</button>
+          </div>
+          <div class="report-inline-viewer">
+            <h4 class="h3">نموذج تقرير · التسويق الفيروسي</h4>
+            <div class="report-inline-pages">${renderReportSample()}</div>
+            ${renderReportSamplePager()}
+            <button type="button" class="btn landing-outline" data-report-sample aria-haspopup="dialog">معاينة التقرير كامل</button>
           </div>
         </article>` : ""}
         <article class="landing-extra">
@@ -2664,6 +2752,8 @@ function render() {
   if (state.screen !== "home" || !state.user) activeServiceTip = null;
   if (!state.user) clearIslandTasks();
   const root = document.getElementById("screen-root");
+  inlineReportResize?.disconnect();
+  inlineReportResize = undefined;
   const landingCalculator = root.querySelector(".landing-calc-details");
   if (landingCalculator) state.landingCalc.open = landingCalculator.open;
   const welcomeBurst = state.screen === "home" && !!state.user && takeWelcomeBurst();
@@ -2846,8 +2936,8 @@ function bindEvents() {
   document.querySelectorAll("[data-go]").forEach((el) => {
     el.onclick = () => navigate(el.dataset.go);
   });
-  const reportSample = document.querySelector("[data-report-sample]");
-  if (reportSample) reportSample.onclick = () => openLandingReportSample(reportSample);
+  const reportSample = document.querySelector(".report-inline-viewer");
+  if (reportSample) mountLandingReportSample(reportSample);
   document.querySelectorAll("[data-guide]").forEach((el) => {
     el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
   });
