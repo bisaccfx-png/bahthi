@@ -357,7 +357,7 @@ export async function generateReportDocxBlob(draft, blocks) {
     coverHeaderTable,
     // Vertical breathing space before centered title
     buildParagraph(buildRun("", { sizePt: 14, font }), { before: 2000, after: 0 }),
-    buildParagraph(buildRun(draft.titleAr || "عنوان التقرير", { sizePt: 26, bold: true, font }), {
+    buildParagraph(buildRun(draft.titleAr || "", { sizePt: 26, bold: true, font }), {
       align: "center",
       before: 120,
       after: 180,

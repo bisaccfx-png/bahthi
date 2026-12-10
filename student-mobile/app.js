@@ -5,7 +5,7 @@ import { mountSwipeTabs, renderSwipeTabs } from "./swipe-tabs.js";
 import { clearIslandTasks, readIslandDownload, startIslandTask } from "./status-island.js";
 import { mountHeroThesis3D } from "./hero-3d-thesis.js";
 import { flashInlineChipStatus, initTactilePress } from "./tactile-press.js";
-import { loadReportIntoStudio, mountReportStudio, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
+import { hasReportDraft, loadReportIntoStudio, mountReportStudio, openReportDraft, renderReportSample, renderReportStudio, setReportStudioContext, unmountReportStudio } from "./report-studio.js";
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 
 const STUDENT_THEME_KEY = "bahthi_student_theme";
@@ -46,7 +46,7 @@ function renderThemeToggleBtn(darkSurface = false) {
 const SUPABASE_URL = "https://vgxrafxnbvodklaujsbw.supabase.co";
 const GOOGLE_RETURN_SCREEN_KEY = "bahthi_google_return_screen";
 const GOOGLE_RETURN_PACKAGE_KEY = "bahthi_google_return_package";
-const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages", "my-reports", "report-studio"]);
+const GOOGLE_RETURN_SCREENS = new Set(["home", "wizard-1", "earn", "free-6pages", "my-reports", "report-studio", "new-report"]);
 const FREE_ORDER_MODE = "free_6pages";
 const FREE_ORDER_TITLE = "سوي 6 صفحات من بحثك مجاناً";
 const FREE_COVER_FIELDS = [
@@ -648,6 +648,12 @@ function setupRealtime() {
 // ============================================================================
 // 6. NAVIGATION & MODALS
 // ============================================================================
+function resolveReportEntry(screen) {
+  if (screen !== "new-report" && screen !== "resume-report") return screen;
+  openReportDraft({ fresh: screen === "new-report" });
+  return "report-studio";
+}
+
 function navigate(screen, opts = {}) {
   const protectedScreens = [
     "home",
@@ -661,6 +667,8 @@ function navigate(screen, opts = {}) {
     "my-orders",
     "my-reports",
     "report-studio",
+    "new-report",
+    "resume-report",
     "preview",
     "payment",
     "order-unlocked",
@@ -676,10 +684,60 @@ function navigate(screen, opts = {}) {
   }
   if (opts.orderId) state.selectedOrderId = opts.orderId;
   if (screen === "payment" && isFreeOrder(getSelectedOrder())) screen = "preview";
-  state.screen = screen;
+  state.screen = resolveReportEntry(screen);
   render();
   if (window.bahthiMotion) window.bahthiMotion.scrollTo(window);
   else window.scrollTo(0, 0);
+}
+
+function openLandingReportSample(trigger) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "landing-report-sample";
+  dialog.setAttribute("aria-labelledby", "landing-report-sample-title");
+  dialog.innerHTML = `
+    <header class="report-sample-header">
+      <h2 class="h2" id="landing-report-sample-title">نموذج تقرير جامعي</h2>
+      <div class="row">
+        <button class="btn btn-outline" type="button" data-sample-zoom aria-pressed="false">تكبير</button>
+        <button class="btn btn-outline" type="button" data-sample-close autofocus>إغلاق</button>
+      </div>
+    </header>
+    <div class="report-sample-content">
+      <p class="sub">تقرير توضيحي عن التسويق الفيروسي.</p>
+      <div class="report-sample-pages">${renderReportSample()}</div>
+      <button class="btn btn-blue" type="button" data-sample-start>سوّي تقرير جديد</button>
+    </div>`;
+  document.body.append(dialog);
+  const pages = dialog.querySelector(".report-sample-pages");
+  const zoomButton = dialog.querySelector("[data-sample-zoom]");
+  const fitPages = () => {
+    const fit = Math.min(1, (pages.clientWidth - 1) / 794, (dialog.clientHeight - 142) / 1123);
+    const isZoomed = zoomButton.getAttribute("aria-pressed") === "true";
+    pages.style.setProperty("--sample-zoom", String(isZoomed ? 1 : fit));
+    zoomButton.hidden = fit >= 0.99;
+  };
+  const resize = new ResizeObserver(fitPages);
+  dialog.addEventListener("close", () => {
+    resize.disconnect();
+    dialog.remove();
+    if (state.screen === "landing") {
+      (trigger.isConnected ? trigger : document.querySelector("[data-report-sample]"))?.focus({ preventScroll: true });
+    }
+  }, { once: true });
+  zoomButton.onclick = () => {
+    const isZoomed = zoomButton.getAttribute("aria-pressed") !== "true";
+    zoomButton.setAttribute("aria-pressed", String(isZoomed));
+    zoomButton.textContent = isZoomed ? "تصغير" : "تكبير";
+    fitPages();
+  };
+  dialog.querySelector("[data-sample-close]").onclick = () => dialog.close();
+  dialog.querySelector("[data-sample-start]").onclick = () => {
+    dialog.close();
+    navigate("new-report");
+  };
+  dialog.showModal();
+  resize.observe(pages);
+  resize.observe(dialog);
 }
 
 function openModal(html, trigger) {
@@ -1192,7 +1250,7 @@ function renderLanding() {
       </div>
       <nav class="topbar-actions" aria-label="روابط الصفحة">
         ${renderThemeToggleBtn(true)}
-        ${reportSvc ? `<button type="button" class="pill-btn pill-btn-ghost-dark landing-report-nav-btn" data-go="report-studio">سوّي تقريرك</button>` : ""}
+        ${reportSvc ? `<a class="pill-btn pill-btn-ghost-dark landing-report-nav-btn" href="#landing-report-service">التقارير</a>` : ""}
         ${renderTopbarGuide("landing")}
         ${state.user
           ? `<button type="button" class="pill-btn pill-btn-blue" data-go="home">حسابي</button>`
@@ -1341,14 +1399,17 @@ function renderLanding() {
     <section class="landing-section landing-extras" aria-labelledby="landing-extras-title">
       <h2 class="h2" id="landing-extras-title">شنو بعد موجود ببحثي؟</h2>
       <div class="landing-extras-grid">
-        ${reportSvc ? `<article class="landing-extra">
+        ${reportSvc ? `<article class="landing-extra" id="landing-report-service" tabindex="-1">
           <div class="landing-extra-head">
             <span class="landing-extra-icon">PDF</span>
             <span class="badge badge-emerald">مجاناً · 0 د.ع</span>
           </div>
           <h3 class="h3">${esc(reportSvc.title_ar)}</h3>
           <p class="sub">${esc(reportSvc.subtitle_ar)}</p>
-          <button type="button" class="btn btn-blue" data-go="report-studio">${esc(reportSvc.cta_label_ar)}</button>
+          <div class="stack-8">
+            <button type="button" class="btn btn-blue" data-go="new-report">${esc(reportSvc.cta_label_ar)}</button>
+            <button type="button" class="btn landing-outline" data-report-sample aria-haspopup="dialog">شوف نموذج تقرير بدون حساب</button>
+          </div>
         </article>` : ""}
         <article class="landing-extra">
           <span class="landing-extra-icon tabular-num">20%</span>
@@ -1535,7 +1596,7 @@ function renderHome() {
         <h2 class="h3">${esc(getReportServiceOffering().title_ar)}</h2>
         <p class="sub" style="margin:5px 0 12px;">${esc(getReportServiceOffering().subtitle_ar)}</p>
         <div class="grid-2" style="gap:8px;">
-          <button type="button" class="btn btn-blue" data-go="report-studio">سوّي تقرير جديد</button>
+          <button type="button" class="btn btn-blue" data-go="new-report">سوّي تقرير جديد</button>
           <button type="button" class="btn btn-outline" data-go="my-reports">افتح تقاريري</button>
         </div>
       </article>` : ""}
@@ -2556,7 +2617,10 @@ function renderMyReports() {
         </div>
         <h2 class="h3" style="font-size:17px;">${esc(svc?.title_ar || "سوّي تقريرك بغلاف جامعي جاهز")}</h2>
         <p class="sub" style="margin:5px 0 12px;">الصق نص التقرير، اكتب بيانات الغلاف، ونزّله.</p>
-        <button type="button" class="btn btn-blue" data-go="report-studio">${icon("plus")} سوّي تقرير جديد</button>
+        <div class="stack-8">
+          <button type="button" class="btn btn-blue" data-go="new-report">${icon("plus")} سوّي تقرير جديد</button>
+          ${hasReportDraft() ? '<button type="button" class="btn btn-outline" data-go="resume-report">كمّل مسودتك</button>' : ""}
+        </div>
       </article>
 
       <div class="row-between" style="margin-bottom:10px;">
@@ -2568,7 +2632,6 @@ function renderMyReports() {
         ? `<div class="card" style="text-align:center;padding:22px 16px;">
             <div style="font-weight:800;font-size:15px;margin-bottom:6px;">بعد ما عندك تقارير محفوظة</div>
             <p class="sub" style="margin-bottom:14px;">من تحفظ PDF أو تنزّل Word، ينحفظ التقرير بحسابك حتى ترجع تعدّل عليه.</p>
-            <button type="button" class="btn btn-outline" data-go="report-studio">ابدأ أول تقرير إلك</button>
           </div>`
         : `<div class="stack-8">
             ${reports.map((r) => `
@@ -2783,6 +2846,8 @@ function bindEvents() {
   document.querySelectorAll("[data-go]").forEach((el) => {
     el.onclick = () => navigate(el.dataset.go);
   });
+  const reportSample = document.querySelector("[data-report-sample]");
+  if (reportSample) reportSample.onclick = () => openLandingReportSample(reportSample);
   document.querySelectorAll("[data-guide]").forEach((el) => {
     el.onclick = () => openInteractiveGuide(el.dataset.guide, el);
   });
@@ -2952,8 +3017,8 @@ function bindEvents() {
           navigateAfterAuth();
           feedback.success(document.querySelector("#screen-root .topbar"), "حسابك جاهز. هلا بيك ببحثي!");
         } else {
-          if (state.pendingScreen === "free-6pages") {
-            try { sessionStorage.setItem(GOOGLE_RETURN_SCREEN_KEY, "free-6pages"); } catch {}
+          if (["free-6pages", "new-report"].includes(state.pendingScreen)) {
+            try { sessionStorage.setItem(GOOGLE_RETURN_SCREEN_KEY, state.pendingScreen); } catch {}
           }
           state.authTab = "login";
           render();
@@ -3487,7 +3552,8 @@ async function init() {
     await loadUserData();
     setupRealtime();
     if (!oauthError && (isGoogleCallback || isSignupCallback)) queueWelcomeBurst();
-    state.screen = wantReportStudio ? "report-studio" : (returnScreen || "home");
+    state.screen = resolveReportEntry(wantReportStudio ? "report-studio" : (returnScreen || state.pendingScreen || "home"));
+    state.pendingScreen = null;
   } else if (wantReportStudio || returnScreen || oauthError) {
     state.screen = "auth";
     state.pendingScreen = wantReportStudio ? "report-studio" : returnScreen;
@@ -3517,7 +3583,7 @@ async function init() {
         if (state.user !== sess.user) return;
         setupRealtime();
         if (changedAccount || state.screen === "auth") {
-          state.screen = state.pendingScreen || "home";
+          state.screen = resolveReportEntry(state.pendingScreen || "home");
           state.pendingScreen = null;
         }
         render();

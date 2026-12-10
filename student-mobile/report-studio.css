@@ -11,6 +11,55 @@
    ============================================================================ */
 
 /* Landing integration: responsive 2-col extras on desktop & clean narrow-phone topbar */
+#landing-report-service { scroll-margin-top: 76px; }
+.landing-report-nav-btn { text-decoration: none; }
+
+.landing-report-sample {
+  position: fixed;
+  inset: 0;
+  width: min(880px, calc(100% - 24px));
+  max-height: min(92dvh, 100% - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.landing-report-sample::backdrop { background: rgba(9, 14, 25, 0.72); }
+.report-sample-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.report-sample-header .btn { width: auto; }
+.report-sample-content { padding: 14px; }
+.report-sample-pages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-block: 14px;
+  overflow-x: auto;
+}
+.report-sample-pages .a4-sheet-slot { width: max-content; }
+.report-sample-pages .a4-sheet { position: static; zoom: var(--sample-zoom, 0.42); }
+
+.a4-sheet [contenteditable="true"][data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.48;
+  pointer-events: none;
+}
 @media (min-width: 760px) {
   .landing-extras-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -850,6 +899,7 @@
   font-size: 15.5pt;
   font-weight: 700;
   line-height: 1.6;
+  min-height: 1.6em;
   white-space: pre-line;
 }
 

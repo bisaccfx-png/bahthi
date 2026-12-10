@@ -49,7 +49,7 @@ export function loadReportIntoStudio(report) {
     department: report.department || "",
     titleAr: report.title_ar || "",
     titleEn: report.title_en || "",
-    studentName: report.student_name || liveContext.profile?.full_name || "",
+    studentName: report.student_name || "",
     supervisorName: report.supervisor_name || "",
     rawMarkdown: report.report_markdown || "",
   };
@@ -106,15 +106,15 @@ const SAMPLE_AI_REPORT = `# بحث عن التسويق الفيروسي (Viral M
 
 function createDefaultDraft() {
   return {
-    ministry: "وزارة التعليم العالي والبحث العلمي",
-    universityCollege: "جامعة تكريت كلية ادارة واقتصاد",
-    department: "قسم ادارة اعمال",
-    titleAr: "بحث عن التسويق الفيروسي",
-    titleEn: "(Viral Marketing)",
-    studentName: "محمد نصير حاتم / د",
-    supervisorName: "مظهر احمد خلف",
-    logoMode: "default", // "default" | "upload" | "none"
-    logoDataUrl: DEFAULT_LOGO_SRC,
+    ministry: "",
+    universityCollege: "",
+    department: "",
+    titleAr: "",
+    titleEn: "",
+    studentName: "",
+    supervisorName: "",
+    logoMode: "none", // "default" | "upload" | "none"
+    logoDataUrl: "",
     showOuterBorder: true,
     showHeaderBox: true,
     bodyPageBorder: true,
@@ -122,7 +122,7 @@ function createDefaultDraft() {
     fontFamily: "arial",
     fontChosenByUser: false,
     fontSizePt: 14,
-    rawMarkdown: SAMPLE_AI_REPORT,
+    rawMarkdown: "",
   };
 }
 
@@ -131,6 +131,10 @@ function loadLocalDraft() {
     const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
     if (!raw) return createDefaultDraft();
     const parsed = JSON.parse(raw);
+    if (parsed.rawMarkdown === SAMPLE_AI_REPORT &&
+        parsed.titleAr === "بحث عن التسويق الفيروسي" &&
+        parsed.studentName === "محمد نصير حاتم / د" &&
+        parsed.supervisorName === "مظهر احمد خلف") return createDefaultDraft();
     const merged = { ...createDefaultDraft(), ...parsed };
     if (!parsed.fontChosenByUser) merged.fontFamily = "arial";
     if (merged.logoMode === "default") merged.logoDataUrl = DEFAULT_LOGO_SRC;
@@ -138,6 +142,24 @@ function loadLocalDraft() {
   } catch {
     return createDefaultDraft();
   }
+}
+
+export function hasReportDraft() {
+  const draft = loadLocalDraft();
+  return Boolean(draft.rawMarkdown || draft.titleAr || draft.titleEn || draft.studentName ||
+    draft.supervisorName || draft.universityCollege || draft.department || draft.ministry ||
+    draft.logoMode === "upload");
+}
+
+export function openReportDraft({ fresh = false } = {}) {
+  studioState.draft = fresh ? createDefaultDraft() : loadLocalDraft();
+  studioState.activeTab = "ai";
+  studioState.mobileView = "edit";
+  studioState.lastClearedMarkdown = "";
+  studioState.directEdit = true;
+  studioState.zoomMode = "fit";
+  studioState.zoom = 0.78;
+  syncBlocksFromMarkdown();
 }
 
 function saveLocalDraft(draft) {
@@ -464,26 +486,40 @@ function renderCoverSheetHtml(draft, editable = true) {
           </div>
 
           <div class="a4-cover-center">
-            <div class="a4-cover-title-ar" ${ce} data-cover-edit="titleAr">${esc(draft.titleAr || "عنوان التقرير")}</div>
+            <div class="a4-cover-title-ar" ${ce} data-cover-edit="titleAr" data-placeholder="عنوان التقرير" aria-label="عنوان التقرير">${esc(draft.titleAr)}</div>
             ${draft.titleEn?.trim()
               ? `<div class="a4-cover-title-en" ${ce} data-cover-edit="titleEn">${esc(draft.titleEn)}</div>`
               : ""}
             <div class="a4-cover-prepared">
               <div class="a4-cover-role-label">${FIXED_PREPARED_LABEL}</div>
-              <div class="a4-cover-person" ${ce} data-cover-edit="studentName">${esc(draft.studentName || "اسم الطالب")}</div>
+              <div class="a4-cover-person" ${ce} data-cover-edit="studentName" data-placeholder="اسم الطالب" aria-label="اسم الطالب">${esc(draft.studentName)}</div>
             </div>
           </div>
 
           <div class="a4-cover-bottom">
             <div class="a4-cover-supervisor">
               <div class="a4-cover-role-label">${FIXED_SUPERVISOR_LABEL}</div>
-              <div class="a4-cover-person" ${ce} data-cover-edit="supervisorName">${esc(draft.supervisorName || "اسم المشرف")}</div>
+              <div class="a4-cover-person" ${ce} data-cover-edit="supervisorName" data-placeholder="اسم المشرف" aria-label="اسم المشرف">${esc(draft.supervisorName)}</div>
             </div>
             <div class="a4-cover-year"><bdi>${esc(getFixedAcademicYear())}</bdi></div>
           </div>
         </div>
       </section>
     </div>`;
+}
+
+export function renderReportSample() {
+  const draft = {
+    ...createDefaultDraft(),
+    ministry: "وزارة التعليم العالي والبحث العلمي",
+    universityCollege: "جامعة تكريت — كلية الإدارة والاقتصاد",
+    department: "قسم إدارة الأعمال",
+    titleAr: "تقرير عن التسويق الفيروسي",
+    titleEn: "Viral Marketing",
+    logoMode: "default",
+  };
+  return renderCoverSheetHtml(draft, false) +
+    renderBodySheetsHtml(draft, parseReportMarkdown(SAMPLE_AI_REPORT), false);
 }
 
 function renderBlockHtml(block, idx, editable = true) {
@@ -647,7 +683,7 @@ async function logStudentReportToSupabase(draft, blocks, exportFormat) {
       department: String(draft.department || "").trim(),
       title_ar: titleAr.slice(0, 300),
       title_en: String(draft.titleEn || "").trim().slice(0, 200),
-      student_name: String(draft.studentName || liveContext.profile?.full_name || "").trim().slice(0, 240),
+      student_name: String(draft.studentName || "").trim().slice(0, 240),
       supervisor_name: String(draft.supervisorName || "").trim().slice(0, 200),
       academic_year: getFixedAcademicYear(),
       report_markdown: String(draft.rawMarkdown || "").slice(0, 60000),
@@ -834,12 +870,12 @@ export function renderReportStudio({ renderTopbar }) {
                     ${renderCoverLogoHtml(d, true) || `<span style="font-size:11px;color:var(--ink-3);">مخفي</span>`}
                   </div>
                   <div class="studio-logo-actions">
-                    <label class="studio-mini-btn is-primary" for="rs-logo-upload" tabindex="0" role="button">بدّل الشعار</label>
+                    <label class="studio-mini-btn is-primary" for="rs-logo-upload" tabindex="0" role="button">${d.logoMode === "none" ? "ارفع شعار الجامعة" : "بدّل الشعار"}</label>
                     <input id="rs-logo-upload" name="university_logo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
                     ${d.logoMode !== "default"
-                      ? `<button type="button" class="studio-mini-btn" id="rs-logo-default">رجّع الشعار الأصلي</button>`
+                      ? `<button type="button" class="studio-mini-btn" id="rs-logo-default">استخدم شعار جامعة تكريت</button>`
                       : ""}
-                    <button type="button" class="studio-mini-btn" id="rs-logo-none">${d.logoMode === "none" ? "طلّع الشعار" : "اخفي الشعار"}</button>
+                    ${d.logoMode !== "none" ? '<button type="button" class="studio-mini-btn" id="rs-logo-none">اخفي الشعار</button>' : ""}
                   </div>
                 </div>
               </div>
