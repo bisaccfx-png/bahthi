@@ -17,9 +17,8 @@
   --blue-ink: #005BB5;
   --blue-tint: #E8F1FD;
   --emerald: #00C896;
-  --emerald-dark: #00A87E;
-  --emerald-ink: #006B4F;
-  --emerald-tint: #E2F9F1;
+  --emerald-ink: var(--ink);
+  --emerald-tint: color-mix(in srgb, var(--emerald) 12%, transparent);
   --indigo: #5E5CE6;
   --indigo-dark: #4F46E5;
   --indigo-tint: #EEF0FF;
@@ -53,8 +52,8 @@
   --border-strong: rgba(255, 255, 255, 0.18);
   --blue-ink: #58A6FF;
   --blue-tint: rgba(0, 113, 227, 0.18);
-  --emerald-ink: #6EE7B7;
-  --emerald-tint: rgba(0, 200, 150, 0.16);
+  --emerald-ink: var(--emerald);
+  --emerald-tint: color-mix(in srgb, var(--emerald) 16%, transparent);
   --indigo-tint: rgba(94, 92, 230, 0.22);
   --red-tint: rgba(217, 38, 56, 0.18);
   --amber-tint: rgba(217, 119, 6, 0.18);
@@ -364,7 +363,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .pill-btn-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
-.pill-btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #052e22; font-weight: 700; }
+.pill-btn-emerald { background: var(--emerald); border-color: var(--emerald); color: var(--dark); font-weight: 700; }
 .pill-btn-ghost-dark { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: #fff; }
 
 .notif-btn {
@@ -496,12 +495,12 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .btn-blue { background: var(--blue); color: #FFFFFF; }
 .btn-blue:hover { background: var(--blue-hover); }
 .btn-dark { background: var(--ink); color: #FFFFFF; }
-.btn-emerald { background: var(--emerald); color: #052e22; }
-.btn-emerald:hover { background: var(--emerald-dark); color: #fff; }
+.btn-emerald { background: var(--emerald); color: var(--dark); }
+.btn-emerald:hover:not(:disabled) { opacity: 0.88; }
 .btn-outline { background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); }
 .btn-indigo { background: var(--indigo); color: #FFFFFF; }
 .btn-soft-blue { background: var(--blue-tint); color: var(--blue); }
-.btn-soft-emerald { background: var(--emerald-tint); color: #007A5B; }
+.btn-soft-emerald { background: var(--emerald-tint); color: var(--emerald-ink); }
 .btn-soft-red { background: var(--red-tint); color: #C91D32; }
 .btn-sm { padding: 9px 12px; font-size: 12.5px; border-radius: 10px; }
 
@@ -518,7 +517,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .badge-blue { background: var(--blue-tint); color: var(--blue); }
-.badge-emerald { background: var(--emerald-tint); color: #008060; }
+.badge-emerald { background: var(--emerald-tint); color: var(--emerald-ink); }
 .badge-amber { background: var(--amber-tint); color: #B45309; }
 .badge-red { background: var(--red-tint); color: #C91D32; }
 .badge-indigo { background: var(--indigo-tint); color: var(--indigo-dark); }
@@ -849,7 +848,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   font-size: 13px;
 }
 
-.research-sample-label span { color: #91efc8; font-weight: 700; }
+.research-sample-label span { color: var(--emerald); font-weight: 700; }
 
 .research-sample-open {
   width: min(100%, 242px);
@@ -929,13 +928,13 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .home-free-card {
-  border-color: rgba(0, 168, 126, 0.42);
-  background: linear-gradient(180deg, rgba(0, 200, 150, 0.09) 0%, var(--surface) 58%);
+  border-color: color-mix(in srgb, var(--emerald) 42%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--emerald) 9%, transparent) 0%, var(--surface) 58%);
 }
 
 .banner-emerald {
   background: var(--emerald-tint);
-  border-color: rgba(0, 168, 126, 0.35);
+  border-color: color-mix(in srgb, var(--emerald) 35%, transparent);
 }
 
 .banner-title {
@@ -1111,7 +1110,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   gap: 6px;
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--emerald-ink, #007A5B);
+  color: var(--emerald-ink);
 }
 
 .price-calc-hint {
@@ -1143,7 +1142,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .price-calc-perks .ui-icon {
-  color: var(--emerald-ink, #00A87E);
+  color: var(--emerald);
   margin-top: 3px;
 }
 
@@ -1216,7 +1215,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   min-height: 48px;
   padding-inline: 16px;
   border-radius: 999px;
-  background: #12945a;
+  background: var(--emerald);
   color: #fff;
   font-size: 19px;
   font-weight: 700;
@@ -1224,7 +1223,8 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .whatsapp-contact-icon { display: inline-flex; }
-.whatsapp-contact .ui-icon { width: 25px; height: 25px; }
+.whatsapp-contact span:last-child { paint-order: stroke fill; -webkit-text-stroke: 1px var(--dark); }
+.whatsapp-contact .ui-icon { width: 25px; height: 25px; stroke: var(--dark); stroke-width: 0.8; paint-order: stroke fill; }
 .whatsapp-contact:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 .whatsapp-contact:not([href]), .app-shell:has(.modal-backdrop:not(.hidden)) .whatsapp-contact { visibility: hidden; }
 
@@ -1241,7 +1241,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   }
 }
 
-.price-custom-btn .ui-icon { color: var(--emerald-ink); }
+.price-custom-btn .ui-icon { color: var(--emerald); }
 
 .landing-footer { background: #0B0F1A; color: #CBD7EE; padding: 28px var(--landing-edge); }
 .landing-footer .h2 { color: #fff; }
@@ -1280,7 +1280,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   margin: 0 auto 10px;
   border-radius: 50%;
   background: var(--emerald-tint);
-  color: #007a5b;
+  color: var(--emerald);
   font-size: 26px;
 }
 
@@ -1498,7 +1498,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .progress-fill {
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #00C896, #2997FF);
+  background: linear-gradient(90deg, var(--emerald), #2997FF);
   transition: width 0.3s ease;
 }
 
@@ -1546,11 +1546,11 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .gsap-scroll-progress-hero {
-  background: linear-gradient(90deg, #00C896 0%, #2997FF 52%, #7D7AFF 100%);
+  background: linear-gradient(90deg, var(--emerald) 0%, #2997FF 52%, #7D7AFF 100%);
 }
 
 .gsap-scroll-progress-blue {
-  background: linear-gradient(90deg, #0071E3 0%, #00C896 100%);
+  background: linear-gradient(90deg, #0071E3 0%, var(--emerald) 100%);
 }
 
 /* Subtle interactive elevation on desktop hover */
@@ -1580,7 +1580,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   right: 10px;
   height: 2.5px;
   border-radius: 99px;
-  background: linear-gradient(90deg, transparent 0%, #0071E3 22%, #00C896 50%, #0071E3 78%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, #0071E3 22%, var(--emerald) 50%, #0071E3 78%, transparent 100%);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
   pointer-events: none;
   z-index: 4;
@@ -1627,7 +1627,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 2px solid rgba(0, 200, 150, 0.55);
+  border: 2px solid color-mix(in srgb, var(--emerald) 55%, transparent);
   animation: bahthiRingPulse 1.6s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
   pointer-events: none;
 }
@@ -1670,7 +1670,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .earn-dual-val {
   font-size: 13.5px;
   font-weight: 800;
-  color: #6EE7B7;
+  color: var(--emerald);
 }
 
 .earn-steps {
@@ -1698,7 +1698,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   flex: none;
   border-radius: 50%;
   background: var(--emerald-tint);
-  color: var(--emerald-ink, #007A5B);
+  color: var(--emerald-ink);
   font-size: 12px;
   font-weight: 800;
   display: inline-flex;
@@ -1728,8 +1728,8 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   padding: 9px 12px;
   border-radius: 12px;
   background: var(--emerald-tint);
-  border: 1px solid rgba(0, 168, 126, 0.30);
-  color: var(--emerald-ink, #007A5B);
+  border: 1px solid color-mix(in srgb, var(--emerald) 30%, transparent);
+  color: var(--emerald-ink);
   font-size: 12px;
   font-weight: 700;
   display: flex;

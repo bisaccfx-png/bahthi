@@ -99,7 +99,7 @@
   color: #8dc4ff;
 }
 .island-glyph svg { width: 16px; height: 16px; }
-.island-done { color: #79e4bb; background: #75e4b925; }
+.island-done { color: var(--emerald); background: color-mix(in srgb, var(--emerald) 15%, transparent); }
 .island-error { color: #ffc18f; background: #ffb98b26; }
 .island-running svg { transform: rotate(-90deg); }
 .island-running circle { fill: none; stroke: currentColor; stroke-width: 2px; opacity: 0.25; }
