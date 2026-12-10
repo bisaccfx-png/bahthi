@@ -1370,15 +1370,9 @@ function renderCatalogScreen() {
               <strong>${esc(pkg.label_ar)}</strong>
               <span class="badge ${pkg.is_popular ? "badge-blue" : "badge-emerald"} tabular">${fmtIQD(pkg.price_iqd)}</span>
             </div>
-            <div class="form-grid-2">
-              <div class="field">
-                <label for="pkg-pages-${esc(pkg.id)}">عدد الصفحات</label>
-                <input id="pkg-pages-${esc(pkg.id)}" name="pages" type="number" inputmode="numeric" min="6" max="120" class="input ltr" required value="${pkg.pages}" />
-              </div>
-              <div class="field">
-                <label for="pkg-price-${esc(pkg.id)}">السعر (د.ع)</label>
-                <input id="pkg-price-${esc(pkg.id)}" name="price_iqd" type="number" inputmode="numeric" min="0" step="1000" class="input ltr" required value="${pkg.price_iqd}" />
-              </div>
+            <div class="field">
+              <label for="pkg-price-${esc(pkg.id)}">السعر (د.ع)</label>
+              <input id="pkg-price-${esc(pkg.id)}" name="price_iqd" type="number" inputmode="numeric" min="0" step="1000" class="input ltr" required value="${pkg.price_iqd}" />
             </div>
             <div class="field">
               <label for="pkg-label-${esc(pkg.id)}">العنوان</label>
@@ -2373,7 +2367,6 @@ function bindWorkspaceEvents() {
       const fd = new FormData(form);
       submitBtn.disabled = true;
       const { error } = await supabase.from("pricing_packages").update({
-        pages: Number(fd.get("pages")),
         price_iqd: Number(fd.get("price_iqd")),
         label_ar: String(fd.get("label_ar") || "").trim(),
         subtitle_ar: String(fd.get("subtitle_ar") || "").trim(),

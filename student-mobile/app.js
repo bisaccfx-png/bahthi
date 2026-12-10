@@ -119,8 +119,8 @@ const FAQS = [
     a: "إي، اختار «تقديم سريع (بدون عنوان)». ندزّ لك 3 عناوين مقترحة ونتابع وياك تجهيز الخطة والمنهج.",
   },
   {
-    q: "شلون ينحسب سعر البحث حسب عدد الصفحات أو المتطلبات؟",
-    a: "للأبحاث من 20 إلى 35 صفحة، السعر ثابت وواضح حسب الباقة وتشوفه فوراً بحاسبة الأسعار قبل الطلب. وإذا بحثك يحتاج أكثر من 35 صفحة أو متطلبات خاصة من المشرف، نحدد لك السعر النهائي بدقة ونتفق عليه قبل البدء.",
+    q: "شلون أعرف سعر البحث؟",
+    a: "تشوف سعر كل خيار بحاسبة الأسعار قبل الطلب. وإذا عندك متطلبات خاصة من المشرف، نتفق وياك على السعر قبل البدء.",
   },
   {
     q: "تستخدمون الذكاء الاصطناعي بكتابة البحث؟",
@@ -136,7 +136,7 @@ function getStartingPriceIQD() {
   const prices = (state.packages || [])
     .map((pkg) => Number(pkg.price_iqd))
     .filter((n) => Number.isFinite(n) && n > 0);
-  return prices.length ? Math.min(...prices) : 40000;
+  return prices.length ? Math.min(...prices) : 60000;
 }
 
 function getScreenGuide(key) {
@@ -147,7 +147,7 @@ function getScreenGuide(key) {
       badge: "شرح ببيانات تجريبية",
       doneLabel: "تمام، كمّل",
       steps: [
-        `احسب سعر بحثك حسب عدد الصفحات أو اختار الباقة المناسبة. الأسعار تبدي من ${startPrice} وما تدفع شي بالبداية.`,
+        `اختار البحث بالسعر المناسب إلك أو احسب الخصم. الأسعار تبدي من ${startPrice} وما تدفع شي بالبداية.`,
         "حدّد شوكت تريد تستلم بحثك بأي وقت، وفريقنا الأكاديمي يشتغل عليه وتتابع ويّانا عالواتساب.",
         "من يجهز البحث، شوفه كلّه داخل «بحوثي». بعدها ادفع بالباركود وارفع الوصل حتى تنزّل Word وPDF.",
       ],
@@ -179,7 +179,7 @@ function getScreenGuide(key) {
       title: "شلون تحدد تفاصيل بحثك؟",
       steps: [
         "اكتب عنوان بحثك واختار اللغة وترتيب المباحث المناسب لقسمك.",
-        "اختار عدد الصفحات، ويطلع لك السعر بالدينار العراقي مباشرة قبل إرسال الطلب.",
+        "اختار البحث بالسعر المناسب إلك قبل إرسال الطلب.",
       ],
     },
     "wizard-2b": {
@@ -199,7 +199,7 @@ function getScreenGuide(key) {
     "wizard-4": {
       title: "راجع طلبك قبل لا تدزّه",
       steps: [
-        "راجع بيانات الغلاف وتفاصيل البحث وعدد الصفحات والسعر قبل الإرسال.",
+        "راجع بيانات الغلاف وتفاصيل البحث والسعر قبل الإرسال.",
         "من تدزّ الطلب يطلع لك رقمه حتى تتابعه من «بحوثي».",
       ],
     },
@@ -265,9 +265,8 @@ const state = {
   user: null,
   profile: null,
   packages: [
-    { id: "pkg_20", pages: 20, price_iqd: 40000, label_ar: "20 صفحة", subtitle_ar: "بحث مختصر · 4 مباحث ومصادر موثّقة", is_popular: true },
-    { id: "pkg_30", pages: 30, price_iqd: 50000, label_ar: "30 صفحة", subtitle_ar: "بحث متكامل · الأنسب لأغلب الكليات", is_popular: false },
-    { id: "pkg_35", pages: 35, price_iqd: 55000, label_ar: "35 صفحة", subtitle_ar: "بحث موسّع · تفصيل ومصادر أكثر", is_popular: false },
+    { id: "pkg_20", pages: 20, price_iqd: 60000, label_ar: "بحث كامل", is_popular: true },
+    { id: "pkg_30", pages: 30, price_iqd: 70000, label_ar: "بحث كامل", is_popular: false },
   ],
   services: [
     {
@@ -290,10 +289,10 @@ const state = {
     {
       id: "full_research",
       title_ar: "إعداد بحث كامل",
-      subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر (20 إلى 35 صفحة) بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
+      subtitle_ar: "فريق أكاديمي مختص يجهّز بحث تخرّجك من الصفر بمصادر علمية موثّقة. تشوفه كلّه قبل لا تدفع.",
       badge_ar: "الدفع بعد المعاينة · تعديل مجاني",
       cta_label_ar: "اطلب إعداد بحث كامل",
-      price_label_ar: "تبدي من 40,000 د.ع",
+      price_label_ar: "تبدي من 60,000 د.ع",
       highlights: [
         "معاينة كاملة لبحثك قبل دفع أي دينار",
         "بحث أكاديمي متكامل بمباحث مرتّبة ومصادر موثّقة",
@@ -357,7 +356,7 @@ function defaultWizard() {
     quick_idea: "",
     research_type: "auto",
     pages_count: 20,
-    price_iqd: 40000,
+    price_iqd: 60000,
     language: "العربية",
     due_date: d,
     chapters_structure: "4 مباحث",
@@ -433,7 +432,7 @@ function getActiveOrderReferralCode() {
 }
 
 function getOrderPricingSummary(basePrice, hasReferral) {
-  const base = Number(basePrice) || 55000;
+  const base = Number(basePrice) || getStartingPriceIQD();
   const maxDiscount = hasReferral ? getReferralDiscountIQD() : 0;
   const discount = Math.min(maxDiscount, Math.max(base - 15000, 0));
   return { base, discount, final: base - discount };
@@ -1236,21 +1235,21 @@ function renderLandingPriceCalcInner() {
     : (packages.find((p) => Number(p.pages) === Number(calc.pages)) || packages.find((p) => p.is_popular) || packages[0]);
   const refDiscount = getReferralDiscountIQD();
   const pricing = selectedPkg ? getOrderPricingSummary(selectedPkg.price_iqd, calc.hasReferral) : null;
-  const customWaMsg = "هلا بفريق بحثي، أريد معرفة سعر إعداد بحث تخرّج بعدد صفحات مختلف أو متطلبات خاصة من المشرف.";
+  const customWaMsg = "هلا بفريق بحثي، أريد معرفة سعر إعداد بحث تخرّج بمتطلبات خاصة من المشرف.";
 
   return `
     <div class="price-calc-controls">
       <div class="price-calc-group">
-        <span class="price-calc-label">1. اختار عدد الصفحات المطلوب</span>
-        <div class="price-calc-chips" role="group" aria-label="اختار عدد الصفحات">
+        <span class="price-calc-label">1. اختار البحث</span>
+        <div class="price-calc-chips" role="group" aria-label="اختار البحث">
           ${packages.map((pkg) => {
             const active = !isCustom && Number(selectedPkg?.pages) === Number(pkg.pages);
             return `<button type="button" class="choice-chip price-calc-chip${active ? " active" : ""}" data-calc-pages="${pkg.pages}" aria-pressed="${active}">
-              <span class="tabular-num">${pkg.pages} صفحة</span>
+              <span class="tabular-num">${esc(pkg.label_ar || "بحث كامل")} · ${fmtIQD(pkg.price_iqd)}</span>
             </button>`;
           }).join("")}
           <button type="button" class="choice-chip price-calc-chip${isCustom ? " active" : ""}" data-calc-pages="custom" aria-pressed="${isCustom}">
-            <span>أكثر من 35 صفحة / طلب خاص</span>
+            <span>طلب خاص</span>
           </button>
         </div>
       </div>
@@ -1272,7 +1271,7 @@ function renderLandingPriceCalcInner() {
       </div>` : ""}
       ` : `
       <div class="price-calc-custom-note">
-        <p class="sub">الأبحاث التي تتجاوز 35 صفحة أو لها متطلبات وتنسيقات خاصة من المشرف يتم تحديد سعرها بدقة حسب عدد الصفحات والتفاصيل، ونتفق على السعر النهائي قبل البدء بدون أي التزام.</p>
+        <p class="sub">إذا عندك متطلبات خاصة من المشرف، نحدد السعر حسب التفاصيل ونتفق وياك قبل البدء.</p>
       </div>
       `}
     </div>
@@ -1281,7 +1280,7 @@ function renderLandingPriceCalcInner() {
       ${isCustom ? `
         <span class="badge badge-indigo">تسعير مخصص حسب بحثك</span>
         <h3 class="price-calc-custom-title">نحدد لك السعر النهائي قبل البدء</h3>
-        <p class="sub">دزّ لنا موضوعك وعدد الصفحات والوقت اللي تريد تستلم بيه بحثك عالواتساب، ونردّ عليك بالسعر الدقيق خلال دقائق.</p>
+        <p class="sub">دزّ لنا موضوعك ومتطلباتك والوقت اللي تريد تستلم بيه بحثك عالواتساب، ونردّ عليك بالسعر الدقيق خلال دقائق.</p>
         <ul class="price-calc-perks">
           <li>${icon("check")} حدّد شوكت تريد تستلم بحثك بأي وقت</li>
           <li>${icon("check")} اتفاق واضح على السعر النهائي قبل بدء العمل</li>
@@ -1295,7 +1294,7 @@ function renderLandingPriceCalcInner() {
       ` : `
         <div class="row-between" style="gap:8px;flex-wrap:wrap;">
           <span class="badge badge-blue">سعر ثابت · الدفع بعد المعاينة</span>
-          <span class="badge badge-emerald tabular-num">${selectedPkg.pages} صفحة</span>
+          ${selectedPkg.is_popular ? `<span class="badge badge-emerald">الأكثر طلباً</span>` : ""}
         </div>
         <div class="price-calc-figure">
           ${pricing.discount > 0 ? `<span class="price-calc-old tabular-num"><bdi>${fmtIQD(pricing.base)}</bdi></span>` : ""}
@@ -1305,14 +1304,14 @@ function renderLandingPriceCalcInner() {
           ? `<div class="price-calc-saved">${icon("check")} وفّرت <bdi class="tabular-num">${fmtIQD(pricing.discount)}</bdi> بكود دعوة صديقك</div>`
           : `<div class="price-calc-hint">تدفع المبلغ فقط بعد ما تشوف بحثك كامل داخل حسابك</div>`}
         <ul class="price-calc-perks">
-          <li>${icon("check")} ${esc((selectedPkg.subtitle_ar || "مباحث مرتّبة ومصادر علمية موثّقة").replace(/\s*•\s*Word\+PDF\s*$/i, ""))}</li>
+          <li>${icon("check")} مباحث مرتّبة ومصادر علمية موثّقة</li>
           <li>${icon("check")} حدّد شوكت تريد تستلم بحثك بأي وقت</li>
           <li>${icon("check")} ${calc.mode === "quick" ? "اقتراح 3 عناوين مناسبة لتخصصك مجاناً" : "غلاف جامعي منسّق حسب كليتك وقسمك"}</li>
           <li>${icon("check")} ملف Word قابل للتعديل + PDF جاهز للطباعة</li>
           <li>${icon("check")} تعديل مجاني مستمر لحد موافقة المشرف</li>
         </ul>
         <button type="button" class="btn btn-blue" id="landing-calc-start" data-calc-start-pages="${selectedPkg.pages}" data-calc-start-mode="${calc.mode}">
-          ابدأ طلبك بهذا السعر (${selectedPkg.pages} صفحة)
+          ابدأ طلبك بهذا السعر
         </button>
       `}
     </div>
@@ -1369,7 +1368,7 @@ function renderLanding() {
             <p>جامعة تكريت · كلية الإدارة والاقتصاد</p>
             <ul class="landing-preview-chapters">
               <li>${icon("check")} 6 صفحات تمهيدية مجاناً</li>
-              <li>${icon("check")} بحث كامل (20–35 صفحة)</li>
+              <li>${icon("check")} بحث كامل</li>
               <li>${icon("check")} تسليم Word وPDF وتعديل مجاني</li>
             </ul>
           </div>
@@ -1437,15 +1436,13 @@ function renderLanding() {
 
       <div class="landing-price-grid">
         ${packages.map((pkg) => {
-          const label = pkg.label_ar || `${pkg.pages} صفحة`;
-          const subtitle = (pkg.subtitle_ar || "مباحث مرتّبة ومصادر موثّقة").replace(/\s*•\s*Word\+PDF\s*$/i, "");
+          const label = pkg.label_ar || "بحث كامل";
           return `
           <article class="price-card${pkg.is_popular ? " featured" : ""}">
-            ${pkg.is_popular ? `<span class="landing-popular">أكثر باقة يطلبوها</span>` : ""}
+            ${pkg.is_popular ? `<span class="landing-popular">الأكثر طلباً</span>` : ""}
             <h3 class="h3">${esc(label)}</h3>
             <p class="landing-price tabular-num"><bdi>${fmtIQD(pkg.price_iqd)}</bdi></p>
-            <p class="sub">${esc(subtitle)}</p>
-            <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اختار الباقة: ${esc(label)}">اختار باقة ${pkg.pages} صفحة</button>
+            <button type="button" class="btn ${pkg.is_popular ? "btn-blue" : "landing-outline"}" data-pick-pkg="${pkg.pages}" aria-label="اطلب ${esc(label)} بسعر ${fmtIQD(pkg.price_iqd)}">اطلب البحث</button>
           </article>`;
         }).join("")}
       </div>
@@ -1459,10 +1456,10 @@ function renderLanding() {
 
       <div class="price-custom-strip">
         <div>
-          <h3 class="h3">تحتاج أكثر من 35 صفحة أو متطلبات خاصة من المشرف؟</h3>
-          <p class="sub">أرسل لنا تفاصيل بحثك وعدد الصفحات المطلوب، ونحدد لك السعر النهائي ونتفق عليه قبل ما نبدي أي شغل.</p>
+          <h3 class="h3">عندك متطلبات خاصة من المشرف؟</h3>
+          <p class="sub">أرسل لنا تفاصيل بحثك ومتطلباتك، ونحدد لك السعر النهائي ونتفق عليه قبل ما نبدي أي شغل.</p>
         </div>
-        <a class="btn btn-outline price-custom-btn" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، أريد معرفة سعر بحث تخرّج بعدد صفحات مختلف أو متطلبات خاصة.")}">اطلب تسعيرة خاصة</a>
+        <a class="btn btn-outline price-custom-btn" target="_blank" rel="noopener" href="${getWhatsAppUrl("هلا بفريق بحثي، أريد معرفة سعر بحث تخرّج بمتطلبات خاصة.")}">اطلب تسعيرة خاصة</a>
       </div>
     </section>
 
@@ -1645,14 +1642,14 @@ function renderHome() {
         ${renderFlickCard("request-card", "إعداد بحث كامل", `
           <div class="row-between" style="margin-bottom:6px;">
             <span class="badge badge-blue-dark">الدفع بعد المعاينة</span>
-            <span class="sub tabular-num" style="margin:0;">20 – 35 صفحة</span>
+            <span class="sub tabular-num" style="margin:0;">تبدي من ${fmtIQD(getStartingPriceIQD())}</span>
           </div>
           <h2 id="request-card-title" class="h1" style="color:#fff;font-size:22px;">إعداد بحث كامل</h2>
           <p class="sub" style="margin:6px 0 14px;">قدّم بعنوانك أو اختار التقديم السريع حتى نقترح عليك 3 عناوين.</p>
           <button type="button" class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب إعداد بحث كامل</button>
         `, `
           <div class="flick-request-options">
-            <div><strong>عندي عنوان</strong><span class="sub">اكتب تفاصيل بحثك واختار عدد الصفحات.</span></div>
+            <div><strong>عندي عنوان</strong><span class="sub">اكتب تفاصيل بحثك واختار السعر المناسب.</span></div>
             <div><strong>ما عندي عنوان</strong><span class="sub">اختار التقديم السريع حتى نقترح عليك 3 عناوين.</span></div>
           </div>
           <button type="button" class="btn btn-blue" data-go="wizard-1">${icon("plus")} اطلب إعداد بحث كامل</button>
@@ -1901,19 +1898,20 @@ function renderWizard2A() {
         </div>
 
         <div class="field" id="wizard-packages" tabindex="-1">
-          <label>اختار عدد الصفحات والسعر</label>
-          <div class="grid-3">
+          <label>اختار البحث</label>
+          <div class="grid-2">
             ${state.packages
               .map(
                 (p) => `
               <button type="button" class="pkg-tile ${Number(w.pages_count) === Number(p.pages) ? "active" : ""}" data-pages="${p.pages}" data-price="${p.price_iqd}">
-                <div class="pkg-p">${p.pages} ص</div>
-                <div class="pkg-c">${Math.round(p.price_iqd / 1000)} ألف</div>
+                <div class="pkg-p">${esc(p.label_ar || "بحث كامل")}</div>
+                <div class="pkg-c">${fmtIQD(p.price_iqd)}</div>
+                ${p.is_popular ? `<span class="badge badge-blue">الأكثر طلباً</span>` : ""}
               </button>`
               )
               .join("")}
           </div>
-          <div style="font-size:11.5px;color:var(--ink-3);margin-top:6px;">تحتاج أكثر من 35 صفحة أو متطلبات خاصة؟ اكتبها بالملاحظات بالخطوة الجاية حتى نثبّت السعر قبل البدء.</div>
+          <div style="font-size:11.5px;color:var(--ink-3);margin-top:6px;">عندك متطلبات خاصة؟ اكتبها بالملاحظات بالخطوة الجاية حتى نثبّت السعر قبل البدء.</div>
         </div>
 
         <div class="grid-2">
@@ -1951,7 +1949,7 @@ function renderWizard2A() {
         </div>
 
         <div class="row-between" style="background:var(--emerald-tint);padding:10px 12px;border-radius:12px;">
-          <span style="font-size:12.5px;font-weight:700;color:#052e22;">سعر باقتك (${w.pages_count} صفحة):</span>
+          <span style="font-size:12.5px;font-weight:700;color:#052e22;">سعر البحث</span>
           <span style="font-size:16px;font-weight:800;color:#007A5B;">${fmtIQD(w.price_iqd)}</span>
         </div>
         <div style="font-size:11.5px;color:var(--ink-2);margin-top:8px;">${icon("check")} نرتّب الخطوط والهوامش والترقيم بملف Word تلقائياً.</div>
@@ -1987,35 +1985,21 @@ function renderWizard2B() {
 
         <div class="field">
           <label>شلون نساعدك بالعنوان؟</label>
-          <div class="grid-2">
-            <button type="button" class="pkg-tile ${w.quick_assist_type === "suggest_all" ? "active" : ""}" data-qassist="suggest_all">
-              <div class="pkg-p">اقترحوا لي الموضوع</div>
-              <div class="pkg-c">3 عناوين ويّا تفاصيلها</div>
-            </button>
-            <button type="button" class="pkg-tile ${w.quick_assist_type === "general_idea" ? "active" : ""}" data-qassist="general_idea">
-              <div class="pkg-p">عندي فكرة عامة</div>
-              <div class="pkg-c">نرتّب العنوان والمنهج وياك</div>
-            </button>
-          </div>
+          <div class="field">
+          <label for="wq-lang">لغة البحث</label>
+          <select id="wq-lang" class="select">
+            ${["العربية", "الإنجليزية"].map((l) => `<option ${w.language === l ? "selected" : ""}>${l}</option>`).join("")}
+          </select>
         </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="wq-lang">لغة البحث</label>
-            <select id="wq-lang" class="select">
-              ${["العربية", "الإنجليزية"].map((l) => `<option ${w.language === l ? "selected" : ""}>${l}</option>`).join("")}
-            </select>
-          </div>
-          <div class="field">
-            <label for="wq-pkg">الصفحات والسعر</label>
-            <select id="wq-pkg" class="select">
-              ${state.packages
-                .map(
-                  (p) => `<option value="${p.pages}" ${Number(w.pages_count) === Number(p.pages) ? "selected" : ""}>${p.pages} ص • ${Math.round(p.price_iqd / 1000)} ألف</option>`
-                )
-                .join("")}
-            </select>
-          </div>
+        <div class="field">
+          <label for="wq-pkg">اختار البحث</label>
+          <select id="wq-pkg" class="select">
+            ${state.packages
+              .map(
+                (p) => `<option value="${p.pages}" ${Number(w.pages_count) === Number(p.pages) ? "selected" : ""}>${esc(p.label_ar || "بحث كامل")} · ${fmtIQD(p.price_iqd)}${p.is_popular ? " · الأكثر طلباً" : ""}</option>`
+              )
+              .join("")}
+          </select>
         </div>
 
         <div class="field">
@@ -2135,7 +2119,7 @@ function renderWizard4() {
           return `
         <div style="font-size:12.5px;color:var(--ink-2);line-height:1.7;">
           <div>العنوان: <strong style="color:var(--ink);">${esc(w.title || "تقديم سريع: نقترح لك 3 عناوين")}</strong></div>
-          <div>عدد الصفحات: <strong>${w.pages_count} صفحة</strong> • السعر: ${
+          <div>سعر البحث ${
             pricing.discount > 0
               ? `<span style="text-decoration:line-through;opacity:0.6;margin-inline-end:6px;">${fmtIQD(pricing.base)}</span><strong style="color:#007A5B;">${fmtIQD(pricing.final)}</strong>`
               : `<strong style="color:#007A5B;">${fmtIQD(pricing.base)}</strong>`
@@ -2248,7 +2232,7 @@ function renderMyOrders() {
                     </div>
                     ${free ? '<span class="badge badge-emerald">6 صفحات مجانية</span>' : ""}
                     <h3 class="h3">${esc(o.title)}</h3>
-                    <div class="sub">${esc(o.university)} • ${o.pages_count} صفحة • ${free ? "مجاني" : fmtIQD(o.price_iqd)}</div>
+                    <div class="sub">${esc(o.university)} • ${free ? "6 صفحات مجانية" : fmtIQD(o.price_iqd)}</div>
                     ${
                       o.payment_status === "rejected"
                         ? `<div class="badge badge-red" style="margin-top:8px;">${icon("warning")} صورة الوصل مو واضحة. ارفعها مرة ثانية.</div>`
@@ -2368,7 +2352,7 @@ function renderPreview() {
             </div>
             <div>
               <div style="font-weight:800;color:var(--ink);margin-bottom:3px;">المبحث الثالث: التحليل والنتائج والتوصيات</div>
-              <p>${esc(ps.ch3 || `يعرض هذا المبحث مناقشة المحاور والنتائج والاستنتاجات والتوصيات العلمية وقائمة المصادر المرتبة حسب الأصول الأكاديمية (${o.pages_count} صفحة منضّدة بالكامل على Word و PDF).`)}</p>
+              <p>${esc(ps.ch3 || `يعرض هذا المبحث مناقشة المحاور والنتائج والاستنتاجات والتوصيات العلمية وقائمة المصادر المرتبة حسب الأصول الأكاديمية.`)}</p>
             </div>
             </div>
           </details>
@@ -2490,7 +2474,6 @@ function renderOrderUnlocked() {
           <span class="badge badge-emerald">مدفوع • التنزيل مفتوح ${icon("check")}</span>
         </div>
         <h2 class="h2" style="font-size:18px;">${esc(o.title)}</h2>
-        <p class="sub" style="margin-bottom:12px;">${o.pages_count} صفحة</p>
 
         <div class="stack-8">
           ${renderDownloadButtons(o)}
