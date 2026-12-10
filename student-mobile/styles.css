@@ -1714,34 +1714,3 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
     display: none !important;
   }
 }
-
-/* Individual transforms keep icon motion independent of GSAP and state rotations. */
-@media (prefers-reduced-motion: no-preference) {
-  [data-icon-motion] {
-    transition: scale 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  [data-icon-motion="visible"] {
-    animation: bahthi-icon-arrive 340ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  :is(button:enabled, a[href], summary, [role="button"]:not([aria-disabled="true"])):focus-visible [data-icon-motion] {
-    scale: 1.1;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    :is(button:enabled, a[href], summary, [role="button"]:not([aria-disabled="true"])):hover [data-icon-motion] {
-      scale: 1.1;
-    }
-  }
-
-  :is(button:enabled, a[href], summary, [role="button"]:not([aria-disabled="true"])):active [data-icon-motion] {
-    scale: 0.9;
-  }
-}
-
-@keyframes bahthi-icon-arrive {
-  0% { translate: 0 3px; rotate: -6deg; }
-  62% { translate: 0 -1px; rotate: 2deg; }
-  100% { translate: 0 0; rotate: 0deg; }
-}
