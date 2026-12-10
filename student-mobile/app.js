@@ -107,7 +107,7 @@ const FAQS = [
   },
   {
     q: "شوكت أستلم بحثي؟",
-    a: "تحدّد موعد التسليم اللي يناسبك عند طلب البحث الكامل، وتتابع حالة الطلب من حسابك أو تتواصل ويّانا عالواتساب.",
+    a: "تحدّد موعد التسليم اللي يناسبك عند طلب البحث الكامل، وتتابع حالة الطلب من «بحوثي» بحسابك.",
   },
   {
     q: "إذا المشرف طلب تعديل، أدفع عليه؟",
@@ -147,7 +147,7 @@ function getScreenGuide(key) {
       doneLabel: "تمام، كمّل",
       steps: [
         `اختار البحث بالسعر المناسب إلك أو احسب الخصم. الأسعار تبدي من ${startPrice} وما تدفع شي بالبداية.`,
-        "حدّد شوكت تريد تستلم بحثك بأي وقت، وفريقنا الأكاديمي يشتغل عليه وتتابع ويّانا عالواتساب.",
+        "حدّد شوكت تريد تستلم بحثك، وفريقنا الأكاديمي يشتغل عليه وتتابع حالته من «بحوثي».",
         "من يجهز البحث، شوفه كلّه داخل «بحوثي». بعدها ادفع بالباركود وارفع الوصل حتى تنزّل Word وPDF.",
       ],
     },
@@ -411,11 +411,6 @@ function getWhatsAppUrl(text) {
   return `https://wa.me/${getWhatsAppSupportNumber()}?text=${encodeURIComponent(text)}`;
 }
 
-function updateWhatsAppContact() {
-  const contact = document.getElementById("whatsapp-contact");
-  contact?.setAttribute("href", getWhatsAppUrl("هلا بفريق بحثي، عندي سؤال عن المنصة"));
-}
-
 function getReferralCode() {
   return state.profile?.referral_code || "";
 }
@@ -530,10 +525,7 @@ async function loadPublicConfig() {
       if (defPkg) state.landingCalc.pages = Number(defPkg.pages);
     }
   }
-  if (ps) {
-    state.paymentSettings = { ...state.paymentSettings, ...ps };
-    updateWhatsAppContact();
-  }
+  if (ps) state.paymentSettings = { ...state.paymentSettings, ...ps };
   if (svcs && svcs.length) state.services = svcs;
   if (rss) state.reportStudioSettings = rss;
   setReportStudioContext({
@@ -1336,7 +1328,7 @@ function renderLandingPriceCalcInner() {
           <li>${icon("check")} تسليم Word + PDF وتعديل مجاني لحد موافقة المشرف</li>
         </ul>
         <div class="price-calc-actions">
-          <a class="btn btn-emerald" target="_blank" rel="noopener" href="${getWhatsAppUrl(customWaMsg)}">${icon("whatsapp")} اطلب تسعيرة خاصة عبر واتساب</a>
+          <a class="btn btn-emerald" target="_blank" rel="noopener" href="${getWhatsAppUrl(customWaMsg)}">${icon("whatsapp")} اطلب تسعيرة خاصة</a>
           <button type="button" class="btn landing-outline" data-go="free-6pages">أو جرّب 6 صفحات مجاناً أولاً</button>
         </div>
       ` : `
@@ -1458,7 +1450,7 @@ function renderLanding() {
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٢</span>
           <h3 class="h3">حدّد موعد تسليم البحث الكامل</h3>
-          <p class="sub">فريق أكاديمي مختص يجهّز بحثك من الصفر بمصادر علمية موثّقة حسب الوقت اللي تحدده، وتتابع ويّانا عالواتساب.</p>
+          <p class="sub">فريق أكاديمي مختص يجهّز بحثك من الصفر بمصادر علمية موثّقة حسب الوقت اللي تحدده، وتتابع حالة الطلب من «بحوثي».</p>
         </li>
         <li class="step-card">
           <span class="step-num-pill" aria-hidden="true">٣</span>
@@ -2265,7 +2257,6 @@ function renderWizard4() {
 function renderThankYou() {
   const o = state.lastSubmittedOrder || state.orders[0];
   const code = o?.order_code || "RES-2026-NEW";
-  const waMsg = `هلا بفريق بحثي، هذا رقم الطلب اللي قدّمته: ${code}. اسم الطالب: ${o?.student_names || state.profile?.full_name || ""}`;
   return `
     ${renderTopbar({ title: "تم استلام الطلب", backScreen: "home", backLabel: "الرئيسية", guideKey: "home" })}
     <div class="page-pad">
@@ -2285,7 +2276,6 @@ function renderThankYou() {
 
       <div class="stack-8">
         <button class="btn btn-blue" data-go="my-orders">افتح بحوثي</button>
-        <a class="btn btn-soft-emerald" style="text-decoration:none;" target="_blank" rel="noopener" href="${getWhatsAppUrl(waMsg)}">${icon("whatsapp")} تابع طلبك عالواتساب</a>
       </div>
     </div>
   `;
@@ -2618,11 +2608,8 @@ function renderEarn() {
       <button type="button" class="pill-btn pill-btn-emerald" data-copy-ref="code">انسخ الكود</button>
       <button type="button" class="pill-btn pill-btn-emerald" data-copy-ref="link">انسخ الرابط</button>
     </div>` : "";
-  const shareButtons = code ? `
-    <div class="grid-2">
-      <a class="btn btn-sm" style="background:var(--emerald);color:var(--dark);text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">شارك عالواتساب</a>
-      <a class="btn btn-sm" style="background:#2AABEE;color:#fff;text-decoration:none;" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(refUrl)}&text=${encodeURIComponent(shareText)}">شارك بالتليجرام</a>
-    </div>` : "";
+  const telegramShareLink = code ? `
+    <a class="btn btn-sm" style="background:#2AABEE;color:#fff;text-decoration:none;" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(refUrl)}&text=${encodeURIComponent(shareText)}">شارك بالتليجرام</a>` : "";
 
   return `
     ${renderTopbar({ title: "اربح ويّانا 20%", backScreen: "home", backLabel: "الرئيسية", guideKey: "earn" })}
@@ -2662,7 +2649,7 @@ function renderEarn() {
           ${copyButtons}
         </div>
 
-        ${shareButtons}
+        ${telegramShareLink}
       `, `
         <div class="flick-referral-code">
           <span class="sub">كود دعوتك</span>
@@ -2674,7 +2661,7 @@ function renderEarn() {
           }</span>
         </div>
         ${copyButtons}
-        ${shareButtons}
+        ${telegramShareLink}
       `)}
 
       <div class="card">
@@ -3773,7 +3760,6 @@ async function init() {
 }
 
 mountStaticIcons();
-updateWhatsAppContact();
 initTactilePress();
 init();
 
