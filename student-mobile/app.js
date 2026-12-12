@@ -1021,7 +1021,7 @@ function openInteractiveGuide(key, trigger) {
           (s, i) => `
         <div class="card" style="margin-bottom:0;background:var(--surface-soft);">
           <div class="row" style="align-items:flex-start;">
-            <span class="step-num-pill" style="flex-shrink:0;width:24px;height:24px;font-size:11px;background:var(--indigo);">${i + 1}</span>
+            <span class="step-num-pill" style="flex-shrink:0;width:24px;height:24px;font-size:11px;background:var(--indigo-tint);color:var(--indigo-ink);">${i + 1}</span>
             <p style="font-size:13px;color:var(--ink);">${esc(s)}</p>
           </div>
         </div>`
@@ -1565,7 +1565,7 @@ function renderAuth() {
       ${
         savedRef && isSignup
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);padding:10px 12px;">
-              <div style="font-size:12px;font-weight:700;color:#007A5B;">${icon("check")} ضفنا كود الدعوة <bdi class="mono" dir="ltr">${esc(savedRef)}</bdi> — إلك خصم فوري ${fmtIQD(getReferralDiscountIQD())} على بحثك الكامل!</div>
+              <div style="font-size:12px;font-weight:700;color:var(--emerald-ink);">${icon("check")} ضفنا كود الدعوة <bdi class="mono" dir="ltr">${esc(savedRef)}</bdi> — إلك خصم فوري ${fmtIQD(getReferralDiscountIQD())} على بحثك الكامل!</div>
              </div>`
           : ""
       }
@@ -2033,8 +2033,8 @@ function renderWizard2A() {
         </div>
 
         <div class="row-between" style="background:var(--emerald-tint);padding:10px 12px;border-radius:12px;">
-          <span style="font-size:12.5px;font-weight:700;color:#052e22;">سعر البحث</span>
-          <span style="font-size:16px;font-weight:800;color:#007A5B;">${fmtIQD(w.price_iqd)}</span>
+          <span style="font-size:12.5px;font-weight:700;color:var(--emerald-ink);">سعر البحث</span>
+          <span style="font-size:16px;font-weight:800;color:var(--emerald-ink);">${fmtIQD(w.price_iqd)}</span>
         </div>
         <div style="font-size:11.5px;color:var(--ink-2);margin-top:8px;">${icon("check")} نرتّب الخطوط والهوامش والترقيم بملف Word تلقائياً.</div>
       </div>
@@ -2057,7 +2057,7 @@ function renderWizard2B() {
       ${renderSwipeTabs("mode", "طريقة تقديم البحث", "data-mode", submissionModes, "quick")}
       <div class="swipe-tabs-panel" id="mode-panel" role="tabpanel" aria-labelledby="mode-tab-quick">
       <div class="card" style="background:var(--indigo-tint);border-color:rgba(94,92,230,0.25);">
-        <div style="font-weight:800;color:var(--indigo-dark);font-size:13.5px;">خلّينا نساعدك بالعنوان</div>
+        <div style="font-weight:800;color:var(--indigo-ink);font-size:13.5px;">خلّينا نساعدك بالعنوان</div>
         <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">الباحث يتواصل وياك عالواتساب حتى تختار عنوان وتحدد تفاصيل البحث.</div>
       </div>
 
@@ -2101,7 +2101,7 @@ function renderWizard2B() {
           <textarea id="wq-notes" class="textarea" placeholder="أي ملاحظة من المشرف أو تفاصيل إضافية">${esc(w.notes)}</textarea>
         </div>
 
-        <div style="font-size:12px;color:#007A5B;font-weight:600;display:flex;flex-direction:column;gap:3px;">
+        <div style="font-size:12px;color:var(--emerald-ink);font-weight:600;display:flex;flex-direction:column;gap:3px;">
           <div>${icon("check")} حدّد شوكت تريد تستلم بحثك بأي وقت وتتابع ويّانا عالواتساب</div>
         </div>
       </div>
@@ -2205,8 +2205,8 @@ function renderWizard4() {
           <div>العنوان: <strong style="color:var(--ink);">${esc(w.title || "تقديم سريع: نقترح لك 3 عناوين")}</strong></div>
           <div>سعر البحث ${
             pricing.discount > 0
-              ? `<span style="text-decoration:line-through;opacity:0.6;margin-inline-end:6px;">${fmtIQD(pricing.base)}</span><strong style="color:#007A5B;">${fmtIQD(pricing.final)}</strong>`
-              : `<strong style="color:#007A5B;">${fmtIQD(pricing.base)}</strong>`
+              ? `<span style="text-decoration:line-through;opacity:0.6;margin-inline-end:6px;">${fmtIQD(pricing.base)}</span><strong style="color:var(--emerald-ink);">${fmtIQD(pricing.final)}</strong>`
+              : `<strong style="color:var(--emerald-ink);">${fmtIQD(pricing.base)}</strong>`
           }</div>
           <div>اللغة: ${esc(w.language)} • موعد الاستلام: ${esc(w.due_date || "بأي وقت تحدده")}</div>
           ${isQuick ? `<div>رقم واتساب: <bdi>${esc(w.whatsapp_phone)}</bdi></div>` : ""}
@@ -2236,7 +2236,7 @@ function renderWizard4() {
         <div style="font-size:12px;color:var(--ink-2);line-height:1.75;">
           <div>• الصفحات التمهيدية (الغلاف، الإهداء، الشكر، الفهرس)</div>
           <div>• <strong style="color:var(--ink);">المبحث الأول: منهجية البحث ومشكلته وأهدافه</strong></div>
-          <div>• <strong style="color:var(--blue);">المباحث الرئيسية: محتوى البحث موثّق بمصادر علمية معتمدة</strong></div>
+          <div>• <strong style="color:var(--blue-ink);">المباحث الرئيسية: محتوى البحث موثّق بمصادر علمية معتمدة</strong></div>
           <div>• المبحث الختامي: التحليل والنتائج والاستنتاجات والتوصيات</div>
           <div>• قائمة المصادر والملاحق مرتّبة حسب دليل القسم</div>
         </div>
@@ -2375,11 +2375,11 @@ function renderPreview() {
       ${
         isReady
           ? `<div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.3);">
-              <div style="font-weight:800;color:#052e22;font-size:14px;">بحثك ${esc(o.order_code)} جاهز للمعاينة</div>
-              <div style="font-size:12px;color:#007A5B;margin-top:2px;">${canPay ? "تصفّح البحث أدناه قبل الدفع." : "تصفّح البحث هسّه. الدفع يتاح من تجهز ملفات Word وPDF."}</div>
+              <div style="font-weight:800;color:var(--emerald-ink);font-size:14px;">بحثك ${esc(o.order_code)} جاهز للمعاينة</div>
+              <div style="font-size:12px;color:var(--emerald-ink);margin-top:2px;">${canPay ? "تصفّح البحث أدناه قبل الدفع." : "تصفّح البحث هسّه. الدفع يتاح من تجهز ملفات Word وPDF."}</div>
              </div>`
           : `<div class="card" style="background:var(--blue-tint);border-color:rgba(0,113,227,0.25);">
-              <div style="font-weight:800;color:var(--blue);font-size:14px;">الباحث دا يجهّز طلبك ${esc(o.order_code)}</div>
+              <div style="font-weight:800;color:var(--blue-ink);font-size:14px;">الباحث دا يجهّز طلبك ${esc(o.order_code)}</div>
               <div style="font-size:12px;color:var(--ink-2);margin-top:3px;">من يجهز البحث ويرفع الباحث ملفاته، تطلع المعاينة هنانا.</div>
              </div>`
       }
@@ -2387,13 +2387,13 @@ function renderPreview() {
       ${
         receiptPending
           ? `<div class="card" style="background:var(--amber-tint);border-color:rgba(217,119,6,0.3);">
-              <div style="font-weight:800;color:#92400E;">${icon("clock")} وصل الدفع قيد المراجعة</div>
-              <div style="font-size:12px;color:#92400E;margin-top:2px;">من يتأكد الباحث من الوصل، تكدر تنزّل Word وPDF.</div>
+              <div style="font-weight:800;color:var(--amber-ink);">${icon("clock")} وصل الدفع قيد المراجعة</div>
+              <div style="font-size:12px;color:var(--amber-ink);margin-top:2px;">من يتأكد الباحث من الوصل، تكدر تنزّل Word وPDF.</div>
              </div>`
           : o.payment_status === "rejected"
           ? `<div class="card" style="background:var(--red-tint);border-color:rgba(255,74,90,0.3);">
-              <div style="font-weight:800;color:#C91D32;">${icon("warning")} ارفع صورة الوصل مرة ثانية</div>
-              <div style="font-size:12px;color:#C91D32;margin-top:2px;">خلّي المبلغ وتاريخ التحويل واضحين بالصورة الجديدة.</div>
+              <div style="font-weight:800;color:var(--red-ink);">${icon("warning")} ارفع صورة الوصل مرة ثانية</div>
+              <div style="font-size:12px;color:var(--red-ink);margin-top:2px;">خلّي المبلغ وتاريخ التحويل واضحين بالصورة الجديدة.</div>
              </div>`
           : ""
       }
@@ -2546,8 +2546,8 @@ function renderOrderUnlocked() {
     ${renderTopbar({ showHomeActions: true, guideKey: "order-unlocked" })}
     <div class="page-pad">
       <div class="card" style="background:var(--emerald-tint);border-color:rgba(0,168,126,0.35);">
-        <h1 class="h3" style="color:#052e22;">تأكّد الدفع</h1>
-        <div style="font-size:12px;color:#007A5B;margin-top:2px;">ملفات الطلب ${esc(o.order_code)}</div>
+        <h1 class="h3" style="color:var(--emerald-ink);">تأكّد الدفع</h1>
+        <div style="font-size:12px;color:var(--emerald-ink);margin-top:2px;">ملفات الطلب ${esc(o.order_code)}</div>
       </div>
 
       <div class="card">
@@ -2727,7 +2727,7 @@ function renderEarn() {
                     <div class="sub mono" style="font-size:11px;">${esc(c.order_code)} • ${esc(c.university)}</div>
                   </div>
                   <div style="text-align:left;">
-                    <div style="font-weight:800;color:#007A5B;">+${fmtIQD(c.commission_iqd)}</div>
+                    <div style="font-weight:800;color:var(--emerald-ink);">+${fmtIQD(c.commission_iqd)}</div>
                     <span class="badge ${c.status === "earned" ? "badge-emerald" : c.status === "paid_out" ? "badge-blue" : "badge-amber"}">
                       ${c.status === "earned" ? "متاح للسحب" : c.status === "paid_out" ? "تحوّل المبلغ" : "بعده ما اندفع"}${c.status === "earned" || c.status === "paid_out" ? icon("check") : ""}
                     </span>

@@ -23,7 +23,7 @@
 
 .swipe-tabs:has(.swipe-indicator[style]) .seg-btn.active {
   background: transparent;
-  color: var(--blue);
+  color: var(--blue-ink);
   box-shadow: none;
 }
 

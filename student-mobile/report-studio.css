@@ -452,7 +452,7 @@
   margin-top: 5px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--red);
+  color: var(--red-ink);
   line-height: 1.45;
 }
 
@@ -568,13 +568,13 @@
 }
 
 .studio-mini-btn.is-danger {
-  color: var(--red);
+  color: var(--red-ink);
 }
 
 .studio-mini-btn.is-danger:hover:not(:disabled) {
   border-color: var(--red);
   background: var(--red-tint);
-  color: var(--red);
+  color: var(--red-ink);
 }
 
 .studio-check-row {

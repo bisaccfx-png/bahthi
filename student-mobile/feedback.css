@@ -1,5 +1,5 @@
 .feedback-message {
-  --feedback-ink: var(--blue, #0071e3);
+  --feedback-ink: var(--blue-ink, #005bb5);
   --feedback-bg: var(--blue-tint, #e8f1fd);
   display: flex;
   align-items: baseline;
@@ -28,9 +28,22 @@
   --feedback-bg: var(--emerald-tint, #e2f9f1);
 }
 
-[data-theme="dark"] .feedback-error { --feedback-ink: #ff8995; }
-[data-theme="dark"] .feedback-warning { --feedback-ink: #ffc37c; }
-[data-theme="dark"] .feedback-success { --feedback-ink: #60ddb2; }
+:root[data-theme="dark"] .feedback-message { --feedback-bg: #11243d; }
+
+:root[data-theme="dark"] .feedback-error {
+  --feedback-ink: var(--red-ink);
+  --feedback-bg: #33141c;
+}
+
+:root[data-theme="dark"] .feedback-warning {
+  --feedback-ink: var(--amber-ink);
+  --feedback-bg: #332413;
+}
+
+:root[data-theme="dark"] .feedback-success {
+  --feedback-ink: var(--emerald-ink);
+  --feedback-bg: #102a22;
+}
 
 .feedback-icon {
   flex: 0 0 1.05em;

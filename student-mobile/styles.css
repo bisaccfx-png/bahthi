@@ -21,11 +21,12 @@
   --emerald-ink: #006B4F;
   --emerald-tint: #E2F9F1;
   --indigo: #5E5CE6;
-  --indigo-dark: #4F46E5;
+  --indigo-ink: #4F46E5;
   --indigo-tint: #EEF0FF;
   --red: #D92638;
+  --red-ink: #C91D32;
   --red-tint: #FFEBF0;
-  --amber: #B45309;
+  --amber-ink: #92400E;
   --amber-tint: #FEF3C7;
   --cream: #EFECE3;
   --navy: #122347;
@@ -55,9 +56,12 @@
   --blue-tint: rgba(0, 113, 227, 0.18);
   --emerald-ink: #6EE7B7;
   --emerald-tint: rgba(0, 200, 150, 0.16);
+  --indigo-ink: #C4B5FD;
   --indigo-tint: rgba(94, 92, 230, 0.22);
   --red-tint: rgba(217, 38, 56, 0.18);
+  --red-ink: #FF8995;
   --amber-tint: rgba(217, 119, 6, 0.18);
+  --amber-ink: #FFC37C;
   --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
   --shadow-float: 0 16px 38px rgba(0, 0, 0, 0.48);
 }
@@ -240,7 +244,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   gap: 4px;
   background: transparent;
   border: none;
-  color: var(--blue);
+  color: var(--blue-ink);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -253,7 +257,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   align-items: center;
   gap: 5px;
   background: var(--indigo-tint);
-  color: var(--indigo-dark);
+  color: var(--indigo-ink);
   border: 1px solid rgba(94, 92, 230, 0.22);
   border-radius: var(--radius-pill);
   padding: 4px 10px 4px 8px;
@@ -407,7 +411,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .eyebrow {
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--blue);
+  color: var(--blue-ink);
   letter-spacing: 0.01em;
   margin-bottom: 4px;
 }
@@ -468,7 +472,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 }
 
 .notif-btn > .ui-icon { width: 18px; height: 18px; }
-.orders-empty-icon { font-size: 34px; color: var(--blue); margin-bottom: 8px; }
+.orders-empty-icon { font-size: 34px; color: var(--blue-ink); margin-bottom: 8px; }
 
 /* Primary Buttons */
 .btn {
@@ -490,13 +494,13 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-blue { background: var(--blue); color: #FFFFFF; }
 .btn-blue:hover { background: var(--blue-hover); }
-.btn-dark { background: var(--ink); color: #FFFFFF; }
+.btn-dark { background: var(--ink); color: var(--bg); }
 .btn-emerald { background: var(--emerald); color: #052e22; }
-.btn-emerald:hover { background: var(--emerald-dark); color: #fff; }
+.btn-emerald:hover { background: var(--emerald-dark); }
 .btn-outline { background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong); }
 .btn-indigo { background: var(--indigo); color: #FFFFFF; }
-.btn-soft-blue { background: var(--blue-tint); color: var(--blue); }
-.btn-soft-red { background: var(--red-tint); color: #C91D32; }
+.btn-soft-blue { background: var(--blue-tint); color: var(--blue-ink); }
+.btn-soft-red { background: var(--red-tint); color: var(--red-ink); }
 .btn-sm { padding: 9px 12px; font-size: 12.5px; border-radius: 10px; }
 
 /* Badges & Chips */
@@ -511,11 +515,11 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   white-space: nowrap;
 }
 
-.badge-blue { background: var(--blue-tint); color: var(--blue); }
-.badge-emerald { background: var(--emerald-tint); color: #008060; }
-.badge-amber { background: var(--amber-tint); color: #B45309; }
-.badge-red { background: var(--red-tint); color: #C91D32; }
-.badge-indigo { background: var(--indigo-tint); color: var(--indigo-dark); }
+.badge-blue { background: var(--blue-tint); color: var(--blue-ink); }
+.badge-emerald { background: var(--emerald-tint); color: var(--emerald-ink); }
+.badge-amber { background: var(--amber-tint); color: var(--amber-ink); }
+.badge-red { background: var(--red-tint); color: var(--red-ink); }
+.badge-indigo { background: var(--indigo-tint); color: var(--indigo-ink); }
 .badge-dark { background: rgba(255,255,255,0.12); color: #fff; }
 
 /* Form Elements */
@@ -694,7 +698,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .choice-chip.active {
   border-color: var(--blue);
   background: var(--blue-tint);
-  color: var(--blue);
+  color: var(--blue-ink);
   font-weight: 700;
 }
 
@@ -711,7 +715,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .pkg-tile .pkg-p { font-size: 13px; font-weight: 800; color: var(--ink); }
 .pkg-tile .pkg-c { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
 .pkg-tile.active { border-color: var(--blue); background: var(--blue-tint); }
-.pkg-tile.active .pkg-p, .pkg-tile.active .pkg-c { color: var(--blue); }
+.pkg-tile.active .pkg-p, .pkg-tile.active .pkg-c { color: var(--blue-ink); }
 
 .toggle-pill {
   display: inline-flex;
@@ -731,7 +735,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .toggle-pill.active {
   background: var(--blue-tint);
   border-color: var(--blue);
-  color: var(--blue);
+  color: var(--blue-ink);
 }
 
 /* Upload Dropzone */
@@ -762,7 +766,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
 .receipt-upload-status:empty { margin: 0; }
 .dropzone-ico {
   width: 38px; height: 38px; margin: 0 auto 8px;
-  border-radius: 50%; background: var(--blue-tint); color: var(--blue);
+  border-radius: 50%; background: var(--blue-tint); color: var(--blue-ink);
   display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800;
 }
 
@@ -1228,7 +1232,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   .landing-footer-main .landing-actions { margin-top: 0; }
 }
 
-.faq-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--blue); }
+.faq-icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--blue-ink); }
 .confirmation-motion {
   position: relative;
   display: grid;
@@ -1238,7 +1242,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   margin: 0 auto 10px;
   border-radius: 50%;
   background: var(--emerald-tint);
-  color: #007a5b;
+  color: var(--emerald-ink);
   font-size: 26px;
 }
 
@@ -1252,7 +1256,7 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
   background: var(--emerald);
 }
 .privacy-link {
-  color: #005dbb;
+  color: var(--blue-ink);
   text-underline-offset: 3px;
 }
 
@@ -1260,8 +1264,15 @@ code, kbd, pre, samp, .mono { font-family: var(--font-mono); }
    PROTECTED PREVIEW (Screen 09)
    ========================================================================= */
 .protected-doc-wrap {
+  color-scheme: light;
+  --ink: #1D1D1F;
+  --ink-2: #515158;
+  --ink-3: #63636A;
+  --border: #E5E5EA;
+  --border-strong: #D2D2D7;
   position: relative;
   background: #FFFFFF;
+  color: var(--ink);
   border: 1.5px solid var(--border-strong);
   border-radius: 16px;
   padding: 18px 14px;
